@@ -44,6 +44,24 @@ und man sieht zu spät, um welche Kategorie es geht.
 - Bei „Bewegung reduzieren“ bleibt alles kurz (wie bisher).
 - Vorgehen: erst Quartett als Muster, mit dem Nutzer testen und Tempo festlegen, dann die anderen Spiele nachziehen.
 
+## 0c. GoonO + „mehr Ansagen“ (Stand 25.11.2026) – noch NICHT umsetzen, erst auf Zuruf
+**GoonO (spiele/farbrausch.js, public/spiele/farbrausch.js):**
+1. **Sitzordnung passt nicht zur Zugreihenfolge.** Ursache: Die Sitze zeigen `leute(z)` ohne mich in der
+   Server-Reihenfolge, aber nicht ab *meiner* Position gedreht. Fix: Liste so drehen, dass der Spieler
+   nach mir links/zuerst sitzt, und bei Richtungswechsel einen Pfeil um den Tisch zeigen (auch in 3D).
+2. **„Du bist dran“ größer** – wie bei Jonkler: leuchtender Rahmen um die Hand + Banner „👉 DU BIST DRAN“, kurzer Ton/Vibration.
+3. **„Letzte Karte!“ nur mit wirklich 1 Karte.** Heute darf man schon bei 2 Karten rufen (`h.length <= 2`).
+   Neu: Ruf erst möglich, wenn nur noch 1 Karte auf der Hand ist.
+4. **Erwischen erst nach Schonfrist:** Nach dem Legen der vorletzten Karte hat der Spieler ~2 s Zeit zu rufen.
+   Erst danach erscheint bei den anderen der „Zu spät gesagt!“-Knopf (Server prüft die Frist: `erwischbar.ab`).
+
+**Alle Spiele: mehr Ansagen, was gerade passiert:**
+- Einheitliche **Ereigniszeile/Ticker** oben am Tisch (z. B. „🐯 Theo legt +2 → Bruno muss 2 ziehen“, „🔄 Richtung gedreht“,
+  „⏭ Fritzi setzt aus“, „🎯 Lotti klopft“), die letzten 3 Meldungen sichtbar, neue blinkt kurz auf.
+- Große Einblendung nur bei wichtigen Momenten (dran, Strafe, Sieg), alles andere im Ticker → nicht zu hektisch.
+- Zentral als `GN.ansage(text, art)` bauen und dann in allen Spielen nutzen (GoonO, Jonkler, Quartett, Raus da!, Baulöwe, Knaben, Schiffe).
+- Zusammen mit dem Plan „Ruhigeres Tempo“ (0b) umsetzen, weil beides den Spielablauf betrifft.
+
 ## 1. Fehler und Wünsche (Stand 22.11.2026)
 - **Knaben von Schechingen:**
   - Straßen und Rohstoffe unten blinken weiter, wenn ein anderer Spieler dran ist, nach dem Würfeln und kurz nach „Zug beenden“. Das soll weg.
