@@ -62,6 +62,23 @@ und man sieht zu spät, um welche Kategorie es geht.
 - Zentral als `GN.ansage(text, art)` bauen und dann in allen Spielen nutzen (GoonO, Jonkler, Quartett, Raus da!, Baulöwe, Knaben, Schiffe).
 - Zusammen mit dem Plan „Ruhigeres Tempo“ (0b) umsetzen, weil beides den Spielablauf betrifft.
 
+## 0d. Lobby: Einstellungen ohne Runterscrollen (Stand 25.11.2026) – noch NICHT umsetzen, erst auf Zuruf
+**Problem:** In der Lobby (`zeigeLobby` in public/kern.js) steht oben das große Raster „Wähle ein Spiel“ mit allen
+~14 großen Karten, darunter Spieleabend, erst dann die Einstellungen. Nach der Wahl muss man ganz nach unten scrollen.
+
+**Lösung (Empfehlung):**
+1. **Gewähltes Spiel oben als kompakter Kopf:** Titelbild klein, Name, Kurzbeschreibung, Knopf „🔄 Spiel wechseln“.
+2. **Einstellungen direkt darunter** (die „wichtigen“ Abschnitte offen, Rest wie bisher als Knöpfe/Fenster).
+3. **Spielauswahl als eigenes Fenster** („Spiel wechseln“): Raster mit allen Spielen, Suche/Filter
+   (z. B. Quiz, Karten, Brett, Action), Tipp schließt das Fenster und zeigt sofort die Einstellungen.
+   Am Handy als Vollbild-Blatt von unten.
+4. **Schnellwahl-Leiste** unter dem Kopf: zuletzt gespielte / beliebteste 5 Spiele als kleine Chips zum direkten Umschalten.
+5. Start-Leiste bleibt unten fest (wie jetzt), Spieleabend-Karte rutscht unter die Einstellungen.
+6. Gäste (nicht Host) sehen nur den Kopf + Einstellungen (ohne Wechseln-Knopf).
+
+Alternative, falls das Raster bleiben soll: nach dem Antippen automatisch zu den Einstellungen scrollen und das Raster
+zuklappen. Ist aber schwächer als Lösung oben.
+
 ## 1. Fehler und Wünsche (Stand 22.11.2026)
 - **Knaben von Schechingen:**
   - Straßen und Rohstoffe unten blinken weiter, wenn ein anderer Spieler dran ist, nach dem Würfeln und kurz nach „Zug beenden“. Das soll weg.
