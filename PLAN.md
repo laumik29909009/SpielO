@@ -112,6 +112,20 @@ vor allem für hohe Stufen, damit sich nichts wiederholt.
 **6. Ü18-Kategorien** (Sex, Drogen & Alkohol, Party, peinliche Fakten) für Wissensduell, Millionenfrage, Quizwand, Stadt-Land:
 - **Standardmäßig an** (Wunsch), aber in der Lobby mit Schalter „🔞 Ü18-Fragen“ abschaltbar und gut sichtbar gekennzeichnet.
 - Inhalt: lustig/frech und faktenbasiert, nicht explizit; nichts mit Minderjährigen, keine Gewalt.
+- **Stil-Beispiele vom Nutzer:** „Wie kann man zum Kitzler noch sagen?“ · „Wie nennt man Oralverkehr noch?“ ·
+  „Was ist kein Sexspielzeug?“ → also v. a. **Umgangssprache/Synonyme**, „Was gehört nicht dazu?“,
+  Begriffe erkennen, Fakten & Rekorde (Drogen-Slang, Cocktail-Zutaten, Promille, Kondom-Fakten …).
+  Falschantworten dabei echt klingende Begriffe aus demselben Themenfeld (z. B. Sexspielzeug vs. Küchengerät mit ähnlichem Namen).
+
+**8. Schlauere Antwortmöglichkeiten bei allen Quizfragen** (Wissensduell, Millionenfrage, Quizwand):
+- Ziel: Wer es nicht weiß, soll nicht durch Ausschluss raten können.
+- Regeln für Falschantworten: **gleicher Typ** (Stadt ↔ Stadt, Jahr ↔ Jahr, Person ↔ Person derselben Epoche/Branche),
+  **ähnliche Größenordnung** bei Zahlen (±10–40 %, gleich gerundet), ähnliche Länge/Schreibweise, keine Witz-Antworten
+  außer bei bewusst lustigen Fragen, keine Antwort, die offensichtlich „zu speziell“ oder „zu glatt“ wirkt.
+- Bei Zahlenfragen mit generierten Falschantworten: Abstände je nach Stufe enger (schwere Fragen = nah beieinander).
+- **Prüf-Skript** über alle Fragen (`daten/quiz`): markiert Fragen, bei denen Falschantworten vom Typ der richtigen
+  abweichen (Zahl vs. Text, sehr unterschiedliche Länge, Dubletten, richtige Antwort als einzige mit Einheit o. ä.),
+  dann diese Fragen von Hand nachschärfen. Gemeldete Fragen (Admin-Seite) gleich mit einarbeiten.
 
 **7. Kartenspiele (Jonkler): große Ansagen bei wichtigen Momenten**
 - Beispiel Schnauze: Wer 31 hat, beendet die Runde – heute endet das Spiel einfach. Neu: großes Overlay
