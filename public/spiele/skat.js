@@ -95,7 +95,7 @@
         id: "regeln", icon: "📖", titel: "Regeln", info: SPIELNAME[e.modus],
         html: ({
           schwimmen: `<ol class="q-regeln"><li>Jeder hat 3 Karten, 3 liegen offen in der Mitte.</li><li>Pro Zug: <b>eine Karte tauschen</b>, <b>alle drei tauschen</b>, <b>schieben</b> (nichts tun) oder <b>klopfen</b> (ab der 2. Runde: jeder ist noch einmal dran, dann wird aufgedeckt).</li><li>Gezählt wird die beste Farbe: Ass 11, Bilder und 10 je 10, sonst Augen. Drei Gleiche = 30,5. <b>Kleiner Stein</b> (7-8-9) = 25, <b>großer Stein</b> (8-9-10) = 28, Farbe egal.</li><li><b>31</b> beendet sofort. <b>Feuer</b> (drei Asse) beendet sofort, alle anderen verlieren ein Leben.</li><li>Wer am wenigsten hat, verliert ein Leben. Ohne Leben <b>schwimmt</b> man noch eine Runde, beim nächsten Verlust ist man raus.</li></ol>`,
-          arschloch: `<ol class="q-regeln"><li>Alle Karten werden verteilt. Reihenfolge: ${e.hoheZehn ? "7 &lt; 8 &lt; 9 &lt; B &lt; D &lt; K &lt; <b>10</b> &lt; A (hohe 10)" : "7 &lt; 8 &lt; 9 &lt; 10 &lt; B &lt; D &lt; K &lt; A"}.</li><li>Ausspielen: 1 bis 4 gleiche Karten. Der Nächste legt <b>gleich viele, aber höhere</b> oder passt.</li><li>Passen alle, räumt der Letzte ab und spielt neu aus.</li><li>Wer zuerst fertig ist, wird <b>König</b>, der Letzte ist das <b>Arschloch</b>.</li><li>Ab Runde 2 muss das Arschloch dem König seine <b>2 besten Karten</b> geben. Der König sucht sich aus, welche 2 Karten er zurückgibt. Vize-Arschloch und Vize-König tauschen genauso 1 Karte. Alle anderen sind <b>Mitläufer</b>.</li></ol>`,
+          arschloch: `<ol class="q-regeln"><li>Alle Karten werden verteilt. Reihenfolge: ${e.hoheZehn ? "7 &lt; 8 &lt; 9 &lt; B &lt; D &lt; K &lt; <b>10</b> &lt; A (hohe 10)" : "7 &lt; 8 &lt; 9 &lt; 10 &lt; B &lt; D &lt; K &lt; A"}.</li><li>Ausspielen: 1 bis 4 gleiche Karten. Der Nächste legt <b>gleich viele, aber höhere</b> oder passt.</li><li>Passen alle, räumt der Letzte ab und spielt neu aus.</li><li>💣 <b>Bombe:</b> 4 gleiche Karten gehen auf jeden Stich, räumen ihn sofort ab, und du spielst neu aus.</li><li>Wer zuerst fertig ist, wird <b>König</b>, der Letzte ist das <b>Arschloch</b>.</li><li>Ab Runde 2 muss das Arschloch dem König seine <b>2 besten Karten</b> geben. Der König sucht sich aus, welche 2 Karten er zurückgibt. Vize-Arschloch und Vize-König tauschen genauso 1 Karte. Alle anderen sind <b>Mitläufer</b>.</li></ol>`,
           maumau: `<ol class="q-regeln"><li>Jeder bekommt 5 Karten. Lege eine Karte mit <b>gleicher Farbe oder gleichem Wert</b> auf die Ablage, sonst ziehst du eine.</li><li><b>7</b>: Der Nächste zieht 2 Karten, außer er legt auch eine 7 (dann zieht der Übernächste 4 …).</li><li><b>8</b>: Der Nächste setzt aus.</li><li><b>Bube</b> passt auf alles außer einen Buben. Du wünschst dir eine Farbe.</li><li>Bevor du deine vorletzte Karte legst, drücke <b>„Mau!“</b>, sonst gibt es eine Strafkarte.</li><li>Wer zuerst keine Karten mehr hat, bekommt die Punkte der Karten der anderen (Bube 20, Ass 11, 10 = 10, K 4, D 3, sonst Augen).</li></ol>`,
           siebzehn: `<ol class="q-regeln"><li>Jeder startet mit <b>100 Chips</b> und setzt vor jeder Runde (mindestens 10).</li><li>Du und die Bank bekommen 2 Karten, eine Karte der Bank ist verdeckt. Zahlen zählen ihre Augen, Bilder 10, <b>Ass 11 oder 1</b>.</li><li><b>Karte</b> ziehen, so oft du willst. Über 21 hast du sofort verloren. <b>Halten</b> beendet deinen Zug. <b>Verdoppeln</b>: doppelter Einsatz, genau eine Karte.</li><li>Die Bank zieht bis 16 und bleibt ab 17 stehen.</li><li>Näher an 21 als die Bank = doppelter Einsatz zurück. <b>21 mit zwei Karten</b> zahlt 3 zu 2. Gleichstand = Einsatz zurück.</li></ol>`,
           poker: `<ol class="q-regeln"><li>Jeder startet mit <b>1000 Chips</b>. Zwei Spieler setzen Pflichteinsätze (Blinds).</li><li>Du bekommst 2 verdeckte Karten. Danach kommen 3 offene Karten (Flop), eine 4. (Turn) und eine 5. (River).</li><li>In jeder Setzrunde: <b>Passen</b> (aussteigen), <b>Schieben</b> (wenn nichts zu zahlen ist), <b>Mitgehen</b>, <b>Erhöhen</b> oder <b>All-in</b>.</li><li>Am Ende gewinnt die beste Hand aus 5 der 7 Karten: Höchste Karte &lt; Paar &lt; Zwei Paare &lt; Drilling &lt; Straße &lt; Flush &lt; Full House &lt; Vierling &lt; Straight Flush.</li><li>Steigen alle anderen aus, gewinnst du den Pot ohne Aufdecken. Bei All-in gibt es Nebentöpfe.</li></ol>`,
@@ -284,6 +284,7 @@
       if (!z.stich) return true;
       const gleiche = hand.filter((x) => x.wert === k.wert).length;
       const AR = (z.hoheZehn ? "7 8 9 B D K 10 A" : "7 8 9 10 B D K A").split(" ");
+      if (gleiche === 4) return true; // Bombe
       return gleiche >= z.stich.length && AR.indexOf(k.wert) > AR.indexOf(z.stich[0].wert);
     }
     if (z.modus === "maumau") {
@@ -360,7 +361,11 @@
       // Muss ein Paar/Drilling gelegt werden: passende Anzahl gleicher Karten automatisch wählen
       if (z.stich) {
         const gleiche = hand.filter((x) => x.wert === k.wert);
-        auswahl = auswahl.has(id) ? new Set() : new Set([k, ...gleiche.filter((x) => x !== k)].slice(0, z.stich.length).map((x) => x.id));
+        const AR = (z.hoheZehn ? "7 8 9 B D K 10 A" : "7 8 9 10 B D K A").split(" ");
+        const normal = gleiche.length >= z.stich.length && AR.indexOf(k.wert) > AR.indexOf(z.stich[0].wert);
+        // Geht es normal nicht, aber 4 gleiche sind da: als Bombe auswählen
+        const anzahl = !normal && gleiche.length === 4 ? 4 : z.stich.length;
+        auswahl = auswahl.has(id) ? new Set() : new Set([k, ...gleiche.filter((x) => x !== k)].slice(0, anzahl).map((x) => x.id));
         if (auswahl.size && auswahl.size < z.stich.length) GN.toast(`Du brauchst ${z.stich.length} gleiche Karten.`);
         return zeichneHand(z);
       }
@@ -424,7 +429,9 @@
     const meinTausch = z.modus === "arschloch" && z.phase === "tausch" && z.tausch?.find((t) => t.an === GN.ich && !t.fertig);
     if (meinTausch) html = `<button class="btn" id="skZurueck" ${auswahl.size === meinTausch.n ? "" : "disabled"}>🔁 ${meinTausch.n} Karte${meinTausch.n > 1 ? "n" : ""} an ${esc(nameVon(z, meinTausch.von))} geben</button>`;
     if (z.modus === "arschloch" && ichDran) {
-      html = `<button class="btn" id="skLegen" ${auswahl.size ? "" : "disabled"}>🃏 ${auswahl.size || ""} Karte${auswahl.size === 1 ? "" : "n"} legen</button>
+      const vier = z.stich ? Object.entries(hand.reduce((m, k) => ((m[k.wert] = (m[k.wert] || 0) + 1), m), {})).find(([, n]) => n === 4) : null;
+      html = `<button class="btn" id="skLegen" ${auswahl.size ? "" : "disabled"}>${auswahl.size === 4 ? "💣 Bombe legen" : `🃏 ${auswahl.size || ""} Karte${auswahl.size === 1 ? "" : "n"} legen`}</button>
+        ${vier && auswahl.size !== 4 ? `<button class="btn sk-bombe" id="skBombe" data-wert="${vier[0]}">💣 Bombe (4× ${vier[0]})</button>` : ""}
         ${z.stich ? '<button class="btn zweit" id="skPassen">✋ Passen</button>' : ""}`;
     }
     if (z.modus === "durak" && z.phase === "spielen") {
@@ -466,6 +473,7 @@
     $("#skAlle")?.addEventListener("click", () => { Ton.abgeben(); GN.aktion("alleTauschen"); auswahl.clear(); mitteAuswahl = null; });
     $("#skSchieben")?.addEventListener("click", () => { Ton.klick(); GN.aktion("schieben"); });
     $("#skKlopfen")?.addEventListener("click", () => { Ton.treffer(); GN.aktion("klopfen"); });
+    $("#skBombe")?.addEventListener("click", (ev) => { Ton.volltreffer?.(); GN.aktion("legen", hand.filter((k) => k.wert === ev.currentTarget.dataset.wert).map((k) => k.id)); auswahl.clear(); });
     $("#skZurueck")?.addEventListener("click", () => { Ton.abgeben(); GN.aktion("zurueckgeben", [...auswahl]); auswahl.clear(); });
     $("#skLegen")?.addEventListener("click", () => { Ton.abgeben(); GN.aktion("legen", [...auswahl]); auswahl.clear(); });
     $("#skPassen")?.addEventListener("click", () => { Ton.klick(); GN.aktion("passen"); auswahl.clear(); });
@@ -548,7 +556,8 @@
     if (a.typ === "neueMitte") { Ton.wusch(); zeige("<b>🔄 Alle haben geschoben: neue Mitte</b>"); }
     if (a.typ === "alleTauschen") { Ton.wusch(); zeige(`<b>🔁 ${wer} ${a.spieler === GN.ich ? "tauschst" : "tauscht"} alle 3</b>`); }
     if (a.typ === "tauschen" || a.typ === "legen" || a.typ === "angreifen" || a.typ === "schlagen") Ton.abgeben();
-    if (a.typ === "legen" && a.karten?.length >= 3) zeige(`<b class="riesig">${a.karten.length}×${a.karten[0].wert}</b><span>${wer}</span>`, "gold", 1400);
+    if (a.typ === "legen" && a.bombe) { zeige(`<b class="riesig">💣 BOMBE!</b><span>${wer} · 4× ${a.karten[0].wert} räumt ab</span>`, "gold", 1800); GN.fx?.wackeln?.(2); Ton.volltreffer?.(); navigator.vibrate?.([60, 30, 120]); }
+    else if (a.typ === "legen" && a.karten?.length >= 3) zeige(`<b class="riesig">${a.karten.length}×${a.karten[0].wert}</b><span>${wer}</span>`, "gold", 1400);
     if (a.typ === "legen" && a.fertig) zeige(`<b>${["👑", "🥈", "🥉"][a.fertig - 1] || "✅"} ${wer} ${a.spieler === GN.ich ? "bist" : "ist"} fertig!</b>`, "gold", 1800);
     if (a.stichWeg) setTimeout(() => zeige("<b>🧹 Stich abgeräumt</b>", "info", 900), 400);
     if (a.typ === "nimmt") { Ton.falsch(); zeige(`<b class="riesig">🎒</b><span>${wer} ${a.spieler === GN.ich ? "nimmst" : "nimmt"} auf!</span>`, "plus2", 1600); }

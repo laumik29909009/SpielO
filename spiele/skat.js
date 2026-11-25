@@ -246,6 +246,7 @@ const Schwimmen = {
 //  ARSCHLOCH
 //  Rangfolge: 7 < 8 < 9 < 10 < B < D < K < A. Alle Karten werden verteilt.
 //  Ausspielen: 1–4 gleiche Werte; der Nächste muss gleich viele, aber höhere legen oder passen.
+//  Bombe: 4 gleiche Karten gehen auf jeden Stich, räumen ihn sofort ab und man spielt neu aus.
 //  Passen alle anderen, räumt der Letzte den Stich ab und spielt neu aus.
 //  Wer zuerst fertig ist, wird König, dann Vize, … der Letzte ist das Arschloch.
 //  Ab Runde 2: Arschloch gibt dem König seine 2 besten Karten und bekommt 2 schlechteste zurück
@@ -333,7 +334,7 @@ const Arschloch = {
   },
   kannLegen(d, karten) {
     if (!karten.length || karten.length > 4 || !karten.every((k) => k.wert === karten[0].wert)) return false;
-    if (!d.stich) return true;
+    if (!d.stich || karten.length === 4) return true; // 4 gleiche = Bombe, geht immer
     return karten.length === d.stich.length && arRang(d, karten[0].wert) > arRang(d, d.stich[0].wert);
   },
   bot(raum, ctx, id) {
@@ -346,6 +347,8 @@ const Arschloch = {
       if (!d.stich) return [g];
       return g.length >= d.stich.length ? [g.slice(0, d.stich.length)] : [];
     }).filter((g) => this.kannLegen(d, g)).sort((a, b) => arRang(d, a[0].wert) - arRang(d, b[0].wert));
+    const bombe = d.stich && Object.values(gruppen).find((g) => g.length === 4);
+    if (bombe && (!optionen.length || h.length <= 6) && Math.random() < 0.75) return this.aktion(raum, ctx, id, "legen", bombe.map((k) => k.id));
     if (!optionen.length) return this.aktion(raum, ctx, id, "passen");
     // Ausspielen: möglichst viele niedrige Karten; Stechen: so niedrig wie möglich, Asse sparen (außer kurz vor Schluss)
     let wahl = d.stich ? optionen[0] : optionen.sort((a, b) => b.length - a.length || arRang(d, a[0].wert) - arRang(d, b[0].wert))[0];
@@ -376,6 +379,7 @@ const Arschloch = {
       d.letzteAktion = { typ: "legen", spieler: id, karten, t: Date.now() };
       (d.statistik[id] ||= {}).gelegt = ((d.statistik[id] || {}).gelegt || 0) + karten.length;
       if (karten.length >= 3) (d.statistik[id].mehrlinge = (d.statistik[id].mehrlinge || 0) + 1);
+      if (karten.length === 4) d.letzteAktion.bombe = true;
       if (!d.haende[id].length) {
         d.fertig.push(id);
         d.letzteAktion.fertig = d.fertig.length;
@@ -387,6 +391,13 @@ const Arschloch = {
       d.letzteAktion = { typ: "passen", spieler: id, t: Date.now() };
     } else return;
     if (!istBot(d, id)) aktivMensch(raum, id);
+    // Bombe: Stich sofort weg, der Bomber spielt neu aus (ist er fertig, der Nächste)
+    if (d.letzteAktion.bombe && typ === "legen") {
+      d.stich = null; d.stichVon = null; d.gepasst = [];
+      d.dran = d.fertig.includes(id) ? nachster(d, id, this.aktiv(d)) : id;
+      d.letzteAktion = { ...d.letzteAktion, stichWeg: true };
+      return this.zug(raum, ctx);
+    }
     // Haben alle anderen (noch aktiven) gepasst? Dann ist der Stich vorbei
     const aktive = d.reihenfolge.filter(this.aktiv(d));
     const andere = aktive.filter((x) => x !== d.stichVon);
