@@ -165,6 +165,46 @@ vor allem für hohe Stufen, damit sich nichts wiederholt.
 - **Profilkarte teilen** (Bild mit Level, Erfolgen, Bestwerten) und **Sync-Code**, um das Profil aufs neue Handy mitzunehmen.
 - **Jahresrückblick / Abend-Zusammenfassung** (nach dem Spieleabend: wer war Held des Abends).
 
+## 0g. Neues Strategiespiel im Stil von „Risiko“ (Stand 25.11.2026) – noch NICHT umsetzen, erst auf Zuruf
+Eigener Name und eigene Optik (Risiko ist eine geschützte Marke), z. B. **„Feldzug“**, „Eroberer“ oder „Weltenbrand“.
+Spielprinzip: Gebiete besetzen, Truppen verteilen, mit Würfeln angreifen, Kontinente halten, Gegner auslöschen.
+
+**Regeln (Grundversion):**
+- 2–6 Spieler, freie Plätze Computer. Gebiete werden zu Beginn verteilt (zufällig oder reihum wählen).
+- Zug: 1) **Verstärken** (Gebiete/3, mind. 3, + Kontinent-Bonus, + Karten eintauschen) →
+  2) **Angreifen** (Angreifer bis 3 Würfel, Verteidiger bis 2; höchste Würfel vergleichen, Gleichstand für Verteidiger) →
+  3) **Truppen verschieben** (einmal, zwischen verbundenen eigenen Gebieten).
+- Wer in einem Zug mind. ein Gebiet erobert, zieht eine **Karte** (Soldat/Reiter/Kanone); 3er-Sets gegen Truppen tauschen.
+- **Siegziele wählbar:** Welteroberung · Geheimmissionen (z. B. „Erobere 2 Kontinente“, „Vernichte Rot“) · Zeit-/Runden-Limit mit Punkten.
+- Hausregeln: Blitzangriff (bis zum Ende auswürfeln), Nebel des Krieges, neutrale Armeen bei 2 Spielern, feste/steigende Kartenboni.
+
+**Karten (Maps):** eigene, gezeichnete Karten statt Nachbau des Originalbretts:
+- **Weltkarte** (6 Kontinente, ~42 Gebiete) als Klassiker-Variante.
+- **Europa**, **Deutschland** (Bundesländer/Regionen), **Schechingen & Umgebung** (Spaßkarte),
+  **Fantasy-Insel**, **Mond/Mars**, **Kleine Karte** (2–3 Spieler, schnell).
+- Karten als Datendatei: Gebiete (Name, Umriss als SVG-Pfad, Mittelpunkt), Nachbarschaften, Kontinente mit Bonus.
+  Prüf-Skript: alle Nachbarschaften beidseitig, jedes Gebiet erreichbar, Umrisse ohne Lücken.
+
+**Optik & Animation (3D wie Baulöwe/Raus da!, 2D als Alternative):**
+- Karte als Reliefplatte auf einem Holztisch (Berge, Wasser, Länderfarben je Besitzer), Gebietsnamen.
+- Truppen als Figuren (Soldat = 1, Reiter = 5, Kanone = 10), stapeln sich, marschieren sichtbar über Grenzen.
+- Angriff: Pfeil vom Angreifer zum Ziel, Würfel fallen in 3D (wie Würfel in Raus da!), Gefallene kippen um,
+  Eroberung: Fahne wird eingerammt, Land färbt sich um, kurze Fanfare. Kontinent komplett: Leuchten + Ansage.
+- Ruhiges Tempo (Plan 0b) + Ansage-Ticker (Plan 0c): „🐯 Theo greift mit 3 Würfeln Bayern an … 2 Verluste!“.
+- Handy: Karte zoom- und verschiebbar, Gebiet antippen = Auswahl, Bedienleiste unten (Truppen +/−, Angreifen, Blitz, Fertig).
+
+**Computer-Gegner (einfach/mittel/schwer):** Verstärken an Fronten, Kontinente gezielt holen/verteidigen,
+nur mit Übermacht angreifen, Karten klug tauschen; „schwer“ rechnet Erfolgswahrscheinlichkeiten.
+
+**Vorgehen Schritt für Schritt (wie bei den anderen Spielen):**
+1. Regeln festzurren + Kartendaten-Format; erste Karte (Klein) + Prüf-Skript.
+2. Server-Modul `spiele/feldzug.js` (Phasen, Würfel, Karten, Missionen, Zeit pro Zug, Abwesende vertreten).
+3. Computer-Gegner + **Simulation** (hunderte Partien nur mit Bots: keine Fehler, keine Hänger, Spiele enden).
+4. Browser 2D (SVG-Karte, Bedienung, Handy-Layout) → Test mit Playwright Desktop + Handy.
+5. 3D-Ansicht (Relief, Figuren, Würfel, Marsch-/Eroberungs-Animationen) mit 2D/3D-Umschalter.
+6. Weitere Karten (Welt, Europa, Deutschland, Schechingen …), Missionen, Hausregeln.
+7. Siegerehrung, Auszeichnungen (z. B. „Feldherr“, „Würfelpech“), Profil-Statistiken, Patch-Notes; dann mit dem Nutzer testen.
+
 ## 1. Fehler und Wünsche (Stand 22.11.2026)
 - **Knaben von Schechingen:**
   - Straßen und Rohstoffe unten blinken weiter, wenn ein anderer Spieler dran ist, nach dem Würfeln und kurz nach „Zug beenden“. Das soll weg.
