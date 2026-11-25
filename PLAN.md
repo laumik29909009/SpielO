@@ -14,6 +14,36 @@ Noch nicht beauftragt, nur zum Merken:
 
 **Stand: Abschnitt 1 (Fehler/Wünsche) und 2 (Qualitäts-Plan) sind umgesetzt, bis auf die Punkte, die noch auf Material warten (Baulöwe-Straßen, Quartett-Bilder) und das Casino.**
 
+## 0b. Plan „Ruhigeres Tempo“ (Stand 25.11.2026) – noch NICHT umsetzen, erst auf Zuruf
+Wunsch: Animationen allgemein langsamer. Beispiel Quartett: Der Kampf ist viel zu schnell vorbei,
+und man sieht zu spät, um welche Kategorie es geht.
+
+**Befund Quartett (Ist-Zustand):**
+- Server wartet nur `KAMPF_MS = 6600` (spiele/quartett.js), der Browser-Ablauf ist darauf abgestimmt.
+- Die Kategorie erscheint erst nach 1,1 s *im* Kampf-Fenster (`spaeter(1100, …)` in public/spiele/quartett.js),
+  gleichzeitig mit Karten-Umdrehen und Hochzählen. Davor wird nirgends deutlich angesagt, was gewählt wurde.
+- Ergebnis nach 4,4 s, Karten fliegen nach 5,2 s weg, nach 6 s ist alles vorbei.
+
+**Plan Quartett:**
+1. Eigene **Ansage-Phase** vor dem Kampf (ca. 1,5–2 s): großes Banner „🦁 Lotti sagt an: ⚡ Tempo!“,
+   die gewählte Kategorie auf der eigenen Karte hell markiert, Rest abgedunkelt.
+2. Kategorie bleibt im Kampf **die ganze Zeit oben sichtbar** (feste Leiste statt kurzem Aufblitzen).
+3. Ablauf strecken (Richtwerte): Ansage 0–1,8 s · Karten umdrehen 1,8 s · Werte zählen 2,4–3,8 s ·
+   Angriff 4,2 s · Zusammenprall 5,2 s · Ergebnis 6,2 s (länger stehen lassen) · Karten fliegen 8 s · Ende ~9 s.
+   `KAMPF_MS` im Server entsprechend auf ~9500 anheben.
+4. Beim Bot-Zug kurz zeigen, *dass* der Bot überlegt („🤔 Professor wählt …“), bevor angesagt wird.
+
+**Plan für alle Spiele (ein zentraler Regler statt überall einzeln):**
+- Neue Einstellung **„Tempo“: Gemütlich / Normal / Flott** (im ⚙️-Menü, pro Gerät) → `GN.tempo` als Faktor
+  (z. B. 1,5 / 1,2 / 0,8). Neuer Standard wird „Normal“ = etwas langsamer als heute.
+- Browser: alle festen Animationszeiten über eine Hilfsfunktion `GN.ms(wert)` laufen lassen
+  (Quartett-Kampf, Jonkler-Austeilen/Effekte, Wissensduell-Auflösung, Millionenfrage-Spannung,
+  Baulöwe-Würfel/Laufen, Raus da!-Ziehen, Knaben-Würfel, Schiffe-Granate, Siegerehrung, `GN.fx.knall`-Dauer).
+- Server-Wartezeiten, die auf Animationen warten (z. B. `KAMPF_MS`, `AUFLOESUNG_MS`, `NACH_SCHUSS_MS`, Bot-Denkzeiten),
+  bekommen eine **Raum-Einstellung „Tempo“** des Hosts, damit alle gleich lang sehen und niemand abgehängt wird.
+- Bei „Bewegung reduzieren“ bleibt alles kurz (wie bisher).
+- Vorgehen: erst Quartett als Muster, mit dem Nutzer testen und Tempo festlegen, dann die anderen Spiele nachziehen.
+
 ## 1. Fehler und Wünsche (Stand 22.11.2026)
 - **Knaben von Schechingen:**
   - Straßen und Rohstoffe unten blinken weiter, wenn ein anderer Spieler dran ist, nach dem Würfeln und kurz nach „Zug beenden“. Das soll weg.
