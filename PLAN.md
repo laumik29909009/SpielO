@@ -230,6 +230,31 @@ nur mit Übermacht angreifen, Karten klug tauschen; „schwer“ rechnet Erfolgs
    Hinweis „Spielgeld“, Pausen-Erinnerung optional, Kontostand/Einsatz immer klar sichtbar.
 7. **Sound-Design:** einheitliche Lautstärke, eigene Lautstärke für Musik/Effekte, bei Tab-Wechsel leiser.
 
+## 0i. Musik & Website-Check (Stand 25.11.2026) – noch NICHT umsetzen, erst auf Zuruf
+**Musik:**
+- **Jazz abschalten:** `config.json` → `"musikAus": ["jazz"]` (die Jazz-Lieder sind kommerzielle Titel, auch rechtlich besser weg).
+- **SpielO-Beat beim Öffnen der Seite** als Hintergrundmusik. Browser erlauben Ton erst nach einer Nutzer-Aktion →
+  Musik startet beim **ersten Tipp/Klick** (sanft einblenden), Mute-Knopf immer sichtbar, Wahl wird gemerkt (wer „Aus“ wählt, bleibt aus).
+- **Spielmusik je Spiel:** beim Spielstart automatisch wechseln, beim Zurück in die Lobby wieder SpielO-Beat (weich überblenden).
+  - **Schiffe versenken:** eigener Track `musik-eingang/schiffe-versenken.mp3` (vom Nutzer, 4,3 MB) → nach `public/musik/spiele/` übernehmen,
+    evtl. auf ~128 kbit/s verkleinern.
+  - **Jonkler:** „Cantina Band“ gewünscht. ⚠️ Das ist ein urheberrechtlich geschützter Star-Wars-Titel (John Williams/Lucasfilm);
+    auf einer öffentlichen Website abspielen = Veröffentlichung → rechtlich riskant. Datei liegt nur im Upload, **nicht** ins Repo übernommen.
+    Vorschlag: eigener Saloon-/Swing-Track im ähnlichen Stil (lizenzfrei oder selbst gemacht) – Nutzer entscheidet.
+- Technik: Musik-Zuordnung pro Spiel in `config.json` (`"spielMusik": { "schiffe": "...", "skat": "..." }`), Lautstärke getrennt von Effekten.
+
+**Website-Check nach dem nächsten Push** (Nutzer-Vorgabe: „sofort spielbar, sauber strukturiert, wenig Reibung, jedes Extra hat eine Aufgabe“):
+Live-Seite mit Playwright (Handy + Desktop) durchgehen und messen:
+1. **Zeit/Klicks bis zum ersten Spielzug** (Seite öffnen → Name → Raum → Spiel → Start). Ziel: so wenig Schritte wie möglich,
+   z. B. „Sofort spielen“-Knopf mit zufälligem Namen + Computer-Gegnern.
+2. **Startseite:** Raster übersichtlich? Thumbnails, Titel, kurze Einordnung („2 Min.“, „1–10 Spieler“, Genre)? (passt zu Plan 0d/0h)
+3. **Spiel-Rahmen:** Vollbild, Neustart, Ton an/aus immer an derselben Stelle? Steuerungs-Hinweis (Touch/Maus/Tastatur) beim Start?
+4. **Animationen:** nur `transform`/`opacity`, kurze Mikro-Animationen mit ease-out, `prefers-reduced-motion` überall beachtet, 60 FPS.
+5. **Sound:** kein Autoplay-Schock, Mute sofort erreichbar, Effekt-Töne leicht variieren (Tonhöhe), damit sie nicht nerven.
+6. **Ladezeit & Dateigrößen:** Lighthouse-Werte, große Bilder/Audio komprimieren.
+7. **Was raus kann:** blinkende/überflüssige Effekte, Pop-ups beim Start (z. B. „Neu“-Fenster nur, wenn wirklich neu), überladene Bereiche.
+Ergebnis als Liste mit Verbesserungen → mit dem Nutzer abstimmen → umsetzen.
+
 ## 1. Fehler und Wünsche (Stand 22.11.2026)
 - **Knaben von Schechingen:**
   - Straßen und Rohstoffe unten blinken weiter, wenn ein anderer Spieler dran ist, nach dem Würfeln und kurz nach „Zug beenden“. Das soll weg.
