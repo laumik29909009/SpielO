@@ -133,6 +133,38 @@ vor allem für hohe Stufen, damit sich nichts wiederholt.
 - Ebenso: Feuer, Klopfen, Leben verloren, raus; Arschloch: Bombe/Stich weg/fertig; Mau-Mau: Mau/Mau-Mau, Strafkarten.
 - Hängt mit Plan 0b (Tempo) und 0c (Ansage-Ticker) zusammen → gemeinsam umsetzen.
 
+## 0f. Casino-Modus + Profil-Ausbau (Stand 25.11.2026) – noch NICHT umsetzen, erst auf Zuruf
+**Casino = eigener Bereich/Modus auf der Startseite, kein normales Spiel in der Spielliste.**
+- **Währung „Ayris“, Zeichen Д** (kyrillisches D), z. B. „1.250 Д“. Reines Spielgeld:
+  **kein Echtgeld, nichts kaufbar, nichts auszahlbar** (wichtig, damit es kein Glücksspiel im rechtlichen Sinn ist).
+- **Kontostand im Profil** (lokal im Gerät wie das Profil, später evtl. Sync-Code). Startguthaben z. B. 1.000 Д.
+- **Täglicher Bonus** (z. B. 200 Д, mit Serien-Bonus für mehrere Tage am Stück); wer auf 0 fällt, kann trotzdem weiterspielen.
+- **Allein oder mit Freunden** (gemeinsamer Casino-Tisch im Raum, jeder setzt sein eigenes Guthaben).
+  Mit Freunden: Server rechnet Gewinne aus, das Gerät bucht sie aufs eigene Konto (Schummelschutz nur einfach, ist ja Spielgeld).
+- **Spiele zuerst (die bekanntesten):** Roulette, Blackjack (17 und 4 aus Jonkler umbauen), Texas Hold'em (Poker aus Jonkler umbauen),
+  Spielautomat (Slot), danach evtl. Baccarat, Craps/Würfel, Rubbellos, Glücksrad.
+- **Einsätze:** Chips 10/50/100/500/1000 Д, Mindest-/Höchsteinsatz je Tisch, „Alles setzen“.
+- **Optik:** edles 3D-Casino (dunkles Holz, grüner Filz, Messing, warmes Licht, Kronleuchter), echter Roulettekessel mit
+  rollender Kugel, Kartenschlitten, Chips-Stapel, Slot-Walzen. **Ruhiges Tempo** wie im Rest (Plan 0b):
+  Karten gleiten langsam, Kugel läuft lange aus, Spannung statt Hektik. Musik: Lounge/Jazz.
+- **Einladende Lobby:** „Willkommen im SpielO Casino“, Tische zum Hinsetzen, Kontostand und Tagesbonus groß,
+  Gewinner-Ticker („Theo hat 2.400 Д am Roulette gewonnen“), Bestenliste reichster Spieler.
+- **Prinzipien:** Spaß und Atmosphäre zuerst, faire Quoten (echte Roulette-/Blackjack-Regeln), klare Anzeige was man gesetzt
+  hat und was man gewinnen kann, keine Druck-Mechaniken (kein „nur noch 5 Minuten!“), optional Hinweis „Spielgeld, kein Echtgeld“.
+- **Fernziel (nur Gedanke, NICHT einbauen):** später ganz SpielO über Ayris laufen lassen (Gewinne aus allen Spielen, Wetten auf Partien,
+  Skins/Figuren mit Ayris freischalten).
+
+**Profil & Fortschritt ausbauen (Ideen):**
+- **Historie:** Liste aller Partien (Spiel, Datum, Mitspieler, Platz, Punkte), filterbar; Klick zeigt Details/Endstand.
+- **Level & Erfahrung (XP):** XP für jedes Spiel, Sieg-Bonus, Level-Aufstieg mit Animation; Level-Abzeichen neben dem Namen.
+- **Mehr Erfolge** (mit Stufen Bronze/Silber/Gold) pro Spiel, plus geheime Erfolge.
+- **Statistiken je Spiel** mit kleinen Diagrammen (Siegquote über Zeit, Lieblingskategorien im Quiz, Trefferquote bei Schiffe versenken …).
+- **Rivalen:** Bilanz gegen Freunde („Du vs. Theo: 12:9“), wer ist dein Angstgegner.
+- **Wochen-Aufgaben** (z. B. „Gewinne 3 Quizrunden“) mit Ayris-Belohnung → verbindet Profil und Casino.
+- **Profil-Look:** Profilbild/Avatar-Rahmen, Titel („Quizkönig“, „Admiral“), Lieblingsspiel, freischaltbar über Erfolge/Level.
+- **Profilkarte teilen** (Bild mit Level, Erfolgen, Bestwerten) und **Sync-Code**, um das Profil aufs neue Handy mitzunehmen.
+- **Jahresrückblick / Abend-Zusammenfassung** (nach dem Spieleabend: wer war Held des Abends).
+
 ## 1. Fehler und Wünsche (Stand 22.11.2026)
 - **Knaben von Schechingen:**
   - Straßen und Rohstoffe unten blinken weiter, wenn ein anderer Spieler dran ist, nach dem Würfeln und kurz nach „Zug beenden“. Das soll weg.
