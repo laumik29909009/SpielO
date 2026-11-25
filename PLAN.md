@@ -79,6 +79,46 @@ und man sieht zu spät, um welche Kategorie es geht.
 Alternative, falls das Raster bleiben soll: nach dem Antippen automatisch zu den Einstellungen scrollen und das Raster
 zuklappen. Ist aber schwächer als Lösung oben.
 
+## 0e. Wunschliste 25.11.2026 – noch NICHT umsetzen, erst auf Zuruf
+**1. Neues Spiel: Fragen-Wand (wie „Jeopardy!“, eigener Name, z. B. „Quizwand“ oder „Punkteraster“)**
+- Spielfeld: 5–6 Kategorien × 5 Fragen mit 100–500 Punkten. Wer dran ist, wählt ein Feld,
+  alle (oder der Wähler zuerst, dann Buzzer) antworten. Richtig = Punkte, falsch = Abzug (Hausregel abschaltbar).
+- Extras: „Doppelt“-Felder (Einsatz frei wählen), Finale mit Einsatz am Schluss.
+- **Vorlagen:** fertige Wände (Allgemeinwissen, Ü18, Schechingen/Clique, Film & Musik …).
+- **Eigene Wände bauen:** Editor im Browser (Kategorien, Fragen, Antworten, Punkte). Speichern im Gerät
+  und als **Teilen-Code/Link**, damit Freunde sie laden können (Render-Disk ist flüchtig → nicht nur auf dem Server speichern).
+- Antwort-Modus wählbar: Multiple Choice (automatisch gewertet) oder „Moderator wertet“ (Host drückt richtig/falsch) für freie Antworten.
+- Name/Look eigenständig, nicht die TV-Show nachbauen.
+
+**2. Mehr Quizfragen** für Millionenfrage und Wissensduell (daten/quiz): deutlich mehr pro Kategorie,
+vor allem für hohe Stufen, damit sich nichts wiederholt.
+
+**3. Millionenfrage:**
+- **Risiko-Modus** (wie in der echten Show): 4. Joker (z. B. „Zusatzjoker“: jemand aus dem Publikum),
+  dafür nur **eine** Sicherheitsstufe (500 €); fällt man danach, bleibt nur die 500 €.
+- **Schwierigkeit ab Frage 10 spürbar anziehen** (Fragen-Stufen neu kalibrieren, schwerste Fragen nur für 13–15).
+
+**4. Schiffe versenken – mehr Abwechslung:**
+- Modi/Feldgröße: Klein 8×8 (schnell), Klassisch 10×10, Groß 12×12.
+- Flotten-Varianten: neue Schiffe (z. B. Fregatte 3, Korvette 2, Minensucher 1, Patrouillenboot 1, Großkampfschiff 6), Flotte wählbar.
+- Optionale Spezialwaffen (Hausregel): Radar-Scan 3×3 einmal, Salve (3 Schüsse) einmal, Minen im eigenen Feld.
+
+**5. Schlangengrube (Slither):**
+- **Bug:** Nur der Host kann seinen Look wählen. Ursache: Spiel-Einstellungen werden nur für den Host gebunden
+  (`if (host) spiel.binde…` in kern.js). Fix: persönliche Bereiche (Skin, Name-Farbe) für **jeden** Spieler bedienbar machen,
+  allgemein als „Mein Look“-Abschnitt (gilt auch für Baulöwe-Figur).
+- Mehr Variation: Modi (Zeitrennen, Last Snake Standing, Kleine Arena), mehr Skins, Muster/Farben selbst mischen.
+
+**6. Ü18-Kategorien** (Sex, Drogen & Alkohol, Party, peinliche Fakten) für Wissensduell, Millionenfrage, Quizwand, Stadt-Land:
+- **Standardmäßig an** (Wunsch), aber in der Lobby mit Schalter „🔞 Ü18-Fragen“ abschaltbar und gut sichtbar gekennzeichnet.
+- Inhalt: lustig/frech und faktenbasiert, nicht explizit; nichts mit Minderjährigen, keine Gewalt.
+
+**7. Kartenspiele (Jonkler): große Ansagen bei wichtigen Momenten**
+- Beispiel Schnauze: Wer 31 hat, beendet die Runde – heute endet das Spiel einfach. Neu: großes Overlay
+  „🎯 SCHNAUZE! Theo hat 31“, alle Blätter aufdecken, kurz stehen lassen, dann weiter.
+- Ebenso: Feuer, Klopfen, Leben verloren, raus; Arschloch: Bombe/Stich weg/fertig; Mau-Mau: Mau/Mau-Mau, Strafkarten.
+- Hängt mit Plan 0b (Tempo) und 0c (Ansage-Ticker) zusammen → gemeinsam umsetzen.
+
 ## 1. Fehler und Wünsche (Stand 22.11.2026)
 - **Knaben von Schechingen:**
   - Straßen und Rohstoffe unten blinken weiter, wenn ein anderer Spieler dran ist, nach dem Würfeln und kurz nach „Zug beenden“. Das soll weg.
