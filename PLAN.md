@@ -205,6 +205,31 @@ nur mit Übermacht angreifen, Karten klug tauschen; „schwer“ rechnet Erfolgs
 6. Weitere Karten (Welt, Europa, Deutschland, Schechingen …), Missionen, Hausregeln.
 7. Siegerehrung, Auszeichnungen (z. B. „Feldherr“, „Würfelpech“), Profil-Statistiken, Patch-Notes; dann mit dem Nutzer testen.
 
+## 0h. Recherche-Ergebnis: Casino- & Spieleseiten-Design → Verbesserungen für SpielO (Stand 25.11.2026)
+**Was Profis machen (Kurzfassung):**
+- Casino-Lobbys: Handy zuerst, klare Kategorien ohne Überschneidung, Suche/Filter/Favoriten, „Zuletzt gespielt“,
+  ruhiges Layout (Effekte nur als Akzent), Fortschritt/Aufgaben wie in Spiele-Lobbys, Spielerschutz unauffällig aber da.
+- Spielgefühl („Juice“): sofortiges Feedback auf jede Aktion (Ton, kurzes Aufleuchten, Partikel, leichtes Wackeln, Mini-Pause beim Treffer),
+  UI-Elemente mit **ease-out** einblenden (nicht ease-in), Mikro-Animationen kurz (~150–300 ms), große Momente dafür lang und inszeniert.
+  Wichtig: Effekte haben einen Zweck, Dauer-Gewackel = Lärm.
+- 3D im Browser: Draw-Calls klein halten (Instancing/Zusammenführen gleicher Teile), Pixel-Ratio aufs Handy begrenzen (~1,5),
+  Schatten/Nachbearbeitung je nach Gerät abschalten, Qualitätsstufen nach Geräteleistung, auf echten Handys messen.
+- Tagesbonus/Belohnungen: verbreitet, aber Grenze zu „Dark Patterns“ beachten (Zwang zum täglichen Einloggen,
+  Serien die bei 1 Tag Pause komplett verfallen, Zufallsbelohnungen als Köder). Kein Geld-Bezug.
+
+**Was wir bei SpielO verbessern können:**
+1. **Lobby/Startseite:** Kategorien (Quiz · Karten · Brett · Action · Strategie), Suche, ⭐ Favoriten, „Zuletzt gespielt“ (passt zu Plan 0d).
+2. **Feedback-Bibliothek vereinheitlichen:** GN.fx um „Treffer-Pause“, „Squash & Stretch“ für Knöpfe/Karten, Zahl-Hochzählen überall gleich;
+   Regel: kleine Aktionen schnell (≤300 ms, ease-out), große Momente langsam und mit Ansage (Plan 0b/0c).
+3. **3D-Qualitätsstufen** automatisch (Hoch/Mittel/Niedrig nach FPS der ersten Sekunden): Schatten, Pixel-Ratio, Partikelmenge, Wellen-Auflösung.
+   Bei uns konkret: Millionär-Publikum ist schon instanziert ✓; Schiffe: Rauch-Sprites → ein Partikelsystem (Points) statt vieler Sprites;
+   Baulöwe/Knaben: Häuser/Figuren instanzieren; überall `renderer.info` im Admin-/Debugmodus anzeigen.
+4. **Ladeerlebnis:** schöne Ladeanimation je Spiel statt leerer Fläche, 3D-Kram erst laden, wenn gebraucht (machen wir schon) + Fortschrittsbalken.
+5. **Barrierefreiheit:** Kontraste prüfen (WCAG AA), alle Knöpfe per Tastatur, Farbschwäche-Modus (z. B. GoonO-Farben mit Symbolen), Textgröße-Regler.
+6. **Casino (Plan 0f) fair gestalten:** Tagesbonus ohne harte Serien-Strafe (Serie pausiert statt verfällt), keine Zufalls-Login-Belohnung als Köder,
+   Hinweis „Spielgeld“, Pausen-Erinnerung optional, Kontostand/Einsatz immer klar sichtbar.
+7. **Sound-Design:** einheitliche Lautstärke, eigene Lautstärke für Musik/Effekte, bei Tab-Wechsel leiser.
+
 ## 1. Fehler und Wünsche (Stand 22.11.2026)
 - **Knaben von Schechingen:**
   - Straßen und Rohstoffe unten blinken weiter, wenn ein anderer Spieler dran ist, nach dem Würfeln und kurz nach „Zug beenden“. Das soll weg.
