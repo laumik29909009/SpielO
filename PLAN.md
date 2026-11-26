@@ -163,16 +163,19 @@ vor allem für hohe Stufen, damit sich nichts wiederholt.
 - **Selbst designen:** Editor (Zeilen-/Spaltenbedingungen, optional erlaubte Antworten), speichern im Gerät + **Teilen-Code/Link** (wie bei der Quizwand, 0e Punkt 1).
 - **Optik & Animation:** Kreidetafel- oder Stadion-Look je Thema, X/O werden „gezeichnet“, Gewinnreihe leuchtet und wird durchgestrichen,
   ruhiges Tempo (0b) + Ansagen (0c): „⚽ Theo nennt Thomas Müller – richtig!“.
-- **KI-Schiedsrichter (Nutzerwunsch):** Eine KI prüft, ob eine Antwort wirklich beide Bedingungen erfüllt –
-  vor allem bei eigenen Rastern und freien Antworten, wo es keine fertige Liste gibt.
-  - Ablauf: Antwort → erst eigene Datenbank (schnell, kostenlos) → nur wenn unbekannt: **KI fragen** (Claude-API, kleines schnelles
-    Modell, z. B. `claude-haiku-5-5`) mit Raster-Bedingungen + Antwort → Ergebnis „richtig/falsch + kurze Begründung“
-    („✅ Thomas Müller spielt seit 2008 für Bayern und wurde 2014 Weltmeister“), Anzeige für alle.
-  - **Einspruch:** Mitspieler können mit 👎 widersprechen → Abstimmung, Host entscheidet bei Gleichstand.
-  - Urteile **zwischenspeichern** (gleiche Frage + Antwort = gleiches Urteil, spart Kosten/Zeit), Zeitlimit ~3 s, sonst Abstimmung als Rückfall.
-  - Braucht einen **API-Schlüssel auf Render** (Umgebungsvariable `ANTHROPIC_API_KEY`) und verursacht kleine Kosten pro Prüfung →
-    Tageslimit einbauen; ohne Schlüssel läuft das Spiel mit Datenbank + Abstimmung weiter.
-  - Gleiche KI kann auch beim **Raster-Editor** helfen: „Gibt es zu jedem Feld mind. 3 Antworten?“ → warnt vor unlösbaren Feldern.
+- **Automatischer Schiedsrichter – erst mal OHNE KI-Schlüssel, mit Wikipedia/Wikidata (wie bei Stadt Land Puss):**
+  Prüft, ob eine Antwort wirklich beide Bedingungen erfüllt. Vorbild: `spiele/slf-pruefer.js` (Wortlisten → Wikipedia → Abstimmung).
+  - **Stufe 1 – eigene Datenbank** (schnell, offline): Antwortlisten der fertigen Raster, Tippfehler-Toleranz (Levenshtein wie in SLF).
+  - **Stufe 2 – Wikidata** (kostenlos, ohne Schlüssel, strukturierte Fakten): Antwort per Suche einer Person/Sache zuordnen,
+    dann Eigenschaften prüfen, z. B. Fußball: „spielte für Verein“ (P54), „Nationalmannschaft/Staatsangehörigkeit“ (P1532/P27),
+    „Auszeichnung/Titel“ (P166), Position, Geburtsjahr; Filme: Darsteller (P161), Genre, Jahr; Länder: Kontinent, Hauptstadt …
+    Jede Raster-Bedingung bekommt dafür eine **Prüfregel** (welche Eigenschaft, welcher Wert).
+  - **Stufe 3 – Wikipedia-Text** (wie SLF): deutscher/englischer Artikel; beide Begriffe in Kurzbeschreibung/Einleitung/Infobox → „wahrscheinlich richtig“.
+  - **Stufe 4 – Abstimmung:** Mitspieler 👍/👎, Host entscheidet bei Gleichstand. Auch nach einem automatischen Urteil kann man **Einspruch** einlegen.
+  - Anzeige mit Begründung: „✅ laut Wikidata: Thomas Müller – FC Bayern München (seit 2008), Weltmeister 2014“.
+  - Urteile **zwischenspeichern**, Zeitlimit ~3 s pro Prüfung (sonst Abstimmung), Anfragen mit eigenem User-Agent, sparsam (Wikimedia-Regeln).
+  - **Raster-Editor:** über Wikidata vorab zählen, wie viele Antworten je Feld möglich sind → Warnung bei unlösbaren Feldern.
+  - **Später (erst auf Zuruf):** Claude-API als zusätzliche Stufe für Fälle, die Wikidata nicht abdeckt (braucht `ANTHROPIC_API_KEY` auf Render, kleine Kosten, Tageslimit).
 - **Vorbild playfootball.games „Footy Tic Tac Toe“** (Seite war von hier aus nicht erreichbar, Mechanik aus Beschreibungen):
   3×3-Raster, Spalten = Verein, Zeilen = Nation/Titel; ein Feld bekommt nur, wer einen Spieler nennt, der zu **beiden** passt;
   Eingabe über Suche in einer Spieler-Datenbank (Autovervollständigen), dann wird geprüft; 2 Spieler abwechselnd, Zeitlimit pro Zug,
