@@ -194,6 +194,7 @@ function verarbeiteZustand(z) {
   const vorher = GN.zustand;
   GN.zustand = z;
   document.body.dataset.spiel = z.spiel;
+  GN.musikFuerSpiel?.(z.phase !== "lobby" && z.phase !== "ende" ? z.spiel : null);
   $("#raumChip").textContent = z.code;
   $("#raumChip").classList.remove("versteckt");
   $("#reaktionen").classList.remove("versteckt");
@@ -285,6 +286,7 @@ function zeigeStart() {
   GN.ansicht = "start";
   GN.stoppeTimer();
   document.body.dataset.spiel = "hub";
+  GN.musikFuerSpiel?.(null);
   $("#raumChip").classList.add("versteckt");
   $("#reaktionen").classList.add("versteckt");
   $("#stoppSpielBtn").classList.add("versteckt");

@@ -231,16 +231,15 @@ nur mit Übermacht angreifen, Karten klug tauschen; „schwer“ rechnet Erfolgs
 7. **Sound-Design:** einheitliche Lautstärke, eigene Lautstärke für Musik/Effekte, bei Tab-Wechsel leiser.
 
 ## 0i. Musik & Website-Check (Stand 25.11.2026) – noch NICHT umsetzen, erst auf Zuruf
-**Musik:**
+**Musik:** ✅ erledigt am 26.11.2026 (Jazz aus, Spielmusik für Schiffe versenken und Jonkler, SpielO-Beat startet beim ersten Tipp).
+Alte Notizen:
 - **Jazz abschalten:** `config.json` → `"musikAus": ["jazz"]` (die Jazz-Lieder sind kommerzielle Titel, auch rechtlich besser weg).
 - **SpielO-Beat beim Öffnen der Seite** als Hintergrundmusik. Browser erlauben Ton erst nach einer Nutzer-Aktion →
   Musik startet beim **ersten Tipp/Klick** (sanft einblenden), Mute-Knopf immer sichtbar, Wahl wird gemerkt (wer „Aus“ wählt, bleibt aus).
 - **Spielmusik je Spiel:** beim Spielstart automatisch wechseln, beim Zurück in die Lobby wieder SpielO-Beat (weich überblenden).
   - **Schiffe versenken:** eigener Track `musik-eingang/schiffe-versenken.mp3` (vom Nutzer, 4,3 MB) → nach `public/musik/spiele/` übernehmen,
     evtl. auf ~128 kbit/s verkleinern.
-  - **Jonkler:** „Cantina Band“ gewünscht. ⚠️ Das ist ein urheberrechtlich geschützter Star-Wars-Titel (John Williams/Lucasfilm);
-    auf einer öffentlichen Website abspielen = Veröffentlichung → rechtlich riskant. Datei liegt nur im Upload, **nicht** ins Repo übernommen.
-    Vorschlag: eigener Saloon-/Swing-Track im ähnlichen Stil (lizenzfrei oder selbst gemacht) – Nutzer entscheidet.
+  - **Jonkler:** „Cantina Band“ – laut Nutzer ein eigener Track (heißt nur so) → als `public/musik/spiel-jonkler.mp3` eingebaut.
 - Technik: Musik-Zuordnung pro Spiel in `config.json` (`"spielMusik": { "schiffe": "...", "skat": "..." }`), Lautstärke getrennt von Effekten.
 
 **Website-Check nach dem nächsten Push** (Nutzer-Vorgabe: „sofort spielbar, sauber strukturiert, wenig Reibung, jedes Extra hat eine Aufgabe“):

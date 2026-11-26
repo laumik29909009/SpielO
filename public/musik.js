@@ -3,6 +3,8 @@
 //  - 🎹 SpielO-Beat: eigener Song (beat.js spielt public/musik/spielo-beat.mp3 als Schleife), läuft standardmäßig
 //  - weitere Musikrichtungen kommen vom Server (/api/musik),
 //    der die Ordner in public/musik/ ausliest
+//  - Spielmusik: manche Spiele haben einen eigenen Track (Schiffe versenken, Jonkler).
+//    Er läuft automatisch während der Partie, danach kommt wieder die gewählte Musik.
 //  Browser erlauben Ton erst nach dem ersten Tippen/Klicken.
 //  Deshalb startet die Musik sofort, wenn der Browser es erlaubt,
 //  sonst beim ersten Tipp irgendwo auf der Seite.
@@ -21,6 +23,13 @@
   let lautstaerke = Number(GN.speicher("musikLautstaerke") ?? 35);
   if (!isFinite(lautstaerke)) lautstaerke = 35;
   let beatPausiert = false; // vom Nutzer pausiert (nicht nur wegen Tab im Hintergrund)
+  // Eigene Tracks für einzelne Spiele (Dateien in public/musik/)
+  const SPIELMUSIK = {
+    schiffe: { datei: "/musik/spiel-schiffe.mp3", name: "Schiffe versenken · Spielmusik", symbol: "⚓" },
+    skat: { datei: "/musik/spiel-jonkler.mp3", name: "Cantina Band · Jonkler", symbol: "🃏" },
+  };
+  let vorSpiel = null; // Musik vor der Partie, kommt danach zurück
+  let abgewaehlt = null; // Spiel, dessen Musik der Nutzer selbst abgewählt hat (gilt bis zum Spielende)
 
   // Lautstärke über Web Audio: funktioniert auch auf dem iPhone (dort ignoriert Safari audio.volume)
   let ctx = null, regler = null;
@@ -56,6 +65,8 @@
   function waehleRichtung(id) {
     const neu = richtungen.find((r) => r.id === id) || null;
     GN.speicher("musikRichtung", neu ? neu.id : "aus");
+    if (richtung?.spielmusik) abgewaehlt = richtung.spielmusik;
+    vorSpiel = null;
     SpielOBeat.stop();
     audio.pause();
     richtung = neu;
@@ -101,10 +112,35 @@
     }
     if (!document.hidden && ctx && !audio.paused) ctx.resume?.();
   });
-  audio.addEventListener("ended", () => weiter(1));
+  audio.addEventListener("ended", () => { if (richtung?.spielmusik) { audio.currentTime = 0; audio.play().catch(() => {}); } else weiter(1); });
   audio.addEventListener("error", () => { if (richtung && !istBeat() && richtung.titel.length > 1) setTimeout(() => weiter(1), 800); });
   audio.addEventListener("play", zeichne);
   audio.addEventListener("pause", zeichne);
+
+  // Spielmusik an/aus (wird bei jedem Spielstand aufgerufen; id = laufendes Spiel oder null)
+  GN.musikFuerSpiel = (id) => {
+    const m = SPIELMUSIK[id];
+    const aktiv = richtung?.spielmusik || null;
+    if (!m) abgewaehlt = null;
+    if (m && abgewaehlt === id) return;
+    if ((m && aktiv === id) || (!m && !aktiv)) return;
+    if (GN.speicher("musikRichtung") === "aus") return; // Musik ganz aus: auch keine Spielmusik
+    const sollLaufen = !beatPausiert && (laeuftGerade() || aktiv || !richtung || istBeat());
+    SpielOBeat.stop();
+    audio.pause();
+    if (m) {
+      if (!aktiv) vorSpiel = richtung;
+      richtung = { id: "spiel-" + id, name: m.name, symbol: m.symbol, spielmusik: id, titel: [{ datei: m.datei, name: m.name }] };
+      reihenfolge = [0]; pos = 0;
+      audio.src = m.datei;
+    } else {
+      richtung = vorSpiel || BEAT;
+      vorSpiel = null;
+      reihenfolge = richtung.eingebaut ? [0] : zufall ? mischen(richtung.titel.length) : [...richtung.titel.keys()];
+      pos = 0;
+    }
+    if (sollLaufen) spiele(); else zeichne();
+  };
 
   // ---------- Oberfläche ----------
   const knopf = $("#musikBtn");
@@ -135,7 +171,8 @@
           ${beat ? "" : `<button class="icon-btn" data-musik="weiter" aria-label="Nächstes Lied">⏭</button>
             <button class="icon-btn ${zufall ? "an" : ""}" data-musik="zufall" aria-label="Zufallswiedergabe" title="Zufallswiedergabe">🔀</button>`}
         </div>
-        ${beat ? '<p class="leise klein-text musik-notiz">Unser eigener Beat, live im Browser erzeugt. Läuft automatisch, bis du „Aus“ wählst.</p>' : ""}` : ""}
+        ${beat ? '<p class="leise klein-text musik-notiz">Unser eigener Beat, live im Browser erzeugt. Läuft automatisch, bis du „Aus“ wählst.</p>' : ""}
+        ${richtung.spielmusik ? '<p class="leise klein-text musik-notiz">🎮 Spielmusik dieser Partie. Danach läuft wieder deine Musik.</p>' : ""}` : ""}
       <label class="musik-lautstaerke">
         <span aria-hidden="true">${lautstaerke == 0 ? "🔇" : lautstaerke < 50 ? "🔉" : "🔊"}</span>
         <input type="range" min="0" max="100" step="1" value="${lautstaerke}" id="musikRegler" aria-label="Lautstärke der Musik" />
@@ -208,7 +245,7 @@
     if (!richtung && gewuenscht !== "aus" && gewuenscht !== BEAT.id) {
       const r = richtungen.find((x) => x.id === gewuenscht);
       if (r) { richtung = r; reihenfolge = zufall ? mischen(r.titel.length) : [...r.titel.keys()]; pos = 0; }
-      else knopf.classList.remove("wartet");
+      else { GN.speicher("musikRichtung", BEAT.id); richtung = BEAT; reihenfolge = [0]; pos = 0; audioVerbinden(); if (ctx) SpielOBeat.start(ctx, regler, { vonVorn: true }); }
     }
     zeichne();
   }).catch(() => {});
