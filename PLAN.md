@@ -163,6 +163,21 @@ vor allem für hohe Stufen, damit sich nichts wiederholt.
 - **Selbst designen:** Editor (Zeilen-/Spaltenbedingungen, optional erlaubte Antworten), speichern im Gerät + **Teilen-Code/Link** (wie bei der Quizwand, 0e Punkt 1).
 - **Optik & Animation:** Kreidetafel- oder Stadion-Look je Thema, X/O werden „gezeichnet“, Gewinnreihe leuchtet und wird durchgestrichen,
   ruhiges Tempo (0b) + Ansagen (0c): „⚽ Theo nennt Thomas Müller – richtig!“.
+- **KI-Schiedsrichter (Nutzerwunsch):** Eine KI prüft, ob eine Antwort wirklich beide Bedingungen erfüllt –
+  vor allem bei eigenen Rastern und freien Antworten, wo es keine fertige Liste gibt.
+  - Ablauf: Antwort → erst eigene Datenbank (schnell, kostenlos) → nur wenn unbekannt: **KI fragen** (Claude-API, kleines schnelles
+    Modell, z. B. `claude-haiku-5-5`) mit Raster-Bedingungen + Antwort → Ergebnis „richtig/falsch + kurze Begründung“
+    („✅ Thomas Müller spielt seit 2008 für Bayern und wurde 2014 Weltmeister“), Anzeige für alle.
+  - **Einspruch:** Mitspieler können mit 👎 widersprechen → Abstimmung, Host entscheidet bei Gleichstand.
+  - Urteile **zwischenspeichern** (gleiche Frage + Antwort = gleiches Urteil, spart Kosten/Zeit), Zeitlimit ~3 s, sonst Abstimmung als Rückfall.
+  - Braucht einen **API-Schlüssel auf Render** (Umgebungsvariable `ANTHROPIC_API_KEY`) und verursacht kleine Kosten pro Prüfung →
+    Tageslimit einbauen; ohne Schlüssel läuft das Spiel mit Datenbank + Abstimmung weiter.
+  - Gleiche KI kann auch beim **Raster-Editor** helfen: „Gibt es zu jedem Feld mind. 3 Antworten?“ → warnt vor unlösbaren Feldern.
+- **Vorbild playfootball.games „Footy Tic Tac Toe“** (Seite war von hier aus nicht erreichbar, Mechanik aus Beschreibungen):
+  3×3-Raster, Spalten = Verein, Zeilen = Nation/Titel; ein Feld bekommt nur, wer einen Spieler nennt, der zu **beiden** passt;
+  Eingabe über Suche in einer Spieler-Datenbank (Autovervollständigen), dann wird geprüft; 2 Spieler abwechselnd, Zeitlimit pro Zug,
+  falsch/zu spät = Zug verloren; drei in einer Reihe gewinnt. So bauen wir es auch: Suche mit Vorschlägen + Datenbank,
+  KI nur als Ergänzung für Lücken und eigene Raster. Vor dem Bau die Seite selbst ansehen (Netzwerk-Freigabe nötig) und Details abgleichen.
 - **Computer-Gegner:** nutzt die Antwort-Datenbank (einfach: kennt nur bekannte Namen, schwer: blockt Reihen und wählt seltene Antworten).
 - **Vorgehen:** Regeln & Datenformat → erstes Fußball- und Allgemein-Raster mit Antwortlisten → Server-Modul + Bot + Simulation →
   Browser (Raster, Eingabe mit Vorschlägen, Handy) → Editor & Teilen → weitere Raster → Tests & Patch-Notes.
