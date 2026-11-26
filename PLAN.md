@@ -133,6 +133,40 @@ vor allem für hohe Stufen, damit sich nichts wiederholt.
 - Ebenso: Feuer, Klopfen, Leben verloren, raus; Arschloch: Bombe/Stich weg/fertig; Mau-Mau: Mau/Mau-Mau, Strafkarten.
 - Hängt mit Plan 0b (Tempo) und 0c (Ansage-Ticker) zusammen → gemeinsam umsetzen.
 
+## 0j. Mehr Kategorien & Fragen + neues Spiel „Tic-Tac-Toe mit Kategorien“ (Stand 26.11.2026) – noch NICHT umsetzen
+**Mehr Kategorien und Fragen für die Wissensspiele** (Wissensduell, Millionenfrage, später Quizwand, Tic-Tac-Toe):
+- Heute: 23 Kategorien, 824 Fragen. Ziel: **mind. 40 Kategorien und 3.000+ Fragen**, jede Kategorie mit allen Stufen (leicht → sehr schwer).
+- Neue Kategorien (Ideen): Fußball (Bundesliga, WM/EM, Vereine), Formel 1 & Motorsport, Olympia, Autos & Marken, Mode,
+  Schule & Allgemeinbildung, Religion & Mythen, Politik & Gesellschaft, Wirtschaft, Erfindungen, Computerspiele, Anime & Comics,
+  YouTube/Social Media & Memes, Rap & Hip-Hop, Schlager & Party-Hits, 2000er/2010er, Promis & Skandale, Reisen & Wahrzeichen,
+  Pflanzen & Garten, Kochen, Getränke & Cocktails, Berufe, Rekorde & Kurioses, Redewendungen, Logos erkennen, Schwaben/Baden-Württemberg,
+  „Unsere Clique/Schechingen“ (eigene), **Ü18-Kategorien** (siehe 0e Punkt 6).
+- Neue Fragetypen: Bild-/Logo-Rätsel, „Was gehört nicht dazu?“, Schätzfragen mit Zahl (nächster dran gewinnt), Sortieren (gibt es schon), Wahr/Falsch.
+- Qualität: schlauere Falschantworten (0e Punkt 8), Prüf-Skript, gemeldete Fragen einarbeiten.
+
+**Neues Spiel: Tic-Tac-Toe mit Kategorien** (Name z. B. „Kreuz & Quiz“ oder „Raster-Duell“)
+- **Prinzip:** 3×3-Raster. Über den Spalten und neben den Zeilen steht je eine Bedingung. Um ein Feld zu holen, nennt man etwas,
+  das **beide** Bedingungen erfüllt. Beispiel Fußball: Zeile „FC Bayern“ × Spalte „Weltmeister“ → „Thomas Müller“.
+  Drei in einer Reihe gewinnt (wie Tic-Tac-Toe); ist das Raster voll, gewinnt wer mehr Felder hat.
+- **Modi:**
+  - **Normal:** klassisches Tic-Tac-Toe (X/O) ohne Fragen – schnell, auch gegen den Computer.
+  - **Kategorien-Raster:** wie oben, 2 Spieler/Teams abwechselnd, Zeit pro Zug (z. B. 30 s), falsch/zu spät = Zug weg.
+  - **Klauen** (Hausregel): ein besetztes Feld mit einer *anderen* richtigen Antwort übernehmen.
+  - **Alle gegen alle:** jeder füllt sein eigenes Raster, seltene Antworten geben mehr Punkte.
+- **Vorgefertigte Raster:** Fußball (Vereine × Nationen/Titel/Positionen), Allgemein (Länder × Anfangsbuchstabe, Tiere × Eigenschaft),
+  Filme & Serien (Schauspieler × Film-Genre/Jahrzehnt), Musik (Künstler × Jahrzehnt/Genre), Essen (Gericht × Land/Zutat),
+  Geografie (Land × Kontinent/Flaggenfarbe), Marken, Ü18-Raster. Viele Raster pro Thema, Tagesraster für alle gleich.
+- **Antworten prüfen:**
+  - Vorlagen: Antwort-Datenbank mit Synonymen/Tippfehler-Toleranz und **Eingabe mit Vorschlägen** (Autovervollständigen), damit nur
+    echte Namen gewählt werden; jede Antwort nur einmal pro Partie.
+  - Eigene Raster: entweder Antwortlisten mitgeben oder **Mitspieler stimmen ab** (👍/👎, Host entscheidet bei Gleichstand).
+- **Selbst designen:** Editor (Zeilen-/Spaltenbedingungen, optional erlaubte Antworten), speichern im Gerät + **Teilen-Code/Link** (wie bei der Quizwand, 0e Punkt 1).
+- **Optik & Animation:** Kreidetafel- oder Stadion-Look je Thema, X/O werden „gezeichnet“, Gewinnreihe leuchtet und wird durchgestrichen,
+  ruhiges Tempo (0b) + Ansagen (0c): „⚽ Theo nennt Thomas Müller – richtig!“.
+- **Computer-Gegner:** nutzt die Antwort-Datenbank (einfach: kennt nur bekannte Namen, schwer: blockt Reihen und wählt seltene Antworten).
+- **Vorgehen:** Regeln & Datenformat → erstes Fußball- und Allgemein-Raster mit Antwortlisten → Server-Modul + Bot + Simulation →
+  Browser (Raster, Eingabe mit Vorschlägen, Handy) → Editor & Teilen → weitere Raster → Tests & Patch-Notes.
+
 ## 0f. Casino-Modus + Profil-Ausbau (Stand 25.11.2026) – noch NICHT umsetzen, erst auf Zuruf
 **Casino = eigener Bereich/Modus auf der Startseite, kein normales Spiel in der Spielliste.**
 - **Währung „Ayris“, Zeichen Д** (kyrillisches D), z. B. „1.250 Д“. Reines Spielgeld:
