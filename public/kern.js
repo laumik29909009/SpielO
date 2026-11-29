@@ -261,6 +261,7 @@ const COVER = {
   millionen: { muster: "strahlen", akzente: ["💎", "📞", "👥"] },
   schiffe: { muster: "linien", akzente: ["💥", "⚓", "🌊"] },
   kreuz: { muster: "raster", akzente: ["⚽", "🌍", "◯"] },
+  quizwand: { muster: "raster", akzente: ["🔔", "500", "💥"] },
 };
 function coverHtml(id, s) {
   const c = COVER[id] || { muster: "punkte", akzente: [] };
@@ -288,7 +289,7 @@ function spielKarte(id, s, { knopf = "", aktiv = false, deaktiviert = false, als
 //  Startseite
 // =============================================================
 // „Sofort spielen“: zuletzt gespieltes Spiel (falls allein spielbar), sonst Wissensduell
-const ALLEIN_OK = ["kreuz", "duell", "millionen", "schiffe", "skat", "baulowe", "ludo", "schlange", "quartett", "farbrausch", "preis", "schechingen", "wuerfel"];
+const ALLEIN_OK = ["kreuz", "quizwand", "duell", "millionen", "schiffe", "skat", "baulowe", "ludo", "schlange", "quartett", "farbrausch", "preis", "schechingen", "wuerfel"];
 function sofortSpiel() {
   const l = speicher("letztesSpiel");
   return l && ALLEIN_OK.includes(l) && GN.spiele[l] && !imAufbau(l) ? l : GN.spiele.duell ? "duell" : null;
