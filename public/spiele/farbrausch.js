@@ -208,12 +208,16 @@
       if (z.dran === GN.ich && z.phase === "spielen" && neuerZug && vorher) { Ton.ding(); navigator.vibrate?.(40); }
     }
     if (z.phase === "rundenende") rundenEnde(z);
+    const ichDranJetzt = z.dran === GN.ich && z.phase === "spielen";
+    $(".fr-ich")?.classList.toggle("ich-dran", ichDranJetzt);
+    $("#frSzene")?.classList.toggle("ich-dran", ichDranJetzt);
   }
 
   // 2D-Ansicht: Sitze als Figuren-Chips
   function zeichneSitze(z) {
     const box = $("#frSitze");
-    const andere = leute(z).filter((t) => t.id !== GN.ich);
+    const alle = leute(z), meinPlatz = alle.findIndex((t) => t.id === GN.ich);
+    const andere = meinPlatz < 0 ? alle : [...alle.slice(meinPlatz + 1), ...alle.slice(0, meinPlatz)]; // links sitzt, wer nach mir dran ist
     box.className = `q-sitze anzahl-${Math.min(andere.length, 3)} fr-sitze`;
     box.innerHTML = andere.map((t, i) => `
       <div class="q-sitz ${z.dran === t.id && z.phase === "spielen" ? "dran" : ""} ${t.online ? "" : "offline"}" data-teilnehmer="${t.id}" style="--i:${i}">
@@ -277,7 +281,7 @@
     // Aktionsknöpfe
     const a = $("#frAktionen");
     const ichDran = z.dran === GN.ich && z.phase === "spielen";
-    const kannRufen = hand.length <= 2 && !z.gerufen?.includes(GN.ich) && z.phase === "spielen";
+    const kannRufen = hand.length === 1 && !z.gerufen?.includes(GN.ich) && z.phase === "spielen";
     const erwischbar = z.erwischbar && z.erwischbar.spieler !== GN.ich;
     a.innerHTML = `
       ${ichDran && !z.gezogenDiesenZug ? `<button class="btn zweit" id="frZiehen">🃏 ${z.strafe ? `${z.strafe} Karten ziehen` : "Karte ziehen"}</button>` : ""}
@@ -339,6 +343,7 @@
     if (erstes && a.typ !== "austeilen") return;
     const box = $("#frEffekt");
     const zeige = (html, klasse = "", dauer = 1400) => {
+      GN.ansage?.(html);
       if (!box) return;
       const el = document.createElement("div");
       el.className = "fr-knall " + klasse;

@@ -120,7 +120,7 @@
     if (z.phase === "ende") {
       if (!GN.ansicht.startsWith("skat-podest")) {
         ergebnisZeigen(z);
-        setTimeout(() => GN.zustand?.phase === "ende" && !GN.ansicht.startsWith("skat-podest") && GN.podest("skat-podest", { einheit: ["siebzehn", "poker"].includes(z.modus) ? "Chips" : z.modus === "arschloch" || z.modus === "maumau" ? "Punkte" : "Pkt." }), ["schwimmen", "maumau", "poker"].includes(z.modus) ? 4500 : 2500);
+        setTimeout(() => GN.zustand?.phase === "ende" && !GN.ansicht.startsWith("skat-podest") && GN.podest("skat-podest", { einheit: ["siebzehn", "poker"].includes(z.modus) ? "Chips" : z.modus === "arschloch" || z.modus === "maumau" ? "Punkte" : "Pkt." }), z.modus === "schwimmen" ? 6500 : ["maumau", "poker"].includes(z.modus) ? 4500 : 2500);
         GN.ansicht = "skat-ende";
       }
       return;
@@ -543,6 +543,7 @@
     if (erstes && a.typ !== "austeilen") return;
     const box = $("#skEffekt");
     const zeige = (html, klasse = "info", dauer = 1300) => {
+      GN.ansage?.(html);
       if (!box) return;
       const el = document.createElement("div");
       el.className = "fr-knall " + klasse; el.innerHTML = html; box.appendChild(el);
@@ -554,6 +555,17 @@
     if (a.typ === "getauscht") { Ton.wusch(); zeige("<b>🔁 Tausch erledigt</b><span>Das Arschloch spielt aus</span>", "gold", 2000); return; }
     if (a.typ === "klopfen") { Ton.klopf(); GN.fx?.wackeln(2); zeige(`<b class="riesig">✊</b><span>${wer} ${a.spieler === GN.ich ? "klopfst" : "klopft"}! Letzte Runde</span>`, "gold", 1800); }
     if (a.typ === "neueMitte") { Ton.wusch(); zeige("<b>🔄 Alle haben geschoben: neue Mitte</b>"); }
+    // Aufdecken: groß ansagen, warum die Runde endet und wer was verliert
+    if (a.typ === "aufdecken" && z.modus === "schwimmen" && z.ergebnis) {
+      const e = z.ergebnis, besterWert = Math.max(...Object.values(e.punkte));
+      const gw = esc(nameVon(z, e.gewinner));
+      if (e.feuer) { GN.fx?.knall("🔥 FEUER!", 3, `${gw} hat drei Asse – alle anderen verlieren ein Leben`); Ton.fanfare(); }
+      else if (besterWert >= 31) { GN.fx?.knall("🎯 SCHNAUZE!", 3, `${gw} hat 31 – sofort aufgedeckt`); Ton.fanfare(); }
+      else GN.fx?.knall("🃏 Aufgedeckt!", 2, `Bester: ${gw} mit ${String(besterWert).replace(".", ",")}`);
+      setTimeout(() => {
+        for (const id of e.verlierer) GN.ansage?.(e.ausgeschieden.includes(id) ? `☠️ ${nameVon(z, id)} ist raus!` : `💔 ${nameVon(z, id)} verliert ein Leben (${String(e.punkte[id]).replace(".", ",")})`);
+      }, 1600);
+    }
     if (a.typ === "alleTauschen") { Ton.wusch(); zeige(`<b>🔁 ${wer} ${a.spieler === GN.ich ? "tauschst" : "tauscht"} alle 3</b>`); }
     if (a.typ === "tauschen" || a.typ === "legen" || a.typ === "angreifen" || a.typ === "schlagen") Ton.abgeben();
     if (a.typ === "legen" && a.bombe) { zeige(`<b class="riesig">💣 BOMBE!</b><span>${wer} · 4× ${a.karten[0].wert} räumt ab</span>`, "gold", 1800); GN.fx?.wackeln?.(2); Ton.volltreffer?.(); navigator.vibrate?.([60, 30, 120]); }

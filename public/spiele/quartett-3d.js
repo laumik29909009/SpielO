@@ -279,7 +279,9 @@ const QuartettTisch3D = (() => {
 
     // Zustand übernehmen: wer sitzt wo, wer ist dran, wer hat gelegt
     aktualisieren(z, ich) {
-      const andere = (z.teilnehmer || []).filter((t) => t.id !== ich);
+      // Sitzordnung wie am echten Tisch: links von mir sitzt, wer nach mir dran ist
+      const alle = z.teilnehmer || [], meinPlatz = alle.findIndex((t) => t.id === ich);
+      const andere = meinPlatz < 0 ? alle : [...alle.slice(meinPlatz + 1), ...alle.slice(0, meinPlatz)];
       const fr = z.spiel === "farbrausch" || z.spiel === "skat";
       const ids = new Set(andere.map((t) => t.id));
       for (const [id, f] of this.figuren) if (!ids.has(id)) { this.szene.remove(f.g); f.schild.remove(); this.figuren.delete(id); }

@@ -15,6 +15,7 @@ const FARBEN = ["rot", "gelb", "gruen", "blau"];
 const MAX_TEILNEHMER = 8;
 const BOT_DENKEN = [900, 1800];
 const ERWISCHT_MS = 4000; // so lange kann man jemanden erwischen, der nicht gerufen hat
+const RUF_FRIST_MS = 2000; // so lange darf man nach dem Legen der vorletzten Karte noch in Ruhe rufen
 const BOTS = [
   { name: "Robo-Rudi", avatar: "🤖" }, { name: "Kara Kartenhai", avatar: "🦈" }, { name: "Professor Pixel", avatar: "👾" },
   { name: "Lotti Luchs", avatar: "🦊" }, { name: "Bruno Bär", avatar: "🐼" }, { name: "Fritzi Frosch", avatar: "🐸" }, { name: "Theo Tiger", avatar: "🐯" },
@@ -233,7 +234,12 @@ function legen(raum, ctx, id, karteId, farbe, auto = false) {
   if (hand.length === 1) {
     const bot = d.bots.some((b) => b.id === id);
     if (bot && Math.random() < 0.88) d.gerufen[id] = true;
-    if (!d.gerufen[id]) d.erwischbar = { spieler: id, bis: Date.now() + ERWISCHT_MS };
+    if (!d.gerufen[id]) {
+      const e = (d.erwischbar = { spieler: id, ab: Date.now() + RUF_FRIST_MS, bis: Date.now() + RUF_FRIST_MS + ERWISCHT_MS });
+      // Nach der Schonfrist den anderen den „Erwischt!“-Knopf zeigen
+      setTimeout(() => { if (raum.daten === d && d.erwischbar === e) ctx.sende(raum); }, RUF_FRIST_MS + 50);
+      setTimeout(() => { if (raum.daten === d && d.erwischbar === e) ctx.sende(raum); }, RUF_FRIST_MS + ERWISCHT_MS + 50); // Knopf wieder weg
+    }
   } else if (hand.length > 1) d.gerufen[id] = false;
   if (!hand.length) return rundeEnde(raum, ctx, id);
 
@@ -418,7 +424,7 @@ module.exports = {
     }
     if (typ === "letzteKarte") {
       const h = d.haende[spielerId];
-      if (h.length <= 2 && !d.gerufen[spielerId]) {
+      if (h.length === 1 && !d.gerufen[spielerId]) {
         d.gerufen[spielerId] = true;
         (d.statistik[spielerId] ||= { gelegt: 0, aktionen: 0, plus: 0, gezogen: 0, erwischt: 0, gerufen: 0 }).gerufen++;
         if (d.erwischbar?.spieler === spielerId) d.erwischbar = null;
@@ -429,7 +435,7 @@ module.exports = {
     }
     if (typ === "erwischt") {
       const e = d.erwischbar;
-      if (!e || e.spieler === spielerId || Date.now() > e.bis || d.haende[e.spieler].length !== 1) return;
+      if (!e || e.spieler === spielerId || Date.now() < (e.ab || 0) || Date.now() > e.bis || d.haende[e.spieler].length !== 1) return;
       ziehen(raum, e.spieler, 2);
       d.erwischbar = null;
       (d.statistik[spielerId] ||= { gelegt: 0, aktionen: 0, plus: 0, gezogen: 0, erwischt: 0, gerufen: 0 }).erwischt++;
@@ -483,7 +489,7 @@ module.exports = {
       restMs: d.endetUm ? Math.max(0, d.endetUm - Date.now()) : 0,
       austeilenMs: d.austeilenBis ? Math.max(0, d.austeilenBis - Date.now()) : 0,
       gezogenDiesenZug: d.gezogenDiesenZug,
-      erwischbar: d.erwischbar && Date.now() < d.erwischbar.bis ? { spieler: d.erwischbar.spieler, restMs: d.erwischbar.bis - Date.now() } : null,
+      erwischbar: d.erwischbar && Date.now() >= (d.erwischbar.ab || 0) && Date.now() < d.erwischbar.bis ? { spieler: d.erwischbar.spieler, restMs: d.erwischbar.bis - Date.now() } : null,
       gerufen: Object.keys(d.gerufen).filter((id) => d.gerufen[id]),
       letzteAktion: d.letzteAktion,
       letzteRunde: d.letzteRunde || null,

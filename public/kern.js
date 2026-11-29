@@ -299,6 +299,7 @@ function zeigeStart() {
   GN.stoppeTimer();
   document.body.dataset.spiel = "hub";
   GN.musikFuerSpiel?.(null);
+  GN.ansageLeeren?.();
   $("#raumChip").classList.add("versteckt");
   $("#reaktionen").classList.add("versteckt");
   $("#stoppSpielBtn").classList.add("versteckt");
@@ -588,6 +589,7 @@ function patchBlock() {
 // =============================================================
 function zeigeLobby() {
   const z = GN.zustand;
+  GN.ansageLeeren?.();
   const host = GN.istHost();
   if (GN.sofortStart && host) { GN.sofortStart = false; setTimeout(() => socket.emit("spielStarten"), 250); }
   const spiel = GN.spiele[z.spiel];

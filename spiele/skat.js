@@ -222,7 +222,7 @@ const Schwimmen = {
       d.auszeichnungen = auszeichnungen(raum);
     } else {
       d.phase = "aufgedeckt";
-      d.timer = setTimeout(() => this.neueRunde(raum, ctx), 6500);
+      d.timer = setTimeout(() => this.neueRunde(raum, ctx), 8500); // Zeit zum Ansehen der Blätter
     }
     handSenden(raum, ctx);
     ctx.sende(raum);

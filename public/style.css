@@ -1581,3 +1581,16 @@ html[data-reaktionen="aus"] .reaktion-box { display: none; }
   .spiel-kopf #wechselnBtn { grid-column: 1 / -1; }
   .spielwahl-fenster { width: 100%; max-height: 92dvh; margin-bottom: 0; border-radius: 22px 22px 0 0; }
 }
+
+/* Ansage-Zeile: was gerade passiert ist (die letzten 3 Ereignisse) */
+.ansage-ticker { position: fixed; top: calc(env(safe-area-inset-top) + 64px); left: 50%; transform: translateX(-50%); z-index: 40; display: grid; gap: 3px; justify-items: center;
+  width: min(560px, calc(100% - 24px)); pointer-events: none; opacity: 0; transition: opacity 0.5s ease-out; }
+.ansage-ticker.an { opacity: 1; }
+.ansage { max-width: 100%; padding: 4px 12px; border-radius: 99px; background: rgba(8, 10, 28, 0.78); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  color: var(--text); font-size: 0.82rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); }
+.ansage:nth-child(2) { opacity: 0.7; font-size: 0.76rem; }
+.ansage:nth-child(3) { opacity: 0.45; font-size: 0.72rem; }
+.ansage.neu { animation: ansage-neu 1.2s ease-out; box-shadow: 0 0 0 2px var(--gold), 0 4px 14px rgba(0, 0, 0, 0.3); }
+@keyframes ansage-neu { from { transform: translateY(-8px); opacity: 0; } 25% { transform: none; opacity: 1; } }
+@media (max-width: 700px) { .ansage-ticker { top: calc(env(safe-area-inset-top) + 58px); } .ansage:not(:first-child) { display: none; } .ansage { font-size: 0.78rem; } }
+@media (prefers-reduced-motion: reduce) { .ansage.neu { animation: none; } }

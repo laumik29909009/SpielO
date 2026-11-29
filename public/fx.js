@@ -98,8 +98,30 @@
     const tick = () => { if (performance.now() < ende) { Ton.tick(); setTimeout(tick, 70 + (performance.now() + dauer - ende) / 25); } };
     tick();
   };
+  // Ansage-Zeile: die letzten 3 Ereignisse des Spiels oben am Bildschirmrand (neueste zuerst, leuchtet kurz auf)
+  const ticker = document.createElement("div");
+  ticker.id = "ansageTicker"; ticker.className = "ansage-ticker"; ticker.setAttribute("aria-live", "polite");
+  document.body.appendChild(ticker);
+  let letzteAnsage = "", letzteZeit = 0;
+  GN.ansage = (html) => {
+    const text = String(html || "").replace(/<br\s*\/?>/g, " · ").replace(/<\/(b|span|em|small)>\s*<(b|span|em|small)[^>]*>/g, " · ").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+    if (!text || (text === letzteAnsage && Date.now() - letzteZeit < 1500)) return;
+    letzteAnsage = text; letzteZeit = Date.now();
+    const imSpiel = GN.zustand && GN.zustand.phase !== "lobby" && document.body.dataset.spiel !== "hub";
+    if (!imSpiel) return;
+    const z = document.createElement("div");
+    z.className = "ansage neu";
+    z.textContent = text;
+    ticker.prepend(z);
+    ticker.classList.add("an");
+    setTimeout(() => z.classList.remove("neu"), 1200);
+    [...ticker.children].slice(3).forEach((e) => e.remove());
+    clearTimeout(ticker.aus); ticker.aus = setTimeout(() => ticker.classList.remove("an"), innerWidth < 700 ? 4500 : 9000);
+  };
+  GN.ansageLeeren = () => { ticker.innerHTML = ""; ticker.classList.remove("an"); };
   // Einheitliche Einblendung in drei Stufen: 1 klein, 2 mittel, 3 groß (mit Wackeln und Funken)
   fx.knall = (text, staerke = 1, unter = "") => {
+    GN.ansage?.(`${text}${unter ? " · " + unter : ""}`);
     const el = document.createElement("div");
     el.className = `fx-knall s${staerke}`;
     el.innerHTML = `<b>${text}</b>${unter ? `<span>${unter}</span>` : ""}`;
