@@ -222,7 +222,7 @@
       ["pointerdown", "keydown"].forEach((e) => document.removeEventListener(e, los, true));
       knopf.classList.remove("wartet");
       if (!richtung || beatPausiert) return;
-      if (istBeat()) { ctx?.resume?.().catch(() => {}); zeichne(); }
+      if (istBeat()) { audioVerbinden(); if (ctx) { ctx.resume?.().catch(() => {}); if (!SpielOBeat.laeuft) SpielOBeat.start(ctx, regler, { vonVorn: true }); } zeichne(); }
       else if (audio.paused) spiele();
     };
     ["pointerdown", "keydown"].forEach((e) => document.addEventListener(e, los, true));
@@ -232,10 +232,8 @@
     beimErstenTipp();
     if (gewuenscht === BEAT.id) {
       // Beat sofort vorbereiten: Erlaubt der Browser Ton schon, läuft er direkt los
+      // Erst beim ersten Tipp laden und starten (spart Datenvolumen, Browser erlauben Ton ohnehin erst dann)
       richtung = BEAT; reihenfolge = [0]; pos = 0;
-      audioVerbinden();
-      if (ctx) { SpielOBeat.start(ctx, regler, { vonVorn: true }); ctx.resume?.().then(zeichne).catch(() => {}); }
-      if (ctx?.state === "running") knopf.classList.remove("wartet");
     }
   }
 

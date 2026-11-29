@@ -876,7 +876,7 @@ button, a, input, summary, label { touch-action: manipulation; }
   body { font-size: 15px; }
   #app { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
   .topbar { padding-bottom: 8px; }
-  .icon-btn { width: 38px; height: 38px; }
+  .icon-btn { width: 42px; height: 42px; }
   .raum-chip { padding: 6px 11px; letter-spacing: 0.14em; }
 
   /* Feste Leiste unten statt mitscrollender Kasten: verdeckt keinen Inhalt mehr */
@@ -1540,3 +1540,14 @@ html[data-reaktionen="aus"] .reaktion-box { display: none; }
 .abend-liste em i { font-style: normal; font-size: 0.72rem; color: var(--leise); min-width: 24px; text-align: center; }
 .abend-liste strong { min-width: 36px; text-align: right; color: var(--gold); font-size: 1.15rem; }
 @media (max-width: 520px) { .abend-karte { flex-direction: column; align-items: stretch; text-align: left; } .abend-liste em { display: none; } }
+
+/* Startseite: Sofort spielen + Neu-Banner */
+.start-knoepfe { display: grid; gap: 8px; margin-top: 12px; }
+.start-knoepfe #sofortBtn small { display: block; font-size: 0.78rem; font-weight: 700; opacity: 0.8; margin-top: 2px; }
+.name-kapitel .start-knoepfe #erstellenBtn { margin-top: 0; }
+.neu-banner { all: unset; cursor: pointer; box-sizing: border-box; display: flex; align-items: center; gap: 10px; max-width: 460px; width: 100%; margin: 4px auto 14px;
+  padding: 10px 14px; border-radius: 16px; background: color-mix(in srgb, var(--gold) 14%, var(--flaeche)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 45%, transparent); }
+.neu-banner b { flex: 1; font-size: 0.92rem; line-height: 1.25; }
+.neu-banner .neu-marke { font-size: 0.72rem; padding: 3px 8px; }
+.neu-banner-zu { padding: 4px 8px; border-radius: 8px; color: var(--leise); }
+.neu-banner-zu:hover { background: rgba(255, 255, 255, 0.08); }

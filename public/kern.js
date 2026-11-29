@@ -197,7 +197,7 @@ function verarbeiteZustand(z) {
   GN.musikFuerSpiel?.(z.phase !== "lobby" && z.phase !== "ende" ? z.spiel : null);
   $("#raumChip").textContent = z.code;
   $("#raumChip").classList.remove("versteckt");
-  $("#reaktionen").classList.remove("versteckt");
+  $("#reaktionen").classList.toggle("versteckt", z.phase === "lobby");
   $("#stoppSpielBtn").classList.toggle("versteckt", !(GN.istHost() && z.phase !== "lobby"));
   const ich = z.spieler.find((s) => s.id === spielerId);
   const warAfk = vorher?.spieler.find((s) => s.id === spielerId)?.afk;
@@ -282,6 +282,17 @@ function spielKarte(id, s, { knopf = "", aktiv = false, deaktiviert = false, als
 // =============================================================
 //  Startseite
 // =============================================================
+// „Sofort spielen“: zuletzt gespieltes Spiel (falls allein spielbar), sonst Wissensduell
+const ALLEIN_OK = ["duell", "millionen", "schiffe", "skat", "baulowe", "ludo", "schlange", "quartett", "farbrausch", "preis", "schechingen", "wuerfel"];
+function sofortSpiel() {
+  const l = speicher("letztesSpiel");
+  return l && ALLEIN_OK.includes(l) && GN.spiele[l] && !imAufbau(l) ? l : GN.spiele.duell ? "duell" : null;
+}
+function zufallsName() {
+  const a = ["Flinker", "Schlauer", "Wilder", "Lustiger", "Mutiger", "Cooler", "Fixer"], b = ["Fuchs", "Dachs", "Falke", "Otter", "Panda", "Tiger", "Pinguin"];
+  return `${a[Math.floor(Math.random() * a.length)]} ${b[Math.floor(Math.random() * b.length)]}`;
+}
+
 function zeigeStart() {
   GN.ansicht = "start";
   GN.stoppeTimer();
@@ -313,8 +324,11 @@ function zeigeStart() {
     <section class="kapitel name-kapitel rein" style="--d:1.45s">
       <label class="kapitel-titel" for="nameInput">Wie heißt du?</label>
       <input id="nameInput" class="feld name-feld" maxlength="16" placeholder="Dein Name" autocomplete="off" value="${esc(speicher("name") || "")}" />
-      ${codeAusLink ? "" : `<button class="btn gross voll" id="erstellenBtn">🎉 Raum erstellen</button>
-      <p class="leise klein-text">Das Spiel wählst du danach in der Lobby, und du kannst jederzeit wechseln.</p>`}
+      ${codeAusLink ? "" : `<div class="start-knoepfe">
+        <button class="btn gross voll" id="sofortBtn">⚡ Sofort spielen${sofortSpiel() ? ` <small>${GN.spiele[sofortSpiel()].icon} ${esc(GN.spiele[sofortSpiel()].titel)}</small>` : ""}</button>
+        <button class="btn zweit voll" id="erstellenBtn">🎉 Raum für Freunde erstellen</button>
+      </div>
+      <p class="leise klein-text">„Sofort spielen“ startet direkt gegen den Computer. Freunde lädst du im Raum per Code oder Link ein.</p>`}
     </section>
 
     ${beitreten}
@@ -330,7 +344,8 @@ function zeigeStart() {
     </section>
     <div class="fuss-bloecke">${demnaechstBlock()}${patchBlock()}${spendenBlock()}</div>`;
 
-  const name = () => {
+  const name = (auto = false) => {
+    if (auto && !$("#nameInput").value.trim()) $("#nameInput").value = zufallsName();
     const n = $("#nameInput").value.trim();
     speicher("name", n);
     if (!n) {
@@ -346,6 +361,13 @@ function zeigeStart() {
     Ton.entsperren();
     const n = name();
     if (n) socket.emit("raumErstellen", { name: n, spielerId, spiel: speicher("letztesSpiel") || "preis", vorschau: vorschauModus() });
+  });
+  $("#sofortBtn")?.addEventListener("click", () => {
+    Ton.entsperren();
+    const n = name(true);
+    if (!n) return;
+    GN.sofortStart = true;
+    socket.emit("raumErstellen", { name: n, spielerId, spiel: sofortSpiel() || "duell", vorschau: vorschauModus() });
   });
   // Spiele dürfen eigene Blöcke auf der Startseite zeigen (z. B. die Tagesarena)
   GN.raumMitSpiel = (spiel) => {
@@ -471,8 +493,18 @@ function neuigkeitenZeigen() {
   const schluessel = `${p.datum}|${p.titel}`;
   if (speicher("neuGesehen") === schluessel) return;
   if (new URLSearchParams(location.search).get("raum")) return; // Einladung: nicht im Weg stehen
-  setTimeout(() => {
-    if (GN.ansicht !== "start" || $("#neuFenster")?.open) return;
+  // Statt eines Fensters, das sich über die Seite legt: kleines Banner oben, Fenster nur auf Wunsch
+  const banner = document.createElement("button");
+  banner.className = "neu-banner rein";
+  banner.style.setProperty("--d", "0.6s");
+  banner.innerHTML = `<span class="neu-marke">🆕 Neu</span><b>${esc(p.titel || "Was ist neu?")}</b><span class="neu-banner-zu" aria-label="Ausblenden" role="button">✕</span>`;
+  $(".hero-start")?.after(banner);
+  banner.onclick = (ev) => {
+    if (ev.target.closest(".neu-banner-zu")) { speicher("neuGesehen", schluessel); banner.remove(); return; }
+    Ton.klick(); oeffnen();
+  };
+  const oeffnen = () => {
+    if ($("#neuFenster")?.open) return;
     let d = $("#neuFenster");
     if (!d) { d = document.createElement("dialog"); d.id = "neuFenster"; d.className = "fenster neu-fenster"; document.body.appendChild(d); }
     d.innerHTML = `
@@ -482,13 +514,13 @@ function neuigkeitenZeigen() {
         return `<li style="--i:${i}"><span class="neu-icon">${m ? m[1] : "✨"}</span><span>${esc(m ? m[2] : x)}</span></li>`;
       }).join("")}</ul></div>
       <div class="neu-fuss"><button class="btn voll" id="neuOk">Los geht’s! 🎉</button></div>`;
-    const zu = () => { speicher("neuGesehen", schluessel); d.close(); };
+    const zu = () => { speicher("neuGesehen", schluessel); d.close(); banner.remove(); };
     $("#neuOk", d).onclick = () => { Ton.klick(); zu(); };
     d.addEventListener("click", (ev) => ev.target === d && zu());
     d.addEventListener("cancel", () => speicher("neuGesehen", schluessel));
     d.showModal();
     GN.konfetti?.(90);
-  }, 1400);
+  };
 }
 
 function patchBlock() {
@@ -507,6 +539,7 @@ function patchBlock() {
 function zeigeLobby() {
   const z = GN.zustand;
   const host = GN.istHost();
+  if (GN.sofortStart && host) { GN.sofortStart = false; setTimeout(() => socket.emit("spielStarten"), 250); }
   const spiel = GN.spiele[z.spiel];
   const ersterAufbau = GN.ansicht !== "lobby";
   GN.ansicht = "lobby";
