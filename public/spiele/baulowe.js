@@ -55,7 +55,7 @@
         <p class="leise klein-text" style="margin-top:8px">Nach der letzten Runde gewinnt, wer das größte Vermögen hat (Geld + Besitz + Häuser). Mit Topf: Steuern und Strafen landen auf dem Dorfplatz.</p>`,
       },
       {
-        id: "figur", wichtig: true, icon: "♟️", titel: "Deine Spielfigur", info: meinWunsch(z) || "Zufall",
+        id: "figur", wichtig: true, persoenlich: true, icon: "♟️", titel: "Deine Spielfigur", info: meinWunsch(z) || "Zufall",
         html: `<div class="bl-figurwahl">${(M().figuren || []).map((f) => {
           const von = z.spieler.find((s) => s.id !== GN.ich && s.wunsch?.figur === f);
           return `<button data-bl-figur="${f}" class="${meinWunsch(z) === f ? "aktiv" : ""}" ${von ? `title="${esc(von.name)} will diese Figur"` : ""}><span>${f}</span>${von ? `<em>${von.avatar}</em>` : ""}</button>`;
@@ -109,6 +109,8 @@
     $$("[data-bl-tempo]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ tempo: b.dataset.blTempo === "1" })));
     $$("[data-bl-los]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ losDoppelt: b.dataset.blLos === "1" })));
     $$("[data-bl-regel]", el).forEach((c) => (c.onchange = () => GN.einstellungen({ [c.dataset.blRegel]: c.checked })));
+  }
+  function bindePersoenlich(el) {
     $$("[data-bl-figur]", el).forEach((b) => (b.onclick = () => { Ton.klick(); GN.speicher("blFigur", b.dataset.blFigur || null); GN.socket.emit("wunsch", { figur: b.dataset.blFigur }); }));
   }
 
@@ -701,6 +703,7 @@
     tags: ["🎲 Würfeln", "🏠 Bauen", "🤝 Handeln", "👥 2–6 Spieler"],
     abschnitte,
     binde,
+    bindePersoenlich,
     zeige,
   };
 })();

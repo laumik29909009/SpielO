@@ -153,7 +153,7 @@
         <div><div class="unter-titel">Modus</div><div class="segment"><button data-sg-teams="0" class="${!e.teams ? "aktiv" : ""}" ${dis}>Jeder gegen jeden</button><button data-sg-teams="1" class="${e.teams ? "aktiv" : ""}" ${dis}>🟥 Teams 🟦</button></div></div></div>
         ${e.teams ? '<p class="leise klein-text" style="margin-top:8px">Rot gegen Blau: Durch eure eigenen Teamkollegen fahrt ihr hindurch. Gewertet wird die Summe der größten Längen jedes Teams.</p>' : ""}`,
     }, {
-      id: "skin", wichtig: true, icon: "🎨", titel: "Dein Look", info: SKINS[meinSkin(z)]?.name || "Zufallsfarbe",
+      id: "skin", wichtig: true, persoenlich: true, icon: "🎨", titel: "Dein Look", info: SKINS[meinSkin(z)]?.name || "Zufallsfarbe",
       html: `<div class="sg-skins">${Object.entries(SKINS).map(([id, s]) => `<button data-sg-skin="${id}" class="sg-skin ${meinSkin(z) === id ? "aktiv" : ""}" style="--b:${s.basis};--s:${s.streifen(1)};--s2:${s.streifen(2)}"><i></i><span>${s.icon} ${s.name}</span></button>`).join("")}
         <button data-sg-skin="" class="sg-skin ${!meinSkin(z) ? "aktiv" : ""}" style="--b:#888;--s:#ccc;--s2:#aaa"><i></i><span>🎲 Zufallsfarbe</span></button></div>`,
     }, {
@@ -167,9 +167,12 @@
     }];
   }
   const meinSkin = (z) => z.spieler.find((s) => s.id === GN.ich)?.wunsch?.skin || "";
+  // Eigener Look: für jeden Spieler bedienbar (nicht nur für den Host)
+  function bindePersoenlich(el) {
+    $$("[data-sg-skin]", el).forEach((b) => (b.onclick = () => { Ton.klick(); GN.speicher("sgSkin", b.dataset.sgSkin || null); GN.socket.emit("wunsch", { skin: b.dataset.sgSkin }); }));
+  }
   function binde(el) {
     $$("[data-sg-teams]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ teams: b.dataset.sgTeams === "1" })));
-    $$("[data-sg-skin]", el).forEach((b) => (b.onclick = () => { Ton.klick(); GN.speicher("sgSkin", b.dataset.sgSkin || null); GN.socket.emit("wunsch", { skin: b.dataset.sgSkin }); }));
     $$("[data-sg-bots]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ bots: +b.dataset.sgBots })));
     $$("[data-sg-dauer]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ dauer: +b.dataset.sgDauer })));
   }
@@ -527,6 +530,7 @@
     tags: ["⚡ Echtzeit", "📱 Handy & PC", "👥 1–16 Spieler"],
     abschnitte,
     binde,
+    bindePersoenlich,
     zeige,
   };
 })();

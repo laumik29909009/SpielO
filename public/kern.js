@@ -195,6 +195,7 @@ function verarbeiteZustand(z) {
   GN.zustand = z;
   document.body.dataset.spiel = z.spiel;
   GN.musikFuerSpiel?.(z.phase !== "lobby" && z.phase !== "ende" ? z.spiel : null);
+  if (vorher?.phase === "lobby" && z.phase !== "lobby") zuletztMerken(z.spiel);
   $("#raumChip").textContent = z.code;
   $("#raumChip").classList.remove("versteckt");
   $("#reaktionen").classList.toggle("versteckt", z.phase === "lobby");
@@ -337,7 +338,8 @@ function zeigeStart() {
 
     <section class="kapitel rein" style="--d:1.6s">
       <h2 class="kapitel-titel">Unsere Spiele</h2>
-      <div class="spiele-gitter">
+      ${filterLeiste("start", speicher("filter-start") || "alle")}
+      <div class="spiele-gitter" id="startGitter">
         ${nachBeliebtheit().map(([id, s], i) => imAufbau(id) ? aufbauKarte({ ...s, id }, true) : spielKarte(id, i === 0 && beliebtheit(id) > 0 ? { ...s, tags: ["🔥 Am meisten gespielt", ...s.tags] } : s)).join("")}
         ${GN.imAufbau.map((s) => aufbauKarte(s, true)).join("")}
       </div>
@@ -388,6 +390,7 @@ function zeigeStart() {
     if (codeAusLink) $("#beitretenBtn").click();
     else $("#erstellenBtn").click();
   });
+  filterBinden($("#startGitter"), "start");
   neuigkeitenZeigen();
 }
 
@@ -408,6 +411,36 @@ function spendenBlock() {
 // Kleiner Block mit dem letzten Update (Inhalt aus config.json → "patch")
 // Reihenfolge der Spiele: am meisten gespielt zuerst, Spiele im Aufbau ans Ende
 const beliebtheit = (id) => GN.meta.beliebt?.[id] || 0;
+// Kategorien für Filter (Startseite und „Spiel wechseln“)
+const KATEGORIEN = [["alle", "Alle"], ["quiz", "🧠 Quiz"], ["karten", "🃏 Karten"], ["brett", "🎲 Brett"], ["strategie", "⚓ Strategie"], ["action", "⚡ Action"]];
+const SPIEL_KAT = { duell: "quiz", millionen: "quiz", preis: "quiz", slf: "quiz", arena: "quiz", deckname: "quiz", kreuz: "quiz", quizwand: "quiz",
+  skat: "karten", quartett: "karten", farbrausch: "karten", baulowe: "brett", ludo: "brett", schechingen: "brett", wuerfel: "brett",
+  schiffe: "strategie", feldzug: "strategie", schlange: "action" };
+const spielKat = (id) => SPIEL_KAT[id] || "quiz";
+function filterLeiste(name, aktiv) {
+  const da = new Set(Object.keys(GN.spiele).map(spielKat));
+  return `<div class="spiel-filter" role="tablist" data-filter-gruppe="${name}">${KATEGORIEN.filter(([k]) => k === "alle" || da.has(k)).map(([k, t]) => `<button role="tab" data-filter="${k}" class="${aktiv === k ? "aktiv" : ""}">${t}</button>`).join("")}</div>`;
+}
+function filterBinden(box, gruppe) {
+  const anwenden = (k) => {
+    speicher("filter-" + gruppe, k);
+    $$(`[data-filter-gruppe="${gruppe}"] [data-filter]`).forEach((b) => b.classList.toggle("aktiv", b.dataset.filter === k));
+    $$("[data-farbe]", box).forEach((karte) => { karte.style.display = k === "alle" || spielKat(karte.dataset.farbe) === k ? "" : "none"; });
+  };
+  $$(`[data-filter-gruppe="${gruppe}"] [data-filter]`).forEach((b) => (b.onclick = () => { Ton.klick(); anwenden(b.dataset.filter); }));
+  anwenden(speicher("filter-" + gruppe) || "alle");
+}
+// Zuletzt gespielte Spiele (für die Schnellwahl in der Lobby)
+function zuletztMerken(id) {
+  let l = []; try { l = JSON.parse(speicher("zuletzt") || "[]"); } catch {}
+  speicher("zuletzt", JSON.stringify([id, ...l.filter((x) => x !== id)].slice(0, 8)));
+}
+function schnellwahl(aktuell) {
+  let l = []; try { l = JSON.parse(speicher("zuletzt") || "[]"); } catch {}
+  const ids = [...l, ...nachBeliebtheit().map(([id]) => id)].filter((id, i, a) => a.indexOf(id) === i && id !== aktuell && GN.spiele[id] && !imAufbau(id));
+  return ids.slice(0, 6);
+}
+
 function nachBeliebtheit() {
   const reihe = Object.keys(GN.spiele);
   return Object.entries(GN.spiele).sort(([a], [b]) => (imAufbau(a) - imAufbau(b)) || (beliebtheit(b) - beliebtheit(a)) || (reihe.indexOf(a) - reihe.indexOf(b)));
@@ -422,6 +455,23 @@ function demnaechstBlock() {
       <div class="demnaechst-kopf"><span class="demnaechst-marke">⏳ Bald</span><b>${esc(d.titel || "Demnächst")}</b></div>
       <ul>${d.punkte.map(([icon, titel, text]) => `<li><span class="dn-icon">${icon}</span><span><b>${esc(titel)}</b>${text ? `<small>${esc(text)}</small>` : ""}</span></li>`).join("")}</ul>
     </div>`;
+}
+
+// „Spiel wechseln“: alle Spiele mit Filter, Tipp wählt und schließt
+function spielWahlFenster(z) {
+  let d = $("#spielWahl");
+  if (!d) { d = document.createElement("dialog"); d.id = "spielWahl"; d.className = "fenster spielwahl-fenster"; document.body.appendChild(d); d.addEventListener("click", (ev) => ev.target === d && d.close()); }
+  d.innerHTML = `<div class="fenster-kopf"><h2>🎮 Spiel wählen</h2><button class="icon-btn klein" data-zu aria-label="Schließen">✕</button></div>
+    <div class="fenster-inhalt">
+      ${filterLeiste("wahl", speicher("filter-wahl") || "alle")}
+      <div class="spiele-gitter zwei" id="wahlGitter">
+        ${nachBeliebtheit().map(([id, s]) => imAufbau(id) && !z.vorschau ? "" : spielKarte(id, imAufbau(id) ? { ...s, tags: ["🚧 Vorschau", ...s.tags] } : s, { aktiv: z.spiel === id, alsKnopf: true })).join("")}
+      </div>
+    </div>`;
+  $("[data-zu]", d).onclick = () => d.close();
+  filterBinden($("#wahlGitter", d), "wahl");
+  $$("[data-spiel-wahl]", d).forEach((b) => (b.onclick = () => { Ton.klick(); socket.emit("spielWaehlen", b.dataset.spielWahl); d.close(); scrollTo({ top: 0, behavior: "smooth" }); }));
+  d.showModal();
 }
 
 // Spieleabend: Gesamtwertung über alle Spiele des Abends
@@ -587,20 +637,17 @@ function zeigeLobby() {
       <button class="btn zweit" id="teilenBtn">📱 Einladen</button>
     </section>
 
-    <section class="kapitel">
-      <h2 class="kapitel-titel">${host ? "Wähle ein Spiel" : "Gewähltes Spiel"}</h2>
-      <div class="spiele-gitter zwei">
-        ${nachBeliebtheit().map(([id, s]) => imAufbau(id) && !z.vorschau
-          ? aufbauKarte({ ...s, id }, true)
-          : spielKarte(id, imAufbau(id) ? { ...s, tags: ["🚧 Vorschau", ...s.tags] } : s, { aktiv: z.spiel === id, deaktiviert: !host, alsKnopf: true })).join("")}
-        ${GN.imAufbau.map((s) => aufbauKarte(s, true)).join("")}
+    <section class="kapitel spiel-kopf" data-farbe="${z.spiel}">
+      <span class="spiel-kopf-bild spiel-bild">${coverHtml(z.spiel, spiel)}</span>
+      <div class="spiel-kopf-text">
+        <span class="leise klein-text">${host ? "Ihr spielt" : "Der Host hat gewählt"}</span>
+        <h2>${esc(spiel.titel)}</h2>
+        <p>${esc(spiel.kurz || spiel.beschreibung || "")}</p>
+        <div class="spiel-tags">${(spiel.tags || []).map((t) => `<span>${t}</span>`).join("")}</div>
       </div>
+      ${host ? `<button class="btn" id="wechselnBtn">🔄 Spiel wechseln</button>` : ""}
     </section>
-
-    ${host ? `<section class="kapitel abend-karte">
-      <div><b>🎉 Spieleabend</b><small>Mehrere Spiele hintereinander mit Gesamtwertung – wer gewinnt den Abend?</small></div>
-      <button class="btn" id="abendBtn">Abend planen</button>
-    </section>` : ""}
+    ${host ? `<div class="schnellwahl" aria-label="Schnell wechseln">${schnellwahl(z.spiel).map((id) => `<button data-spiel-wahl="${id}" data-farbe="${id}"><span>${GN.spiele[id].icon}</span>${esc(GN.spiele[id].titel)}</button>`).join("")}</div>` : ""}
 
     <section class="kapitel" id="spielEinstellungen">
       <div class="einstellungen-kopf">
@@ -611,8 +658,8 @@ function zeigeLobby() {
       </div>
       <div class="einstellungs-bloecke">
         ${wichtig.map((a) => `
-          <div class="einstellung-block" data-block="${a.id}">
-            <div class="block-kopf"><span class="block-icon">${a.icon}</span><b>${a.titel}</b><span class="block-info">${a.info}</span></div>
+          <div class="einstellung-block ${a.persoenlich ? "persoenlich" : ""}" data-block="${a.id}">
+            <div class="block-kopf"><span class="block-icon">${a.icon}</span><b>${a.titel}</b>${a.persoenlich ? '<span class="nur-du">nur für dich</span>' : ""}<span class="block-info">${a.info}</span></div>
             ${a.html}
           </div>`).join("")}
       </div>
@@ -623,6 +670,11 @@ function zeigeLobby() {
         </dialog>`).join("")}
     </section>
 
+    ${host ? `<section class="kapitel abend-karte">
+      <div><b>🎉 Spieleabend</b><small>Mehrere Spiele hintereinander mit Gesamtwertung – wer gewinnt den Abend?</small></div>
+      <button class="btn" id="abendBtn">Abend planen</button>
+    </section>` : ""}
+
     <div class="start-leiste">
       ${host
         ? `<button class="btn gross voll" id="startBtn">▶ ${spiel.titel} starten</button>
@@ -632,6 +684,8 @@ function zeigeLobby() {
     </div>`;
 
   if (host) spiel.binde?.($("#spielEinstellungen"), z);
+  spiel.bindePersoenlich?.($("#spielEinstellungen"), z); // z. B. eigener Look/eigene Figur: jeder wählt selbst
+  $("#wechselnBtn")?.addEventListener("click", () => { Ton.klick(); spielWahlFenster(z); });
   $("#abendBtn")?.addEventListener("click", () => { Ton.klick(); abendPlaner(); });
   if (host) for (const b of document.querySelectorAll("[data-ki-stufe]")) b.onclick = () => GN.einstellungen({ stufe: b.dataset.kiStufe });
   spiel.lobbyFertig?.(z, host);
