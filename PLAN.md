@@ -306,6 +306,22 @@ Live-Seite mit Playwright (Handy + Desktop) durchgehen und messen:
 7. **Was raus kann:** blinkende/überflüssige Effekte, Pop-ups beim Start (z. B. „Neu“-Fenster nur, wenn wirklich neu), überladene Bereiche.
 Ergebnis als Liste mit Verbesserungen → mit dem Nutzer abstimmen → umsetzen.
 
+**Ergebnis Website-Check 29.11.2026** (lokal mit dem gepushten Stand; Live-Adresse preis-schatzer.onrender.com meldete
+„no-server“ bei Render → Dienst prüfen):
+- Gemessen: Seite lädt in 0,3 s (Desktop) / 0,6 s (Handy), ~3,4 MB, 45 Anfragen, keine Fehler; 27 Regeln für „Bewegung reduzieren“ ✓.
+- **5 Klicks / 3,4–5 s bis zum ersten Spielzug** (Neu-Fenster schließen → Name → Raum erstellen → Spiel wählen → Start).
+1. **„Neu auf SpielO“-Fenster** kommt erst nach ~2 s und legt sich dann über den Knopf, den man gerade drücken will.
+   → Sofort zeigen oder als kleines Banner/Glocke oben statt Fenster; nie über laufende Eingaben legen; kürzer (3 Punkte + „mehr“).
+2. **Lobby am Handy:** Einstellungen erst nach ~2 Bildschirmen (1.400 px), Desktop nach 2.500 px; Start-Knopf zeigt am Handy
+   den alten Spielnamen, solange man scrollt → Plan 0d (kompakter Kopf + „Spiel wechseln“-Fenster) umsetzen.
+3. **Startseite am Handy 5.200 px lang** (8 Bildschirme) → Kategorien/Filter + kleinere Karten, wichtigste oben (Plan 0h Punkt 1).
+4. **„Sofort spielen“-Knopf** auf der Startseite: zufälliger Name (änderbar), Raum + Computer-Gegner, beliebtestes/letztes Spiel → 1–2 Klicks bis zum Spiel.
+5. **Emoji-Reaktionsknopf** unten links überdeckt am Handy den Start-Knopf/„Raum verlassen“ → in der Lobby ausblenden oder über die Leiste setzen.
+6. **SpielO-Beat (1,7 MB) lädt schon beim Öffnen** → erst beim ersten Tipp laden (spart Datenvolumen), kleiner kodieren (~96 kbit/s).
+7. **Spiel-Rahmen vereinheitlichen:** Ton an/aus, Vollbild, Regeln (?), Neustart immer an derselben Stelle oben im Spiel.
+8. **Kurz-Hinweis zur Steuerung** beim ersten Start jedes Spiels (z. B. Schlangengrube: „Finger/Maus führt die Schlange, tippen = Turbo“).
+9. Kleinigkeiten: 1 Knopf ohne Beschriftung/aria-label, 4 Tippflächen < 40 px am Handy.
+
 ## 1. Fehler und Wünsche (Stand 22.11.2026)
 - **Knaben von Schechingen:**
   - Straßen und Rohstoffe unten blinken weiter, wenn ein anderer Spieler dran ist, nach dem Würfeln und kurz nach „Zug beenden“. Das soll weg.
