@@ -39,7 +39,7 @@ body[data-spiel="schiffe"], [data-farbe="schiffe"] {
 .sv-bereit-liste .ok { color: #6ff09a; }
 
 /* Raster */
-.sv-raster { display: grid; grid-template-columns: 22px repeat(10, 1fr); gap: 2px; padding: 6px; border-radius: 14px; background: linear-gradient(180deg, var(--sv-wasser-2), var(--sv-wasser)); user-select: none; touch-action: manipulation; }
+.sv-raster { display: grid; grid-template-columns: 22px repeat(var(--n, 10), 1fr); gap: 2px; padding: 6px; border-radius: 14px; background: linear-gradient(180deg, var(--sv-wasser-2), var(--sv-wasser)); user-select: none; touch-action: manipulation; }
 .sv-achse { display: grid; place-items: center; font-size: 0.7rem; font-weight: 800; color: rgba(255, 255, 255, 0.7); }
 .sv-feld { all: unset; aspect-ratio: 1; border-radius: 4px; background: rgba(255, 255, 255, 0.06); position: relative; cursor: default; }
 .sv-raster.setzen .sv-feld, .sv-raster.ziel .sv-feld:not(:disabled) { cursor: pointer; }
@@ -85,7 +85,7 @@ body[data-spiel="schiffe"], [data-farbe="schiffe"] {
 }
 @media (max-width: 520px) {
   .sv-status { font-size: 0.9rem; }
-  .sv-raster { grid-template-columns: 18px repeat(10, 1fr); padding: 4px; gap: 1.5px; }
+  .sv-raster { grid-template-columns: 18px repeat(var(--n, 10), 1fr); padding: 4px; gap: 1.5px; }
   .sv-schiffe { grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); }
   .sv-schiff { font-size: 0.78rem; padding: 6px 8px; }
 }

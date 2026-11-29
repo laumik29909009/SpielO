@@ -22,9 +22,10 @@
     const e = z.einstellungen, dis = host ? "" : "disabled";
     return [{
       id: "spiel", wichtig: true, icon: "💰", titel: "So wird gespielt", info: `${e.kandidaten === 10 ? "Alle" : e.kandidaten} Kandidat${e.kandidaten === 1 ? "" : "en"} · ${e.sekunden ? e.sekunden + " s" : "ohne Zeitlimit"}`,
-      html: `<p>15 Fragen bis zur Million. Bei <b>500 €</b> und <b>16.000 €</b> ist dein Gewinn sicher. Drei Joker: <b>50:50</b>, <b>Publikum</b> (die anderen stimmen wirklich ab) und <b>Telefon</b> (du rufst einen Mitspieler an).</p>
+      html: `<p>15 Fragen bis zur Million. ${e.modus === "risiko" ? "<b>Risiko:</b> Nur bei <b>500 €</b> ist dein Gewinn sicher, dafür gibt es einen 4. Joker: den <b>Zusatzjoker</b> (jemand aus dem Publikum hilft)." : "Bei <b>500 €</b> und <b>16.000 €</b> ist dein Gewinn sicher."} Drei Joker: <b>50:50</b>, <b>Publikum</b> (die anderen stimmen wirklich ab) und <b>Telefon</b> (du rufst einen Mitspieler an).</p>
         <p class="leise klein-text">Mit mehreren Spielern entscheidet eine Auswahlrunde, wer auf den Stuhl darf: Wer vier Begriffe am schnellsten richtig sortiert. Alle anderen sitzen im Publikum und tippen mit.</p>
         <div class="einstellungs-zeile" style="margin-top:8px">
+          <div><div class="unter-titel">Spielart</div><div class="segment"><button data-mi-modus="klassisch" class="${e.modus !== "risiko" ? "aktiv" : ""}" ${dis}>🛡️ Klassisch</button><button data-mi-modus="risiko" class="${e.modus === "risiko" ? "aktiv" : ""}" ${dis}>🎲 Risiko</button></div></div>
           <div><div class="unter-titel">Kandidaten nacheinander</div><div class="segment">${[[1, "1"], [2, "2"], [3, "3"], [10, "Alle"]].map(([n, t]) => `<button data-mi-kand="${n}" class="${e.kandidaten === n ? "aktiv" : ""}" ${dis}>${t}</button>`).join("")}</div></div>
           <div><div class="unter-titel">Bedenkzeit pro Frage</div><div class="segment">${[[0, "∞"], [60, "60 s"], [120, "120 s"]].map(([n, t]) => `<button data-mi-sek="${n}" class="${e.sekunden === n ? "aktiv" : ""}" ${dis}>${t}</button>`).join("")}</div></div>
         </div>`,
@@ -33,6 +34,7 @@
   function binde(el) {
     $$("[data-mi-kand]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ kandidaten: +b.dataset.miKand })));
     $$("[data-mi-sek]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ sekunden: +b.dataset.miSek })));
+    $$("[data-mi-modus]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ modus: b.dataset.miModus })));
   }
 
   // ---------- Bühne ----------
@@ -307,6 +309,7 @@
       <div class="mi-j-reihe">
       <button class="mi-j ${j.fifty ? "" : "benutzt"}" data-j="fifty" ${ich && j.fifty && z.phase === "frage" ? "" : "disabled"} title="50:50-Joker">50:50</button>
       <button class="mi-j ${j.publikum ? "" : "benutzt"}" data-j="publikum" ${ich && j.publikum && z.phase === "frage" ? "" : "disabled"} title="Publikumsjoker"><svg viewBox="0 0 24 24"><circle cx="7" cy="8" r="2.6"/><circle cx="17" cy="8" r="2.6"/><circle cx="12" cy="6.5" r="3"/><path d="M2.5 18c0-3 2-5 4.5-5s3 1 3 1M21.5 18c0-3-2-5-4.5-5s-3 1-3 1M6.5 19c0-3.5 2.5-6 5.5-6s5.5 2.5 5.5 6z"/></svg></button>
+      ${j.zusatz !== undefined ? `<button class="mi-j ${j.zusatz ? "" : "benutzt"}" data-j="zusatz" ${ich && j.zusatz && z.phase === "frage" ? "" : "disabled"} title="Zusatzjoker (Risiko)">🙋</button>` : ""}
       <button class="mi-j ${j.telefon ? "" : "benutzt"}" data-j="telefon" ${ich && j.telefon && z.phase === "frage" ? "" : "disabled"} title="Telefonjoker"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg></button>
       </div>
       ${ich ? `<button class="btn zweit klein mi-stopp" data-j="aufhoeren" ${z.phase === "frage" ? "" : "disabled"}>✋ Aufhören (${euro(z.aktuell)})</button>` : `<span class="mi-pp">🎟️ Deine Publikumspunkte: <b>${z.publikumPunkte?.[GN.ich] || 0}</b></span>`}`;
@@ -339,8 +342,9 @@
     if (z.phase === "telefon") {
       const t = z.telefon;
       html += t.an === GN.ich
-        ? `<div class="mi-karte gold"><b>📞 ${esc(person(z.kandidat).name)} ruft dich an!</b><p>Welche Antwort ist richtig?</p><div class="mi-anrufen">${BUCHST.map((b, i) => z.weg.includes(i) ? "" : `<button class="btn zweit klein" data-ruf="${i}">${b}</button>`).join("")}</div>
+        ? `<div class="mi-karte gold"><b>${t.zusatz ? `🙋 Du bist der Zusatzjoker für ${esc(person(z.kandidat).name)}!` : `📞 ${esc(person(z.kandidat).name)} ruft dich an!`}</b><p>Welche Antwort ist richtig?</p><div class="mi-anrufen">${BUCHST.map((b, i) => z.weg.includes(i) ? "" : `<button class="btn zweit klein" data-ruf="${i}">${b}</button>`).join("")}</div>
             <div class="segment" style="margin-top:8px"><button data-sicher="sicher" class="aktiv">Ganz sicher</button><button data-sicher="ziemlich">Ziemlich sicher</button><button data-sicher="geraten">Geraten</button></div></div>`
+        : t.zusatz ? `<div class="mi-karte"><b>🙋 Zusatzjoker: ${t.avatar} ${esc(t.name)} steht im Publikum auf …</b></div>`
         : `<div class="mi-karte"><b>📞 Telefonjoker: ${t.avatar} ${esc(t.name)} wird angerufen …</b><div class="mi-klingeln">📱</div></div>`;
     } else if (z.telefon?.sicher) {
       const t = z.telefon;

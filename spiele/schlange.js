@@ -5,6 +5,8 @@
 //  - Wer mit dem Kopf in eine andere Schlange (oder den Rand) fährt, platzt zu Futter
 //    und steigt nach kurzer Pause klein wieder ein.
 //  - Wertung: größte erreichte Länge in der Runde (Gleichstand: mehr Fänge).
+//  - Modus „Letzte Schlange“: kein Wiedereinstieg, wer zuletzt übrig ist, gewinnt (Platz-Bonus).
+//  - Arena-Größe wählbar (klein = wildes Gedränge, groß = viel Platz).
 //  Netz: Der Server rechnet 20 Ticks pro Sekunde und schickt pro Tick nur Köpfe,
 //  Masse und Futter-Änderungen. Der Browser baut die Körper aus den Kopfspuren nach
 //  (genau wie der Server). Ein vollständiger Stand ("sg:k") kommt beim Start und auf Anfrage.
@@ -22,7 +24,8 @@ const BOTS = [
 ];
 const FARBEN = 12; // Farbmuster im Browser
 // Besondere Looks (Skins), die man in der Lobby wählen kann; ohne Wahl gibt es eine Farbe
-const SKINS = ["regenbogen", "feuer", "galaxie", "gold", "zebra", "tiger", "neon", "melone"];
+const SKINS = ["regenbogen", "feuer", "galaxie", "gold", "zebra", "tiger", "neon", "melone", "ozean", "lava", "candy", "tarnung", "eis", "pixel"];
+const ARENA = { klein: 0.62, normal: 1, gross: 1.35 };
 const einst = (raum) => raum.einstellungen.schlange;
 const laenge = (m) => 40 + m * 7;
 const radius = (m) => 7 + Math.min(12, Math.sqrt(m) * 0.95);
@@ -127,7 +130,8 @@ function treffer(d, x, y, eigen, extra) {
 function sterben(raum, ctx, s, moerder) {
   const d = raum.daten;
   s.lebt = false; s.tode++;
-  s.respawnUm = d.tick + Math.round(RESPAWN_MS / TICK);
+  s.todTick = d.tick;
+  s.respawnUm = d.letzte ? Infinity : d.tick + Math.round(RESPAWN_MS / TICK);
   // Körper zerfällt zu Futter (etwa 80 % der Masse)
   const n = Math.max(4, Math.min(60, Math.round(s.pfad.length / 3)));
   const wert = Math.max(0.6, (s.masse * 0.8) / n);
@@ -228,6 +232,12 @@ function tick(raum, ctx) {
     pfadKuerzen(s);
     s.best = Math.max(s.best, s.masse);
   }
+  // Letzte Schlange: Ist nur noch eine übrig (bzw. ein Team), ist die Runde vorbei
+  if (d.letzte && d.tick > 20) {
+    const lebende = d.schlangen.filter((x) => x.lebt);
+    const teamsUebrig = new Set(lebende.map((x) => x.team));
+    if (lebende.length <= 1 || (d.teams && teamsUebrig.size <= 1)) { d.letzteSieger = lebende.map((x) => x.i); return ende(raum, ctx); }
+  }
   // Kollisionen (nach der Bewegung, gegen das Raster vom Tick-Anfang + neue Köpfe)
   rasterBauen(d);
   const tote = [];
@@ -300,13 +310,18 @@ function ende(raum, ctx) {
   const d = raum.daten;
   clearInterval(d.intervall); clearTimeout(d.startTimer);
   d.phase = "ende";
+  // Letzte Schlange: Platz nach Überlebenszeit, Bonus 100 / 60 / 30 Punkte
+  if (d.letzte) {
+    const reihe = [...d.schlangen].sort((a, b) => (b.lebt ? 1e9 : b.todTick || 0) - (a.lebt ? 1e9 : a.todTick || 0) || b.best - a.best);
+    reihe.forEach((s, k) => { s.platzBonus = [100, 60, 30][k] || 0; s.platz = k + 1; });
+  }
   for (const s of d.schlangen) {
-    const punkte = Math.round(s.best);
+    const punkte = Math.round(s.best) + (s.platzBonus || 0);
     if (s.bot) d.bots.find((b) => b.id === s.id).punkte = punkte;
     else if (raum.spieler[s.id]) raum.spieler[s.id].punkte = punkte;
   }
-  const rang = [...d.schlangen].sort((a, b) => b.best - a.best || b.faenge - a.faenge);
-  d.rangliste = rang.map((s) => ({ i: s.i, best: Math.round(s.best), faenge: s.faenge, tode: s.tode }));
+  const rang = d.letzte ? [...d.schlangen].sort((a, b) => a.platz - b.platz) : [...d.schlangen].sort((a, b) => b.best - a.best || b.faenge - a.faenge);
+  d.rangliste = rang.map((s) => ({ i: s.i, best: Math.round(s.best), faenge: s.faenge, tode: s.tode, platz: s.platz || null }));
   if (d.teams) {
     // Team-Wertung: Summe der größten Längen; das Gewinnerteam bekommt +50 Punkte pro Kopf
     const summe = [0, 1].map((t) => Math.round(d.schlangen.filter((s) => s.team === t).reduce((a, s) => a + s.best, 0)));
@@ -328,12 +343,12 @@ function starten(raum, ctx) {
   const farben = mischen([...Array(FARBEN).keys()]);
   const alle = [...menschen.map((s) => ({ id: s.id, bot: false })), ...bots.map((b) => ({ id: b.id, bot: true }))];
   const n = alle.length;
-  const R = Math.round(Math.min(2300, 900 + n * 110));
+  const R = Math.round(Math.min(2300, 900 + n * 110) * (ARENA[e.arena] || 1));
   const d = raum.daten = {
     phase: "countdown", tick: 0, R, stufe: e.stufe || "mittel", bots,
     futter: new Map(), futterRaster: new Map(), futterNr: 0, normalFutter: 0, futterZiel: Math.round(110 + (R * R) / 11000),
     neuesFutter: [], gefressen: [], ereignisse: [], raster: new Map(),
-    teams: !!e.teams,
+    teams: !!e.teams, letzte: e.modus === "letzte",
     schlangen: alle.map((a, i) => {
       const wunsch = raum.spieler[a.id]?.wunsch?.skin;
       const skin = SKINS.includes(wunsch) ? wunsch : a.bot ? SKINS[(i * 5 + Math.floor(Math.random() * SKINS.length)) % SKINS.length] : null;
@@ -360,12 +375,14 @@ function starten(raum, ctx) {
 
 module.exports = {
   meta: () => ({ max: MAX_SCHLANGEN }),
-  standardEinstellungen: () => ({ bots: 6, dauer: 180, teams: false }),
+  standardEinstellungen: () => ({ bots: 6, dauer: 180, teams: false, modus: "laenge", arena: "normal" }),
   einstellungenSetzen(alt, e) {
     const neu = { ...alt };
     if (e.bots !== undefined) neu.bots = Math.min(10, Math.max(0, parseInt(e.bots) || 0));
     if (e.dauer !== undefined) neu.dauer = [120, 180, 300].includes(+e.dauer) ? +e.dauer : 180;
     if (e.teams !== undefined) neu.teams = !!e.teams;
+    if (e.modus !== undefined) neu.modus = e.modus === "letzte" ? "letzte" : "laenge";
+    if (e.arena !== undefined) neu.arena = ARENA[e.arena] ? e.arena : "normal";
     return neu;
   },
   starten,
@@ -395,7 +412,7 @@ module.exports = {
     return {
       phase: d.phase, R: d.R,
       schlangen: d.schlangen.map((s) => ({ i: s.i, id: s.id, farbe: s.farbe, skin: s.skin, team: s.team, bot: s.bot, faenge: s.faenge, tode: s.tode, best: Math.round(s.best) })),
-      teams: d.teams, teamErgebnis: d.teamErgebnis || null,
+      teams: d.teams, teamErgebnis: d.teamErgebnis || null, letzte: !!d.letzte,
       bots: d.bots,
       startInMs: Math.max(0, d.startUm - Date.now()), restMs: Math.max(0, d.endetUm - Date.now()),
       rangliste: d.rangliste || null,

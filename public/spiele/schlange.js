@@ -26,6 +26,12 @@
     tiger: { name: "Tiger", icon: "🐯", basis: "#ff8f00", streifen: () => "#1a1a1a", gr: 0.7, deckend: true },
     neon: { name: "Neon", icon: "⚡", basis: "#00e5ff", streifen: () => "#e0ffff", gr: 0.45, glow: "#00e5ff" },
     melone: { name: "Wassermelone", icon: "🍉", basis: "#2e7d32", streifen: (k) => (k % 2 ? "#a5d64c" : "#1b5e20"), gr: 0.75, kopf: "#ff4d6d" },
+    ozean: { name: "Ozean", icon: "🌊", basis: "#0b4f8a", streifen: (k) => ["#29b6f6", "#e1f5fe", "#0288d1"][k % 3], gr: 0.7, glow: "#4fc3f7" },
+    lava: { name: "Lava", icon: "🌋", basis: "#2b0d06", streifen: (k) => (k % 3 === 0 ? "#ff3d00" : "#ff9100"), gr: 0.55, glow: "#ff3d00" },
+    candy: { name: "Zuckerstange", icon: "🍬", basis: "#ffffff", streifen: () => "#e53935", gr: 0.9, deckend: true },
+    tarnung: { name: "Tarnung", icon: "🪖", basis: "#4e5b31", streifen: (k) => ["#7a8450", "#2f3a1f", "#a39d6b"][k % 3], gr: 0.8, deckend: true },
+    eis: { name: "Eiskristall", icon: "❄️", basis: "#b3e5fc", streifen: () => "#ffffff", gr: 0.4, glow: "#e1f5fe" },
+    pixel: { name: "Retro-Pixel", icon: "👾", basis: "#311b92", streifen: (k) => `hsl(${(k * 90) % 360} 100% 60%)`, gr: 0.6, deckend: true },
   };
   const TEAM_FARBE = ["#ff4b4b", "#4b8dff"];
   // Look einer Schlange: Skin oder Farbmuster
@@ -150,6 +156,8 @@
       html: `<div class="einstellungs-zeile">
         <div><div class="unter-titel">Computer-Schlangen</div><div class="segment">${[0, 3, 6, 10].map((n) => `<button data-sg-bots="${n}" class="${e.bots === n ? "aktiv" : ""}" ${dis}>${n}</button>`).join("")}</div></div>
         <div><div class="unter-titel">Rundenlänge</div><div class="segment">${[120, 180, 300].map((s) => `<button data-sg-dauer="${s}" class="${e.dauer === s ? "aktiv" : ""}" ${dis}>${s / 60} min</button>`).join("")}</div></div>
+        <div><div class="unter-titel">Spielziel</div><div class="segment"><button data-sg-modus="laenge" class="${e.modus !== "letzte" ? "aktiv" : ""}" ${dis}>📏 Längste Schlange</button><button data-sg-modus="letzte" class="${e.modus === "letzte" ? "aktiv" : ""}" ${dis}>☠️ Letzte überlebt</button></div></div>
+        <div><div class="unter-titel">Arena</div><div class="segment">${[["klein", "Klein"], ["normal", "Normal"], ["gross", "Groß"]].map(([k, t]) => `<button data-sg-arena="${k}" class="${(e.arena || "normal") === k ? "aktiv" : ""}" ${dis}>${t}</button>`).join("")}</div></div>
         <div><div class="unter-titel">Modus</div><div class="segment"><button data-sg-teams="0" class="${!e.teams ? "aktiv" : ""}" ${dis}>Jeder gegen jeden</button><button data-sg-teams="1" class="${e.teams ? "aktiv" : ""}" ${dis}>🟥 Teams 🟦</button></div></div></div>
         ${e.teams ? '<p class="leise klein-text" style="margin-top:8px">Rot gegen Blau: Durch eure eigenen Teamkollegen fahrt ihr hindurch. Gewertet wird die Summe der größten Längen jedes Teams.</p>' : ""}`,
     }, {
@@ -173,6 +181,8 @@
   }
   function binde(el) {
     $$("[data-sg-teams]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ teams: b.dataset.sgTeams === "1" })));
+    $$("[data-sg-modus]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ modus: b.dataset.sgModus })));
+    $$("[data-sg-arena]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ arena: b.dataset.sgArena })));
     $$("[data-sg-bots]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ bots: +b.dataset.sgBots })));
     $$("[data-sg-dauer]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ dauer: +b.dataset.sgDauer })));
   }

@@ -6,7 +6,7 @@
 //  - Wessen Flotte komplett versenkt ist, scheidet aus. Die letzte Flotte gewinnt.
 //  - Punkte: Treffer 10, versenktes Schiff 30, Platz 1/2/3: 150/80/40
 // =============================================================
-const N = 10;
+const N = 10; // Standard (klassisch); je Partie: d.n und d.flotte
 const FLOTTE = [
   { typ: "traeger", name: "Flugzeugträger", laenge: 5 },
   { typ: "schlacht", name: "Schlachtschiff", laenge: 4 },
@@ -14,6 +14,13 @@ const FLOTTE = [
   { typ: "uboot", name: "U-Boot", laenge: 3 },
   { typ: "zerstoerer", name: "Zerstörer", laenge: 2 },
 ];
+// Flotten je Feldgröße: 8×8 schnell, 10×10 klassisch, 12×12 große Seeschlacht mit neuen Schiffen
+const FLOTTEN = {
+  8: [{ typ: "schlacht", name: "Schlachtschiff", laenge: 4 }, { typ: "kreuzer", name: "Kreuzer", laenge: 3 }, { typ: "uboot", name: "U-Boot", laenge: 3 }, { typ: "zerstoerer", name: "Zerstörer", laenge: 2 }],
+  10: FLOTTE,
+  12: [{ typ: "grosskampf", name: "Großkampfschiff", laenge: 6 }, { typ: "traeger", name: "Flugzeugträger", laenge: 5 }, { typ: "schlacht", name: "Schlachtschiff", laenge: 4 },
+    { typ: "kreuzer", name: "Kreuzer", laenge: 3 }, { typ: "fregatte", name: "Fregatte", laenge: 3 }, { typ: "korvette", name: "Korvette", laenge: 2 }, { typ: "patrouille", name: "Patrouillenboot", laenge: 1 }],
+};
 const BOTS = [
   { name: "Käpt'n Klabauter", avatar: "🏴‍☠️" }, { name: "Admiral Ahoi", avatar: "⚓" }, { name: "Möwe Moni", avatar: "🐦" }, { name: "Hai-Lights", avatar: "🦈" },
 ];
@@ -34,16 +41,16 @@ function planen(raum, ms, fn) {
 
 // ---------- Aufstellung prüfen und würfeln ----------
 function felderVon(x, y, laenge, quer) { return Array.from({ length: laenge }, (_, i) => (quer ? [x + i, y] : [x, y + i])); }
-function gueltig(schiffe, beruehren) {
-  if (!Array.isArray(schiffe) || schiffe.length !== FLOTTE.length) return null;
+function gueltig(schiffe, beruehren, n = N, flotte = FLOTTE) {
+  if (!Array.isArray(schiffe) || schiffe.length !== flotte.length) return null;
   const belegt = new Map();
   const ergebnis = [];
-  for (let i = 0; i < FLOTTE.length; i++) {
+  for (let i = 0; i < flotte.length; i++) {
     const s = schiffe[i] || {};
-    const x = +s.x, y = +s.y, quer = !!s.quer, L = FLOTTE[i].laenge;
+    const x = +s.x, y = +s.y, quer = !!s.quer, L = flotte[i].laenge;
     if (![x, y].every(Number.isInteger)) return null;
     const felder = felderVon(x, y, L, quer);
-    if (felder.some(([a, b]) => a < 0 || b < 0 || a >= N || b >= N)) return null;
+    if (felder.some(([a, b]) => a < 0 || b < 0 || a >= n || b >= n)) return null;
     for (const [a, b] of felder) {
       // Abstand: kein anderes Schiff im Feld oder (ohne „berühren“) drumherum
       for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
@@ -53,34 +60,34 @@ function gueltig(schiffe, beruehren) {
       }
     }
     felder.forEach(([a, b]) => belegt.set(k(a, b), i));
-    ergebnis.push({ ...FLOTTE[i], x, y, quer, felder, treffer: [], versenkt: false });
+    ergebnis.push({ ...flotte[i], x, y, quer, felder, treffer: [], versenkt: false });
   }
   return ergebnis;
 }
-function zufallsFlotte(beruehren) {
+function zufallsFlotte(beruehren, n = N, flotte = FLOTTE) {
   for (let versuch = 0; versuch < 500; versuch++) {
     const liste = [];
     let ok = true;
-    for (let i = 0; i < FLOTTE.length && ok; i++) {
+    for (let i = 0; i < flotte.length && ok; i++) {
       let gesetzt = false;
       for (let t = 0; t < 200 && !gesetzt; t++) {
-        const quer = Math.random() < 0.5, L = FLOTTE[i].laenge;
-        const x = Math.floor(Math.random() * (quer ? N - L + 1 : N)), y = Math.floor(Math.random() * (quer ? N : N - L + 1));
-        if (teilGueltig([...liste, { x, y, quer }], beruehren)) { liste.push({ x, y, quer }); gesetzt = true; }
+        const quer = Math.random() < 0.5, L = flotte[i].laenge;
+        const x = Math.floor(Math.random() * (quer ? n - L + 1 : n)), y = Math.floor(Math.random() * (quer ? n : n - L + 1));
+        if (teilGueltig([...liste, { x, y, quer }], beruehren, n, flotte)) { liste.push({ x, y, quer }); gesetzt = true; }
       }
       if (!gesetzt) ok = false;
     }
     if (ok) return liste;
   }
-  return [{ x: 0, y: 0, quer: true }, { x: 0, y: 2, quer: true }, { x: 0, y: 4, quer: true }, { x: 0, y: 6, quer: true }, { x: 0, y: 8, quer: true }];
+  return flotte.map((_, i) => ({ x: 0, y: i * 2, quer: true }));
 }
 // Prüft die ersten n Schiffe (für das Würfeln)
-function teilGueltig(liste, beruehren) {
+function teilGueltig(liste, beruehren, n = N, flotte = FLOTTE) {
   const belegt = new Map();
   for (let i = 0; i < liste.length; i++) {
     const { x, y, quer } = liste[i];
-    const felder = felderVon(x, y, FLOTTE[i].laenge, quer);
-    if (felder.some(([a, b]) => a < 0 || b < 0 || a >= N || b >= N)) return false;
+    const felder = felderVon(x, y, flotte[i].laenge, quer);
+    if (felder.some(([a, b]) => a < 0 || b < 0 || a >= n || b >= n)) return false;
     for (const [a, b] of felder) for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
       if (beruehren && (dx || dy)) continue;
       if (belegt.has(k(a + dx, b + dy))) return false;
@@ -107,7 +114,7 @@ function kampfStarten(raum, ctx) {
   // Wer nicht fertig wurde, bekommt eine zufällige Aufstellung
   for (const id of d.reihenfolge) {
     const f = d.flotten[id];
-    if (!f.schiffe) f.schiffe = gueltig(zufallsFlotte(beruehren), beruehren);
+    if (!f.schiffe) f.schiffe = gueltig(zufallsFlotte(beruehren, d.n, d.flotte), beruehren, d.n, d.flotte);
     f.bereit = true;
     flotteSenden(raum, ctx, id);
   }
@@ -141,7 +148,7 @@ function schiessen(raum, ctx, von, auf, x, y) {
   const d = raum.daten;
   if (d.phase !== "kampf" || d.dran !== von || d.wartet) return "Gerade nicht.";
   if (von === auf || d.raus.includes(auf) || !d.flotten[auf]) return "Ungültiges Ziel.";
-  if (![x, y].every((v) => Number.isInteger(v) && v >= 0 && v < N)) return;
+  if (![x, y].every((v) => Number.isInteger(v) && v >= 0 && v < d.n)) return;
   const brett = d.schuesse[auf];
   if (brett[k(x, y)]) return "Da hast du schon hingeschossen.";
   const ziel = d.flotten[auf];
@@ -164,7 +171,7 @@ function schiessen(raum, ctx, von, auf, x, y) {
       // Felder rund um ein versenktes Schiff sind sicher Wasser (ohne „berühren“-Regel)
       if (!einst(raum).beruehren) for (const [a, b] of schiff.felder) for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
         const xx = a + dx, yy = b + dy;
-        if (xx >= 0 && yy >= 0 && xx < N && yy < N && !brett[k(xx, yy)]) brett[k(xx, yy)] = "r";
+        if (xx >= 0 && yy >= 0 && xx < d.n && yy < d.n && !brett[k(xx, yy)]) brett[k(xx, yy)] = "r";
       }
     }
   } else brett[k(x, y)] = "w";
@@ -219,12 +226,13 @@ function botSchiessen(raum, ctx, fuerMensch = false) {
   let auf = d.ziel[von];
   if (!fuerMensch) auf = [...gegner].sort((a, b) => offeneTreffer(b) - offeneTreffer(a) || (d.punkte[b] || 0) - (d.punkte[a] || 0))[0];
   const [x, y] = botFeld(d, auf, stufe, einst(raum).beruehren);
+  if (x == null) return;
   schiessen(raum, ctx, von, auf, x, y);
 }
 function botFeld(d, auf, stufe, beruehren) {
   const brett = d.schuesse[auf];
   const frei = [];
-  for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) if (!brett[k(x, y)]) frei.push([x, y]);
+  for (let x = 0; x < d.n; x++) for (let y = 0; y < d.n; y++) if (!brett[k(x, y)]) frei.push([x, y]);
   const zufall = () => frei[Math.floor(Math.random() * frei.length)];
   if (stufe === "einfach" && Math.random() < 0.6) return zufall();
   // Jagd: an angeschossenen Feldern weitermachen, in Linie bevorzugt
@@ -233,7 +241,7 @@ function botFeld(d, auf, stufe, beruehren) {
     const kandidaten = new Map();
     for (const [a, b] of treffer) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const x = a + dx, y = b + dy;
-      if (x < 0 || y < 0 || x >= N || y >= N || brett[k(x, y)]) continue;
+      if (x < 0 || y < 0 || x >= d.n || y >= d.n || brett[k(x, y)]) continue;
       // in einer Linie mit einem zweiten Treffer: viel wahrscheinlicher
       const linie = brett[k(a - dx, b - dy)] === "t" ? 5 : 1;
       kandidaten.set(k(x, y), (kandidaten.get(k(x, y)) || 0) + linie);
@@ -252,9 +260,9 @@ function botFeld(d, auf, stufe, beruehren) {
   // Wahrscheinlichkeitskarte über alle noch schwimmenden Schiffslängen
   const rest = d.flotten[auf].schiffe.filter((s) => !s.versenkt).map((s) => s.laenge);
   const w = new Map();
-  for (const L of rest) for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) for (const quer of [true, false]) {
+  for (const L of rest) for (let x = 0; x < d.n; x++) for (let y = 0; y < d.n; y++) for (const quer of [true, false]) {
     const f = felderVon(x, y, L, quer);
-    if (f.some(([a, b]) => a >= N || b >= N || ["w", "v", "r"].includes(brett[k(a, b)]))) continue;
+    if (f.some(([a, b]) => a >= d.n || b >= d.n || ["w", "v", "r"].includes(brett[k(a, b)]))) continue;
     for (const [a, b] of f) if (!brett[k(a, b)]) w.set(k(a, b), (w.get(k(a, b)) || 0) + 1);
   }
   if (!w.size) return zufall();
@@ -264,13 +272,14 @@ function botFeld(d, auf, stufe, beruehren) {
 }
 
 module.exports = {
-  standardEinstellungen: () => ({ bots: 1, sekunden: 30, nochmal: true, beruehren: false }),
+  standardEinstellungen: () => ({ bots: 1, sekunden: 30, nochmal: true, beruehren: false, feld: 10 }),
   einstellungenSetzen(alt, e) {
     const neu = { ...alt };
     if (e.bots !== undefined) neu.bots = Math.min(3, Math.max(0, parseInt(e.bots) || 0));
     if (e.sekunden !== undefined) neu.sekunden = [15, 30, 0].includes(+e.sekunden) ? +e.sekunden : 30;
     if (e.nochmal !== undefined) neu.nochmal = !!e.nochmal;
     if (e.beruehren !== undefined) neu.beruehren = !!e.beruehren;
+    if (e.feld !== undefined) neu.feld = [8, 10, 12].includes(+e.feld) ? +e.feld : 10;
     return neu;
   },
   starten(raum, ctx) {
@@ -281,7 +290,9 @@ module.exports = {
     if (menschen.length + botAnzahl < 2) botAnzahl = 2 - menschen.length;
     const bots = mischen(BOTS).slice(0, botAnzahl).map((b, i) => ({ ...b, id: "bot" + (i + 1), punkte: 0 }));
     const reihenfolge = mischen([...menschen.map((s) => s.id), ...bots.map((b) => b.id)]);
+    const n = [8, 10, 12].includes(e.feld) ? e.feld : 10, flotte = FLOTTEN[n];
     raum.daten = {
+      n, flotte,
       phase: "aufstellen", reihenfolge, bots, raus: [], dran: null, ziel: {}, wartet: false,
       flotten: Object.fromEntries(reihenfolge.map((id) => [id, { schiffe: null, bereit: false }])),
       schuesse: Object.fromEntries(reihenfolge.map((id) => [id, {}])),
@@ -289,7 +300,7 @@ module.exports = {
       punkte: Object.fromEntries(reihenfolge.map((id) => [id, 0])),
       letzter: null, verlauf: [], schussNr: 0, timer: null, planNr: 0, endetUm: null, platz: null,
     };
-    for (const b of bots) raum.daten.flotten[b.id] = { schiffe: gueltig(zufallsFlotte(e.beruehren), e.beruehren), bereit: true };
+    for (const b of bots) raum.daten.flotten[b.id] = { schiffe: gueltig(zufallsFlotte(e.beruehren, n, flotte), e.beruehren, n, flotte), bereit: true };
     planen(raum, AUFSTELL_MS, () => kampfStarten(raum, ctx));
   },
   beenden(raum) { if (raum.daten) clearTimeout(raum.daten.timer); },
@@ -299,7 +310,7 @@ module.exports = {
     if (!d || !d.reihenfolge.includes(spielerId)) return;
     const e = einst(raum);
     if (typ === "aufstellen" && d.phase === "aufstellen") {
-      const schiffe = gueltig(daten, e.beruehren);
+      const schiffe = gueltig(daten, e.beruehren, d.n, d.flotte);
       if (!schiffe) return "Die Aufstellung passt nicht: Schiffe müssen ganz aufs Feld und dürfen sich nicht berühren.";
       d.flotten[spielerId] = { schiffe, bereit: true };
       flotteSenden(raum, ctx, spielerId);
@@ -329,7 +340,7 @@ module.exports = {
       flotten[id] = {
         bereit: f.bereit,
         schiffe: (f.schiffe || []).filter((s) => eigen || s.versenkt).map((s) => ({ typ: s.typ, name: s.name, laenge: s.laenge, x: s.x, y: s.y, quer: s.quer, versenkt: s.versenkt, treffer: s.treffer.length })),
-        rest: (f.schiffe || FLOTTE).filter((s) => !s.versenkt).map((s) => s.typ),
+        rest: (f.schiffe || d.flotte).filter((s) => !s.versenkt).map((s) => s.typ),
       };
     }
     const tn = d.reihenfolge.map((id) => {
@@ -338,12 +349,12 @@ module.exports = {
       return { id, bot: !!b, name: b ? b.name : s?.name || "Weg", avatar: b ? b.avatar : s?.avatar || "👻", online: b ? true : !!s?.online, raus: d.raus.includes(id) };
     });
     return {
-      phase: d.phase, n: N, flotteInfo: FLOTTE, teilnehmer: tn, dran: d.dran, ziel: d.ziel, wartet: d.wartet,
+      phase: d.phase, n: d.n, flotteInfo: d.flotte, teilnehmer: tn, dran: d.dran, ziel: d.ziel, wartet: d.wartet,
       flotten, schuesse: d.schuesse, letzter: d.letzter, verlauf: d.verlauf, stats: d.stats, punkte: d.punkte, raus: d.raus, platz: d.platz,
       restMs: d.endetUm ? Math.max(0, d.endetUm - Date.now()) : 0, sekunden: einst(raum).sekunden, nochmal: einst(raum).nochmal, beruehren: einst(raum).beruehren,
       bots: d.bots.map((b) => ({ id: b.id, name: b.name, avatar: b.avatar, punkte: b.punkte, online: true, bot: true })),
     };
   },
   // für Tests
-  _intern: { gueltig, zufallsFlotte, botFeld, FLOTTE },
+  _intern: { gueltig, zufallsFlotte, botFeld, FLOTTE, FLOTTEN },
 };

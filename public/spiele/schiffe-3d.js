@@ -10,7 +10,7 @@ window.SeeSchlacht3D = (() => {
   let THREE = null, laden = null;
   const webglDa = () => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; } };
   const FARBEN = [0xff5a52, 0x3ba3ff, 0x39c46b, 0xffc533];
-  const BUCH = "ABCDEFGHIJ";
+  const BUCH = "ABCDEFGHIJKL";
 
   function leinwand(b, h, malen) {
     const c = document.createElement("canvas"); c.width = b; c.height = h;
@@ -56,7 +56,7 @@ window.SeeSchlacht3D = (() => {
     const box = (w, h, d, m, x, y, z, e) => teil(new THREE.BoxGeometry(w, h, d), m, x, y, z, e);
     const zyl = (r1, r2, h, m, x, y, z, e, seg = 12) => teil(new THREE.CylinderGeometry(r1, r2, h, seg), m, x, y, z, e);
     const uboot = typ === "uboot";
-    const breite = typ === "traeger" ? 0.7 : typ === "zerstoerer" ? 0.46 : uboot ? 0.4 : 0.58;
+    const breite = typ === "traeger" || typ === "grosskampf" ? 0.7 : ["zerstoerer", "korvette"].includes(typ) ? 0.46 : typ === "patrouille" ? 0.4 : uboot ? 0.4 : 0.58;
     const hoehe = uboot ? 0.3 : 0.34;
     const rumpf = teil(rumpfGeo(L, breite, hoehe, { uboot }), mats.rumpf, 0, 0, 0);
     rumpf.userData.rumpf = true;
@@ -111,6 +111,19 @@ window.SeeSchlacht3D = (() => {
       turm(L * 0.28, 1, 0.9);
       const y = bruecke(0.05, 3, 0.36); mast(0.05, y, 0.3); schlote.push(schornstein(-0.28, deckY));
       box(0.2, 0.06, 0.16, mats.grau, -L * 0.33, deckY + 0.03, 0);
+    } else if (typ === "grosskampf") {
+      turm(L * 0.36, 3, 1.25); turm(L * 0.22, 3, 1.15); turm(-L * 0.22, 3, 1.15, Math.PI); turm(-L * 0.36, 3, 1.25, Math.PI);
+      const y = bruecke(0.0, 5, 0.65); mast(0.05, y, 0.5); schlote.push(schornstein(-0.5, deckY), schornstein(0.45, deckY));
+    } else if (typ === "fregatte") {
+      turm(L * 0.3, 1, 0.95);
+      const y = bruecke(0.0, 3, 0.4); mast(0.0, y, 0.38); schlote.push(schornstein(-0.32, deckY));
+      box(0.18, 0.05, 0.3, mats.grau, -L * 0.34, deckY + 0.03, 0);
+    } else if (typ === "korvette") {
+      turm(L * 0.26, 1, 0.8);
+      const y = bruecke(-0.05, 2, 0.32); mast(-0.05, y, 0.28);
+    } else if (typ === "patrouille") {
+      const y = bruecke(-0.08, 2, 0.3); mast(-0.08, y, 0.22);
+      zyl(0.012, 0.012, 0.16, mats.dunkel, 0.28, deckY + 0.08, 0, s, 6).rotation.z = Math.PI / 2;
     } else if (uboot) {
       // Turm mit Sehrohr, Tiefenruder
       const t = box(0.38, 0.22, 0.16, mats.uboot, 0.1, deckY + 0.05, 0); t.scale.set(1, 1, 1);
@@ -132,6 +145,7 @@ window.SeeSchlacht3D = (() => {
       this.effekte = [];
       this.feuer = new Map();
       this.fokusId = null;
+      this.n = 10;
       const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
       r.setPixelRatio(Math.min(1.75, devicePixelRatio || 1));
       r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -229,13 +243,14 @@ window.SeeSchlacht3D = (() => {
     }
 
     // ---------- Seegebiete ----------
-    gebiete(liste) {
+    gebiete(liste, feld = 10) {
+      if (feld !== this.n) { for (const b of this.bretter.values()) this.szene.remove(b.g); this.bretter.clear(); this.feuer.clear(); this.gebietSchluessel = null; this.n = feld; }
       const schluessel = liste.map((b) => b.id + (b.raus ? "x" : "")).join("|");
       if (schluessel === this.gebietSchluessel) return;
       this.gebietSchluessel = schluessel;
-      // Anordnung: eigenes Gebiet vorne
-      const n = liste.length;
-      const plaetze = n <= 2 ? [[-6.8, 0], [6.8, 0]] : n === 3 ? [[-6.8, 5.5], [6.8, 5.5], [0, -7]] : [[-6.8, 6.8], [6.8, 6.8], [-6.8, -6.8], [6.8, -6.8]];
+      // Anordnung: eigenes Gebiet vorne (Abstand richtet sich nach der Feldgröße)
+      const n = liste.length, o = this.n / 2 + 1.8;
+      const plaetze = n <= 2 ? [[-o, 0], [o, 0]] : n === 3 ? [[-o, o * 0.8], [o, o * 0.8], [0, -o]] : [[-o, o], [o, o], [-o, -o], [o, -o]];
       const sortiert = [...liste].sort((a, b) => (b.ich ? 1 : 0) - (a.ich ? 1 : 0));
       const ids = new Set(liste.map((b) => b.id));
       for (const [id, b] of this.bretter) if (!ids.has(id)) { this.szene.remove(b.g); this.bretter.delete(id); }
@@ -261,40 +276,42 @@ window.SeeSchlacht3D = (() => {
       });
     }
     gebietBauen(info, i) {
+      const N = this.n, H = N / 2;
       const g = new THREE.Group(); this.szene.add(g);
       const gitter = leinwand(1024, 1024, (c, b) => {
-        const z = b / 10;
+        const z = b / N;
         c.fillStyle = "rgba(10,60,100,0.25)"; c.fillRect(0, 0, b, b);
         c.strokeStyle = "rgba(255,255,255,0.85)"; c.lineWidth = 3;
-        for (let k = 0; k <= 10; k++) { c.beginPath(); c.moveTo(k * z, 0); c.lineTo(k * z, b); c.stroke(); c.beginPath(); c.moveTo(0, k * z); c.lineTo(b, k * z); c.stroke(); }
+        for (let k = 0; k <= N; k++) { c.beginPath(); c.moveTo(k * z, 0); c.lineTo(k * z, b); c.stroke(); c.beginPath(); c.moveTo(0, k * z); c.lineTo(b, k * z); c.stroke(); }
         c.lineWidth = 10; c.strokeRect(5, 5, b - 10, b - 10);
       });
       const gitterMat = new THREE.MeshBasicMaterial({ map: gitter, transparent: true, opacity: 0.55, depthWrite: false });
-      const flaeche = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), gitterMat);
+      const flaeche = new THREE.Mesh(new THREE.PlaneGeometry(N, N), gitterMat);
       flaeche.rotation.x = -Math.PI / 2; flaeche.position.y = 0.16; flaeche.renderOrder = 1; g.add(flaeche);
       // Beschriftung A–J und 1–10
-      const schrift = leinwand(1024, 64, (c, b, h) => { c.fillStyle = "#fff"; c.font = "900 44px Outfit, system-ui, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; for (let k = 0; k < 10; k++) c.fillText(BUCH[k], (k + 0.5) * b / 10, h / 2); });
-      const oben = new THREE.Mesh(new THREE.PlaneGeometry(10, 0.62), new THREE.MeshBasicMaterial({ map: schrift, transparent: true, depthWrite: false }));
-      oben.rotation.x = -Math.PI / 2; oben.position.set(0, 0.17, -5.42); g.add(oben);
-      const zahlen = leinwand(64, 1024, (c, b, h) => { c.fillStyle = "#fff"; c.font = "900 40px Outfit, system-ui, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; for (let k = 0; k < 10; k++) c.fillText(String(k + 1), b / 2, (k + 0.5) * h / 10); });
-      const links = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 10), new THREE.MeshBasicMaterial({ map: zahlen, transparent: true, depthWrite: false }));
-      links.rotation.x = -Math.PI / 2; links.position.set(-5.42, 0.17, 0); g.add(links);
+      const schrift = leinwand(1024, 64, (c, b, h) => { c.fillStyle = "#fff"; c.font = "900 44px Outfit, system-ui, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; for (let k = 0; k < N; k++) c.fillText(BUCH[k], (k + 0.5) * b / N, h / 2); });
+      const oben = new THREE.Mesh(new THREE.PlaneGeometry(N, 0.62), new THREE.MeshBasicMaterial({ map: schrift, transparent: true, depthWrite: false }));
+      oben.rotation.x = -Math.PI / 2; oben.position.set(0, 0.17, -H - 0.42); g.add(oben);
+      const zahlen = leinwand(64, 1024, (c, b, h) => { c.fillStyle = "#fff"; c.font = "900 40px Outfit, system-ui, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; for (let k = 0; k < N; k++) c.fillText(String(k + 1), b / 2, (k + 0.5) * h / N); });
+      const links = new THREE.Mesh(new THREE.PlaneGeometry(0.62, N), new THREE.MeshBasicMaterial({ map: zahlen, transparent: true, depthWrite: false }));
+      links.rotation.x = -Math.PI / 2; links.position.set(-H - 0.42, 0.17, 0); g.add(links);
       // Bojenkette als Rahmen (schaukelt mit den Wellen)
       const bojen = [];
       const bojeGeo = new THREE.SphereGeometry(0.11, 10, 8);
       const rot = new THREE.MeshStandardMaterial({ color: 0xff5a2a, roughness: 0.5 }), weiss = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
-      for (let k = 0; k < 40; k++) {
-        const seite = Math.floor(k / 10), t = (k % 10) / 10 * 10 - 5;
-        const [x, z] = [[t, -5.05], [5.05, t], [-t, 5.05], [-5.05, -t]][seite];
+      for (let k = 0; k < 4 * N; k++) {
+        const seite = Math.floor(k / N), t = (k % N) - H;
+        const [x, z] = [[t, -H - 0.05], [H + 0.05, t], [-t, H + 0.05], [-H - 0.05, -t]][seite];
         const bo = new THREE.Mesh(bojeGeo, k % 2 ? rot : weiss); bo.position.set(x, 0.1, z); bo.castShadow = true; g.add(bo); bojen.push(bo);
       }
       const schild = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false }));
-      schild.scale.set(4.4, 1.1, 1); schild.position.set(0, 1.25, -6.3); g.add(schild);
-      const treffflaeche = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+      schild.scale.set(4.4, 1.1, 1); schild.position.set(0, 1.25, -H - 1.3); g.add(schild);
+      const treffflaeche = new THREE.Mesh(new THREE.PlaneGeometry(N, N), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
       treffflaeche.rotation.x = -Math.PI / 2; treffflaeche.position.y = 0.2; treffflaeche.userData.brett = info.id; g.add(treffflaeche);
       return { id: info.id, g, x: 0, z: 0, farbe: FARBEN[i % FARBEN.length], schiffe: new Map(), marken: new Map(), bojen, gitterMat, schild, treffflaeche };
     }
-    feldPos(b, x, y) { return new THREE.Vector3(b.x - 4.5 + x, 0, b.z - 4.5 + y); }
+    get mitte() { return (this.n - 1) / 2; }
+    feldPos(b, x, y) { return new THREE.Vector3(b.x - this.mitte + x, 0, b.z - this.mitte + y); }
 
     // Schiffe eines Gebiets abgleichen
     flotte(id, schiffe, { sinkenTyp = null } = {}) {
@@ -311,7 +328,7 @@ window.SeeSchlacht3D = (() => {
           const g = schiffBauen(s.typ, s.laenge, b.farbe, this.mats);
           // Lage im Gebiet (lokal): Mittelpunkt der belegten Felder
           const mx = s.quer ? s.x + (s.laenge - 1) / 2 : s.x, mz = s.quer ? s.y : s.y + (s.laenge - 1) / 2;
-          g.position.set(mx - 4.5, 0, mz - 4.5);
+          g.position.set(mx - this.mitte, 0, mz - this.mitte);
           g.rotation.y = s.quer ? 0 : -Math.PI / 2;
           b.g.add(g);
           e = { g, lage, versenkt: false, sinkT: 0 };
@@ -338,7 +355,7 @@ window.SeeSchlacht3D = (() => {
         if (alt) b.g.remove(alt.m);
         const [x, y] = k.split(",").map(Number);
         const m = this.marke(v);
-        m.position.set(x - 4.5, 0, y - 4.5);
+        m.position.set(x - this.mitte, 0, y - this.mitte);
         b.g.add(m);
         b.marken.set(k, { v, m, x, y });
         if (v === "t" || v === "v") this.feuerAn(b, k, x, y, v === "v");
@@ -365,7 +382,7 @@ window.SeeSchlacht3D = (() => {
       const f = this.feuer.get(key);
       if (f) { f.klein = klein; return; }
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.texFeuer, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-      sprite.position.set(x - 4.5, 0.55, y - 4.5); b.g.add(sprite);
+      sprite.position.set(x - this.mitte, 0.55, y - this.mitte); b.g.add(sprite);
       this.feuer.set(key, { b, sprite, klein, rauchT: Math.random() });
     }
 
@@ -375,11 +392,11 @@ window.SeeSchlacht3D = (() => {
       const ziel = this.fokusId && this.bretter.get(this.fokusId);
       const alle = [...this.bretter.values()];
       let cx = 0, cz = 0, breite = 26;
-      if (ziel) { cx = ziel.x; cz = ziel.z; breite = 12.4; }
+      if (ziel) { cx = ziel.x; cz = ziel.z; breite = this.n + 2.4; }
       else if (alle.length) {
         const xs = alle.map((b) => b.x), zs = alle.map((b) => b.z);
         cx = (Math.min(...xs) + Math.max(...xs)) / 2; cz = (Math.min(...zs) + Math.max(...zs)) / 2;
-        breite = Math.max(...xs) - Math.min(...xs) + 13; breite = Math.max(breite, (Math.max(...zs) - Math.min(...zs) + 13) * 0.9);
+        breite = Math.max(...xs) - Math.min(...xs) + this.n + 3; breite = Math.max(breite, (Math.max(...zs) - Math.min(...zs) + this.n + 3) * 0.9);
       }
       const vfov = (this.kamera.fov * Math.PI) / 180;
       const hfov = 2 * Math.atan(Math.tan(vfov / 2) * this.kamera.aspect);
@@ -401,8 +418,8 @@ window.SeeSchlacht3D = (() => {
         ray.setFromCamera(maus, this.kamera);
         const t = ray.intersectObject(b.treffflaeche, false)[0];
         if (!t) return null;
-        const x = Math.floor(t.point.x - b.x + 5), y = Math.floor(t.point.z - b.z + 5);
-        return x >= 0 && y >= 0 && x < 10 && y < 10 ? { b, x, y } : null;
+        const x = Math.floor(t.point.x - b.x + this.n / 2), y = Math.floor(t.point.z - b.z + this.n / 2);
+        return x >= 0 && y >= 0 && x < this.n && y < this.n ? { b, x, y } : null;
       };
       const zeigen = (f) => {
         this.zielkreuz.visible = !!f;
@@ -537,7 +554,7 @@ window.SeeSchlacht3D = (() => {
       // Gebiete: Bojen und Wasserbojen schaukeln, Schiffe dümpeln oder sinken
       for (const b of this.bretter.values()) {
         b.bojen.forEach((bo, i) => { bo.position.y = 0.08 + welle(b.x + bo.position.x, b.z + bo.position.z, t) * 0.8; });
-        for (const m of b.marken.values()) if (m.m.userData.schwimmt) { m.m.position.y = welle(b.x + m.x - 4.5, b.z + m.y - 4.5, t) * 0.8; m.m.rotation.z = Math.sin(t * 2 + m.x) * 0.12; }
+        for (const m of b.marken.values()) if (m.m.userData.schwimmt) { m.m.position.y = welle(b.x + m.x - this.mitte, b.z + m.y - this.mitte, t) * 0.8; m.m.rotation.z = Math.sin(t * 2 + m.x) * 0.12; }
         for (const e of b.schiffe.values()) {
           const g = e.g, u = g.userData;
           const wx = b.x + g.position.x, wz = b.z + g.position.z;

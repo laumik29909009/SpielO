@@ -6,8 +6,8 @@
 (() => {
   const { $, $$, esc } = GN;
   const app = GN.app;
-  const N = 10, BUCH = "ABCDEFGHIJ";
-  const SYMBOL = { traeger: "🛳️", schlacht: "⚓", kreuzer: "🚢", uboot: "🐋", zerstoerer: "⛵" };
+  let N = 10; const BUCH = "ABCDEFGHIJKL"; // N = Feldgröße der laufenden Partie (8, 10 oder 12)
+  const SYMBOL = { traeger: "🛳️", schlacht: "⚓", kreuzer: "🚢", uboot: "🐋", zerstoerer: "⛵", grosskampf: "🏰", fregatte: "🚤", korvette: "⛴️", patrouille: "🛥️" };
   let meine = { schiffe: null, bereit: false };
   let lokal = [], gewaehlt = 0, quer = true;
   let meer = null, laedt3d = false, letzteNr = 0, offen = null, mitte = null;
@@ -30,15 +30,16 @@
         id: "spieler", wichtig: true, icon: "⚓", titel: "Flotten & Regeln", info: `${z.spieler.length} + ${e.bots} Computer · ${e.nochmal ? "Treffer = nochmal" : "abwechselnd"}`,
         html: `<div class="einstellungs-zeile">
           <div><div class="unter-titel">Computer-Gegner</div><div class="segment">${[0, 1, 2, 3].map((n) => `<button data-sv-bots="${n}" class="${e.bots === n ? "aktiv" : ""}" ${dis}>${n === 0 ? "Keine" : n}</button>`).join("")}</div></div>
+          <div><div class="unter-titel">Seegebiet</div><div class="segment">${[[8, "8×8 schnell"], [10, "10×10 klassisch"], [12, "12×12 groß"]].map(([n, t]) => `<button data-sv-feld="${n}" class="${(e.feld || 10) === n ? "aktiv" : ""}" ${dis}>${t}</button>`).join("")}</div></div>
           <div><div class="unter-titel">Zeit pro Schuss</div><div class="segment">${[15, 30, 0].map((n) => `<button data-sv-sek="${n}" class="${e.sekunden === n ? "aktiv" : ""}" ${dis}>${n ? n + " s" : "∞"}</button>`).join("")}</div></div>
           <div><div class="unter-titel">Nach einem Treffer</div><div class="segment"><button data-sv-nochmal="1" class="${e.nochmal ? "aktiv" : ""}" ${dis}>Nochmal schießen</button><button data-sv-nochmal="0" class="${!e.nochmal ? "aktiv" : ""}" ${dis}>Abwechselnd</button></div></div>
           <div><div class="unter-titel">Schiffe dürfen sich berühren</div><div class="segment"><button data-sv-ber="0" class="${!e.beruehren ? "aktiv" : ""}" ${dis}>Nein</button><button data-sv-ber="1" class="${e.beruehren ? "aktiv" : ""}" ${dis}>Ja</button></div></div>
         </div><p class="leise klein-text" style="margin-top:8px">2 bis 4 Flotten. Freie Plätze füllt der Computer. Mit mehr als zwei Flotten wählst du, auf wen du schießt.</p>`,
       },
       {
-        id: "regeln", icon: "📖", titel: "So wird gespielt", info: "5 Schiffe pro Flotte",
+        id: "regeln", icon: "📖", titel: "So wird gespielt", info: `${(e.feld || 10) === 8 ? 4 : (e.feld || 10) === 12 ? 7 : 5} Schiffe pro Flotte`,
         html: `<ol class="q-regeln">
-          <li>Jeder stellt geheim seine Flotte auf: <b>Flugzeugträger (5)</b>, <b>Schlachtschiff (4)</b>, <b>Kreuzer (3)</b>, <b>U-Boot (3)</b> und <b>Zerstörer (2)</b>.</li>
+          <li>Jeder stellt geheim seine Flotte auf: ${(e.feld || 10) === 8 ? "<b>Schlachtschiff (4)</b>, <b>Kreuzer (3)</b>, <b>U-Boot (3)</b> und <b>Zerstörer (2)</b>" : (e.feld || 10) === 12 ? "<b>Großkampfschiff (6)</b>, <b>Flugzeugträger (5)</b>, <b>Schlachtschiff (4)</b>, <b>Kreuzer (3)</b>, <b>Fregatte (3)</b>, <b>Korvette (2)</b> und <b>Patrouillenboot (1)</b>" : "<b>Flugzeugträger (5)</b>, <b>Schlachtschiff (4)</b>, <b>Kreuzer (3)</b>, <b>U-Boot (3)</b> und <b>Zerstörer (2)</b>"}.</li>
           <li>Schiffe liegen gerade und ${e.beruehren ? "dürfen sich berühren" : "berühren sich nicht, auch nicht über Eck"}.</li>
           <li>Reihum schießt ihr auf ein Feld. <b>Wasser</b>, <b>Treffer</b> oder <b>versenkt</b>: Ein versenktes Schiff wird aufgedeckt.</li>
           <li>${e.nochmal ? "Wer trifft, darf nochmal schießen." : "Nach jedem Schuss ist der Nächste dran."}</li>
@@ -49,6 +50,7 @@
   }
   function binde(el) {
     $$("[data-sv-bots]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ bots: +b.dataset.svBots })));
+    $$("[data-sv-feld]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ feld: +b.dataset.svFeld })));
     $$("[data-sv-sek]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ sekunden: +b.dataset.svSek })));
     $$("[data-sv-nochmal]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ nochmal: b.dataset.svNochmal === "1" })));
     $$("[data-sv-ber]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ beruehren: b.dataset.svBer === "1" })));
@@ -91,6 +93,7 @@
 
   // ---------- Bühne ----------
   function zeige(z, vorher) {
+    if (z.n && z.n !== N) { N = z.n; lokal = []; gewaehlt = 0; offen = null; }
     if (z.phase === "ende") {
       if (/podest/.test(GN.ansicht)) return;
       if (GN.ansicht !== "sv-ende") {
@@ -231,7 +234,7 @@
     (schiffe || []).forEach((s, i) => { if (s) felderVon(s.x, s.y, (s.laenge || flotte[i].laenge), s.quer).forEach(([a, b], j, alle) => m.set(`${a},${b}`, { i, kopf: j === 0, ende: j === alle.length - 1, quer: s.quer })); });
     const v = new Map();
     versenkte.forEach((s) => felderVon(s.x, s.y, s.laenge, s.quer).forEach(([a, b], j, alle) => v.set(`${a},${b}`, { kopf: j === 0, ende: j === alle.length - 1, quer: s.quer })));
-    let html = `<div class="sv-raster ${ziel ? "ziel" : ""} ${setzen ? "setzen" : ""}"><span></span>${[...BUCH].map((b) => `<span class="sv-achse">${b}</span>`).join("")}`;
+    let html = `<div class="sv-raster ${ziel ? "ziel" : ""} ${setzen ? "setzen" : ""}" style="--n:${N}"><span></span>${[...BUCH.slice(0, N)].map((b) => `<span class="sv-achse">${b}</span>`).join("")}`;
     for (let y = 0; y < N; y++) {
       html += `<span class="sv-achse">${y + 1}</span>`;
       for (let x = 0; x < N; x++) {
@@ -294,7 +297,7 @@
     const neuerSchuss = z.letzter && z.letzter.nr > letzteNr ? z.letzter : null;
     if (neuerSchuss) { letzteNr = neuerSchuss.nr; schussZeigen(z, neuerSchuss); }
     if (!meer) return;
-    meer.gebiete(z.teilnehmer.map((t) => ({ id: t.id, name: t.name, avatar: t.avatar, ich: t.id === ich, raus: t.raus })));
+    meer.gebiete(z.teilnehmer.map((t) => ({ id: t.id, name: t.name, avatar: t.avatar, ich: t.id === ich, raus: t.raus })), z.n || 10);
     // Flotten: eigene ganz (beim Aufstellen die lokale), fremde nur versenkte (am Ende alle)
     const ausstehend = offenerSchuss;
     for (const t of z.teilnehmer) {
