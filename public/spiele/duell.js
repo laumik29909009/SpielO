@@ -26,14 +26,15 @@
         id: "modus", wichtig: true, icon: "🧠", titel: "Spielart", info: { klassisch: "Kategorie wählen", zufall: "Zufall", thema: `Thema: ${thema?.name || ""}` }[e.modus],
         html: `<div class="segment breit">${[["klassisch", "🎯 Kategorie wählen"], ["zufall", "🎲 Zufall"], ["thema", "📌 Ein Thema"]].map(([m, t]) => `<button data-du-modus="${m}" class="${e.modus === m ? "aktiv" : ""}" ${dis}>${t}</button>`).join("")}</div>
           <p class="leise klein-text" style="margin:6px 0 0">${{ klassisch: "Reihum wählt jeder aus drei Kategorien, alle beantworten dieselben drei Fragen.", zufall: "Die Kategorie wird jede Runde ausgelost.", thema: "Alle Runden aus einer Kategorie – wähle sie unten." }[e.modus]}</p>
-          ${e.modus === "thema" ? `<div class="du-themen">${kats.map((k) => `<button data-du-thema="${k.id}" class="du-thema ${e.thema === k.id ? "aktiv" : ""}" style="--k:${k.farbe}" ${dis}><span>${k.icon}</span>${esc(k.name)}</button>`).join("")}</div>` : ""}`,
+          ${e.modus === "thema" ? `<div class="du-themen">${kats.filter((k) => e.ue18 !== false || !k.ue18).map((k) => `<button data-du-thema="${k.id}" class="du-thema ${e.thema === k.id ? "aktiv" : ""}" style="--k:${k.farbe}" ${dis}><span>${k.icon}</span>${esc(k.name)}</button>`).join("")}</div>` : ""}`,
       },
       {
-        id: "regeln", icon: "⚙️", titel: "Runden & Zeit", info: `${e.runden} Runden · ${e.sekunden}s · ${e.bots ? e.bots + " Computer" : "ohne Computer"}`,
+        id: "regeln", icon: "⚙️", titel: "Runden & Zeit", info: `${e.runden} Runden · ${e.sekunden}s · ${e.bots ? e.bots + " Computer" : "ohne Computer"}${e.ue18 !== false ? " · 🔞" : ""}`,
         html: `<div class="einstellungs-zeile">
           <div><div class="unter-titel">Runden</div><div class="segment">${[3, 4, 6].map((n) => `<button data-du-runden="${n}" class="${e.runden === n ? "aktiv" : ""}" ${dis}>${n}</button>`).join("")}</div></div>
           <div><div class="unter-titel">Zeit pro Frage</div><div class="segment">${[10, 15, 20, 30].map((n) => `<button data-du-sek="${n}" class="${e.sekunden === n ? "aktiv" : ""}" ${dis}>${n}s</button>`).join("")}</div></div>
           <div><div class="unter-titel">Computer-Gegner</div><div class="segment">${[0, 1, 2, 3].map((n) => `<button data-du-bots="${n}" class="${e.bots === n ? "aktiv" : ""}" ${dis}>${n || "Keine"}</button>`).join("")}</div></div>
+          <div><div class="unter-titel">🔞 Ü18-Fragen</div><div class="segment"><button data-du-ue18="1" class="${e.ue18 !== false ? "aktiv" : ""}" ${dis}>An</button><button data-du-ue18="0" class="${e.ue18 === false ? "aktiv" : ""}" ${dis}>Aus</button></div></div>
         </div><p class="leise klein-text" style="margin-top:8px">${M().anzahl || "Hunderte"} Fragen in ${kats.length} Kategorien, darunter Flaggen, Länderumrisse und Emoji-Rätsel. Allein spielst du gegen einen Computer.</p>`,
       },
     ];
@@ -44,6 +45,7 @@
     $$("[data-du-runden]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ runden: +b.dataset.duRunden })));
     $$("[data-du-sek]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ sekunden: +b.dataset.duSek })));
     $$("[data-du-bots]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ bots: +b.dataset.duBots })));
+    $$("[data-du-ue18]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ ue18: b.dataset.duUe18 === "1" })));
   }
 
   // ---------- Spiel ----------

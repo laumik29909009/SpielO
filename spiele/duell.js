@@ -41,7 +41,7 @@ function rundeStarten(raum, ctx) {
   d.runde++;
   d.frageNr = -1;
   const modus = einst(raum).modus;
-  const offen = Q.ALLE_KATEGORIEN.filter((k) => !d.genutzt.includes(k.id));
+  const offen = Q.ALLE_KATEGORIEN.filter((k) => !d.genutzt.includes(k.id) && (einst(raum).ue18 !== false || !k.ue18));
   if (modus === "thema") return kategorieGewaehlt(raum, ctx, d.thema);
   if (modus === "zufall") return kategorieGewaehlt(raum, ctx, Q.mischen(offen)[0].id);
   const ids = teilnehmer(raum).filter((t) => t.online || t.bot).map((t) => t.id);
@@ -146,7 +146,7 @@ function ende(raum, ctx) {
 
 module.exports = {
   meta: () => ({ kategorien: Q.ALLE_KATEGORIEN, anzahl: Q.anzahl() }),
-  standardEinstellungen: () => ({ runden: 4, sekunden: 20, modus: "klassisch", thema: "geografie", bots: 1 }),
+  standardEinstellungen: () => ({ runden: 4, sekunden: 20, modus: "klassisch", thema: "geografie", bots: 1, ue18: true }),
   einstellungenSetzen(alt, e) {
     const neu = { ...alt };
     if (e.runden !== undefined) neu.runden = [3, 4, 6].includes(+e.runden) ? +e.runden : 4;
@@ -154,6 +154,7 @@ module.exports = {
     if (e.modus !== undefined) neu.modus = ["klassisch", "zufall", "thema"].includes(e.modus) ? e.modus : "klassisch";
     if (e.thema !== undefined && Q.katInfo(e.thema)) neu.thema = e.thema;
     if (e.bots !== undefined) neu.bots = Math.min(3, Math.max(0, parseInt(e.bots) || 0));
+    if (e.ue18 !== undefined) neu.ue18 = !!e.ue18;
     return neu;
   },
   starten(raum, ctx) {

@@ -81,7 +81,8 @@ function frageStellen(raum, ctx) {
   const d = raum.daten;
   const s = STUFE_S[d.stufe];
   const mitBild = d.bildFragen < 2 && Math.random() < 0.18;
-  const f = Q.frageMitStufe(s, d.gesehen, { mitBild }) || Q.frageMitStufe(s, new Set(), { mitBild: true });
+  const ue18 = einst(raum).ue18 !== false;
+  const f = Q.frageMitStufe(s, d.gesehen, { mitBild, ue18 }) || Q.frageMitStufe(s, new Set(), { mitBild: true, ue18 });
   if (f.bild && f.bild.typ !== "emoji") d.bildFragen++;
   d.gesehen.add(f.id);
   const { antworten, richtig } = Q.vorbereiten(f);
@@ -234,12 +235,13 @@ function telefonEnde(raum, ctx, wahl) {
 
 module.exports = {
   meta: () => ({ leiter: LEITER, sicher: SICHER }),
-  standardEinstellungen: () => ({ kandidaten: 1, sekunden: 0, modus: "klassisch" }),
+  standardEinstellungen: () => ({ kandidaten: 1, sekunden: 0, modus: "klassisch", ue18: true }),
   einstellungenSetzen(alt, e) {
     const neu = { ...alt };
     if (e.kandidaten !== undefined) neu.kandidaten = [1, 2, 3, 10].includes(+e.kandidaten) ? +e.kandidaten : 1;
     if (e.sekunden !== undefined) neu.sekunden = [0, 60, 120].includes(+e.sekunden) ? +e.sekunden : 0;
     if (e.modus !== undefined) neu.modus = e.modus === "risiko" ? "risiko" : "klassisch";
+    if (e.ue18 !== undefined) neu.ue18 = !!e.ue18;
     return neu;
   },
   starten(raum, ctx) {

@@ -60,18 +60,18 @@ module.exports = {
   musik: [
     ["Wie viele Sinfonien komponierte Ludwig van Beethoven?", "9", "7", "12", "5", 4],
     ["Aus welchem Land stammte der Komponist Frédéric Chopin?", "Polen", "Frankreich", "Österreich", "Russland", 4],
-    ["Wie heißt die Oper von Richard Wagner über den Ring?", "Der Ring des Nibelungen", "Parsifal", "Lohengrin", "Tannhäuser", 4],
+    ["Welches Werk von Richard Wagner besteht aus vier Opern?", "Der Ring des Nibelungen", "Tristan und Isolde", "Die Meistersinger von Nürnberg", "Der fliegende Holländer", 3],
     ["Welches Instrument spielte Jimi Hendrix?", "E-Gitarre", "Schlagzeug", "Saxophon", "Klavier", 3],
     ["Wie heißt die Tonleiter mit den Tönen c-d-e-f-g-a-h-c?", "C-Dur", "a-Moll", "G-Dur", "F-Dur", 3],
   ],
   kunst: [
-    ["Wer malte „Das letzte Abendmahl“?", "Leonardo da Vinci", "Michelangelo", "Raffael", "Tizian", 3],
+    ["Wer malte „Das letzte Abendmahl“?", "Leonardo da Vinci", "Michelangelo Buonarroti", "Raffael da Urbino", "Tizian Vecellio", 3],
     ["Welcher Künstler malte „Guernica“?", "Pablo Picasso", "Salvador Dalí", "Joan Miró", "Francisco de Goya", 4],
     ["Wer schrieb „Krieg und Frieden“?", "Leo Tolstoi", "Fjodor Dostojewski", "Anton Tschechow", "Iwan Turgenew", 4],
-    ["Welche Kunstrichtung begründete Wassily Kandinsky maßgeblich mit?", "Abstrakte Malerei", "Impressionismus", "Barock", "Romantik", 5],
+    ["Welche Kunstrichtung begründete Wassily Kandinsky maßgeblich mit?", "Abstrakte Malerei", "Neue Sachlichkeit", "Kubismus", "Pointillismus", 5],
     ["Wer schrieb „Der Zauberberg“?", "Thomas Mann", "Hermann Hesse", "Günter Grass", "Heinrich Böll", 4],
     ["Wer malte „Das Mädchen mit dem Perlenohrring“?", "Jan Vermeer", "Rembrandt", "Frans Hals", "Peter Paul Rubens", 4],
-    ["Welcher Dichter schrieb „Die Leiden des jungen Werthers“?", "Johann Wolfgang von Goethe", "Friedrich Schiller", "Novalis", "Friedrich Hölderlin", 3],
+    ["Welcher Dichter schrieb „Die Leiden des jungen Werthers“?", "Johann Wolfgang von Goethe", "Gotthold Ephraim Lessing", "Friedrich Gottlieb Klopstock", "Joseph von Eichendorff", 3],
   ],
   weltraum: [
     ["Welcher Planet hat den größten Mond des Sonnensystems (Ganymed)?", "Jupiter", "Saturn", "Neptun", "Uranus", 4],

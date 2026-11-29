@@ -27,6 +27,7 @@
         <div class="einstellungs-zeile" style="margin-top:8px">
           <div><div class="unter-titel">Spielart</div><div class="segment"><button data-mi-modus="klassisch" class="${e.modus !== "risiko" ? "aktiv" : ""}" ${dis}>🛡️ Klassisch</button><button data-mi-modus="risiko" class="${e.modus === "risiko" ? "aktiv" : ""}" ${dis}>🎲 Risiko</button></div></div>
           <div><div class="unter-titel">Kandidaten nacheinander</div><div class="segment">${[[1, "1"], [2, "2"], [3, "3"], [10, "Alle"]].map(([n, t]) => `<button data-mi-kand="${n}" class="${e.kandidaten === n ? "aktiv" : ""}" ${dis}>${t}</button>`).join("")}</div></div>
+          <div><div class="unter-titel">🔞 Ü18-Fragen</div><div class="segment"><button data-mi-ue18="1" class="${e.ue18 !== false ? "aktiv" : ""}" ${dis}>An</button><button data-mi-ue18="0" class="${e.ue18 === false ? "aktiv" : ""}" ${dis}>Aus</button></div></div>
           <div><div class="unter-titel">Bedenkzeit pro Frage</div><div class="segment">${[[0, "∞"], [60, "60 s"], [120, "120 s"]].map(([n, t]) => `<button data-mi-sek="${n}" class="${e.sekunden === n ? "aktiv" : ""}" ${dis}>${t}</button>`).join("")}</div></div>
         </div>`,
     }];
@@ -34,6 +35,7 @@
   function binde(el) {
     $$("[data-mi-kand]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ kandidaten: +b.dataset.miKand })));
     $$("[data-mi-sek]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ sekunden: +b.dataset.miSek })));
+    $$("[data-mi-ue18]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ ue18: b.dataset.miUe18 === "1" })));
     $$("[data-mi-modus]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ modus: b.dataset.miModus })));
   }
 

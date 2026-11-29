@@ -3,7 +3,8 @@
 //  Liefert für Wissensduell und Millionenfrage einheitliche Fragen:
 //  { id, kat, text, richtig, falsch: [3], s: 1–5, bild?: { typ: "flagge"|"umriss"|"emoji", wert } }
 // =============================================================
-const KATEGORIEN = require("./fragen");
+const KATEGORIEN = [...require("./fragen"), ...require("./fragen-neu"), ...require("./fragen-ue18")];
+const UE18 = new Set(KATEGORIEN.filter((k) => k.ue18).map((k) => k.id));
 const LAENDER = require("./laender.json");
 
 const mischen = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -36,7 +37,7 @@ const BILD_KATS = [
 ];
 
 const ALLE_KATEGORIEN = [
-  ...KATEGORIEN.map(({ id, name, icon, farbe }) => ({ id, name, icon, farbe })),
+  ...KATEGORIEN.map(({ id, name, icon, farbe, ue18 }) => ({ id, name, icon, farbe, ue18: !!ue18 })),
   ...BILD_KATS.map(({ id, name, icon, farbe }) => ({ id, name, icon, farbe })),
 ];
 const katInfo = (id) => ALLE_KATEGORIEN.find((k) => k.id === id);
@@ -59,9 +60,9 @@ function ziehen(kat, n, { gesehen = new Set(), sMin = 1, sMax = 5 } = {}) {
   return sortiert.slice(0, n);
 }
 // Für die Millionenfrage: eine Frage genau einer Schwierigkeit aus beliebiger Kategorie
-function frageMitStufe(s, gesehen = new Set(), { mitBild = true } = {}) {
+function frageMitStufe(s, gesehen = new Set(), { mitBild = true, ue18 = true } = {}) {
   const bild = mitBild ? BILD_KATS.flatMap((b) => CODES.filter(b.passt).map((c) => laenderFrage(b.id, c))) : [];
-  const pool = [...HAND, ...bild].filter((f) => f.s === s && !gesehen.has(f.id));
+  const pool = [...HAND, ...bild].filter((f) => f.s === s && !gesehen.has(f.id) && (ue18 || !UE18.has(f.kat)));
   return mischen(pool)[0] || null;
 }
 // Antworten mischen; Rückgabe für den Browser (ohne Lösung) und die Position der richtigen Antwort
@@ -70,4 +71,5 @@ function vorbereiten(f) {
   return { antworten, richtig: antworten.indexOf(f.richtig) };
 }
 
-module.exports = { ALLE_KATEGORIEN, katInfo, ziehen, frageMitStufe, vorbereiten, mischen, anzahl: () => HAND.length + BILD_KATS.reduce((n, b) => n + CODES.filter(b.passt).length, 0) };
+const istUe18 = (kat) => UE18.has(kat);
+module.exports = { ALLE_KATEGORIEN, katInfo, istUe18, ziehen, frageMitStufe, vorbereiten, mischen, anzahl: () => HAND.length + BILD_KATS.reduce((n, b) => n + CODES.filter(b.passt).length, 0) };
