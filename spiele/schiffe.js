@@ -17,6 +17,7 @@ const FLOTTE = [
 const BOTS = [
   { name: "Käpt'n Klabauter", avatar: "🏴‍☠️" }, { name: "Admiral Ahoi", avatar: "⚓" }, { name: "Möwe Moni", avatar: "🐦" }, { name: "Hai-Lights", avatar: "🦈" },
 ];
+const { tf } = require("./tempo");
 const AUFSTELL_MS = 75000, BOT_ZUG_MS = 1500, NACH_SCHUSS_MS = 1900, PLATZ_PUNKTE = [150, 80, 40, 0];
 const einst = (raum) => raum.einstellungen.schiffe;
 const mischen = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -178,7 +179,7 @@ function schiessen(raum, ctx, von, auf, x, y) {
   }
   // Pause für die Animation, dann geht es weiter
   d.wartet = true;
-  planen(raum, NACH_SCHUSS_MS + (ergebnis === "versenkt" ? 900 : 0), () => {
+  planen(raum, (NACH_SCHUSS_MS + (ergebnis === "versenkt" ? 900 : 0)) * tf(raum), () => {
     d.wartet = false;
     if (imSpiel(d).length <= 1) return ende(raum, ctx);
     if (ergebnis !== "wasser" && einst(raum).nochmal) zugStarten(raum, ctx);

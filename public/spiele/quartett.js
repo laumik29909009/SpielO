@@ -461,7 +461,9 @@
       <div class="q-ergebnis" role="status"></div>`;
     document.body.appendChild(ov);
     const zeitplan = [];
-    const spaeter = (ms, fn) => zeitplan.push(setTimeout(() => { if (ov.isConnected) fn(); }, schnell ? Math.min(ms, 400) : ms));
+    // Erst die Ansage (Kategorie groß), dann der Kampf – alles im Tempo des Raums
+    const T = GN.tempo?.() || 1, ANSAGE = 1800 * T;
+    const spaeter = (ms, fn) => zeitplan.push(setTimeout(() => { if (ov.isConnected) fn(); }, schnell ? Math.min(ms, 400) : ANSAGE + ms * T));
     const weg = () => { zeitplan.forEach(clearTimeout); ov.classList.add("raus"); setTimeout(() => ov.remove(), 400); };
     const beobachter = setInterval(() => { if (GN.ansicht !== key && !GN.ansicht.startsWith("quartett-podest")) { clearInterval(beobachter); weg(); } }, 200);
     const el = (id) => $(`.q-kaempfer[data-spieler="${id}"]`, ov);
@@ -469,7 +471,12 @@
     const feldMitte = () => mitte($(".q-kampf-feld", ov));
 
     requestAnimationFrame(() => ov.classList.add("rein"));
-    if (!schnell) Ton.wusch();
+    if (!schnell) {
+      ov.classList.add("ansage", "wert-zeigen");
+      Ton.trommel?.(1.2);
+      GN.ansage?.(`${person(z, k.waehler).avatar} ${nameVon(z, k.waehler)} sagt an: ${w.icon} ${w.name}`);
+      zeitplan.push(setTimeout(() => ov.isConnected && ov.classList.remove("ansage"), ANSAGE - 250));
+    }
     spaeter(500, () => { $$(".q-kaempfer", ov).forEach((e) => e.classList.add("offen")); Ton.klick(); });
     spaeter(1100, () => {
       ov.classList.add("wert-zeigen");

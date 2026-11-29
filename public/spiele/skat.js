@@ -544,6 +544,7 @@
     const box = $("#skEffekt");
     const zeige = (html, klasse = "info", dauer = 1300) => {
       GN.ansage?.(html);
+      dauer = GN.ms ? GN.ms(dauer) : dauer;
       if (!box) return;
       const el = document.createElement("div");
       el.className = "fr-knall " + klasse; el.innerHTML = html; box.appendChild(el);

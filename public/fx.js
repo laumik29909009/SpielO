@@ -126,7 +126,7 @@
     el.className = `fx-knall s${staerke}`;
     el.innerHTML = `<b>${text}</b>${unter ? `<span>${unter}</span>` : ""}`;
     document.body.appendChild(el);
-    const dauer = [0, 1100, 1500, 2100][staerke] || 1300;
+    const dauer = Math.round(([0, 1100, 1500, 2100][staerke] || 1300) * (GN.tempo?.() || 1));
     if (staerke >= 3) { fx.wackeln(2); fx.teilchen(el, null, "sterne"); }
     setTimeout(() => el.classList.add("weg"), dauer - 300);
     setTimeout(() => el.remove(), dauer);

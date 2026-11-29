@@ -11,6 +11,7 @@ const SORTIEREN = require("../daten/quiz/sortieren");
 const LEITER = [50, 100, 200, 300, 500, 1000, 2000, 4000, 8000, 16000, 32000, 64000, 125000, 500000, 1000000];
 const SICHER = [4, 9]; // Index der Sicherheitsstufen (500 €, 16.000 €)
 const STUFE_S = [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5]; // Schwierigkeit je Frage
+const { tf } = require("./tempo");
 const AUSWAHL_MS = 30000, PUBLIKUM_MS = 12000, TELEFON_MS = 30000, ZWISCHEN_MS = 7000;
 const einst = (raum) => raum.einstellungen.millionen;
 
@@ -67,7 +68,7 @@ function kandidatStart(raum, ctx, id, auswahlMs) {
   d.auswahlInfo = { id, ms: auswahlMs };
   d.bildFragen = 0;
   d.phase = "vorstellung";
-  planen(raum, 3800, () => frageStellen(raum, ctx));
+  planen(raum, 3800 * tf(raum), () => frageStellen(raum, ctx));
   ctx.sende(raum);
 }
 
@@ -110,9 +111,9 @@ function aufloesen(raum, ctx) {
   if (richtig) {
     d.stufe++;
     if (d.stufe >= LEITER.length) return kandidatEnde(raum, ctx, LEITER[LEITER.length - 1], "million");
-    planen(raum, 3200, () => frageStellen(raum, ctx));
+    planen(raum, 3200 * tf(raum), () => frageStellen(raum, ctx));
   } else {
-    planen(raum, 3800, () => kandidatEnde(raum, ctx, gesichert(d.stufe), "falsch"));
+    planen(raum, 3800 * tf(raum), () => kandidatEnde(raum, ctx, gesichert(d.stufe), "falsch"));
   }
   ctx.sende(raum);
 }
@@ -123,7 +124,7 @@ function aufhoeren(raum, ctx, zeit = false) {
   d.phase = "aufloesung";
   d.eingeloggt = null;
   d.letztesErgebnis = null;
-  planen(raum, 3800, () => kandidatEnde(raum, ctx, gewinnBeiStufe(d.stufe), zeit ? "zeit" : "aufgehoert"));
+  planen(raum, 3800 * tf(raum), () => kandidatEnde(raum, ctx, gewinnBeiStufe(d.stufe), zeit ? "zeit" : "aufgehoert"));
   ctx.sende(raum);
 }
 
@@ -134,7 +135,7 @@ function kandidatEnde(raum, ctx, gewinn, grund) {
   if (raum.spieler[d.kandidat]) raum.spieler[d.kandidat].punkte = gewinn;
   d.phase = "zwischen";
   d.zwischen = { id: d.kandidat, gewinn, grund };
-  planen(raum, ZWISCHEN_MS, () => naechsterKandidat(raum, ctx));
+  planen(raum, ZWISCHEN_MS * tf(raum), () => naechsterKandidat(raum, ctx));
   ctx.sende(raum);
 }
 

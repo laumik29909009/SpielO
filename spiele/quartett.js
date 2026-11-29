@@ -36,7 +36,10 @@ for (const deck of Object.values(DECKS)) {
 }
 
 const MAX_TEILNEHMER = 4;
-const KAMPF_MS = 6600; // so lange läuft die Kampf-Animation
+const KAMPF_MS = 6600; // so lange läuft die Kampf-Animation (bei Tempo 1)
+const ANSAGE_MS = 1800; // vorher: große Ansage der gewählten Kategorie
+const { tf } = require("./tempo");
+const kampfDauer = (raum) => Math.round((ANSAGE_MS + KAMPF_MS) * tf(raum));
 const BOT_DENKEN_MS = [1400, 2600];
 const OFFLINE_WARTEN_MS = 8000; // wer offline ist, wird nach dieser Zeit vertreten
 const AFK_WARTEN_MS = 2500;
@@ -254,7 +257,7 @@ function kaempfen(raum, ctx) {
   d.endetUm = null;
   punkteAktualisieren(raum);
   ctx.sende(raum);
-  d.timer = setTimeout(() => nachDemKampf(raum, ctx), KAMPF_MS + Math.max(0, gespielt.length - 2) * 500);
+  d.timer = setTimeout(() => nachDemKampf(raum, ctx), kampfDauer(raum) + Math.max(0, gespielt.length - 2) * 500);
 }
 
 function nachDemKampf(raum, ctx) {
@@ -328,7 +331,7 @@ module.exports = {
   meta: () => ({
     decks: Object.values(DECKS).filter((d) => !d.offline).map((d) => ({ ...d, fotos: FOTOS[d.id] })),
     maxTeilnehmer: MAX_TEILNEHMER,
-    kampfMs: KAMPF_MS,
+    kampfMs: KAMPF_MS + ANSAGE_MS,
   }),
 
   standardEinstellungen: () => ({ deck: "kungfupanda", bots: 1, runden: 0, sekunden: 20, hand: 3 }),

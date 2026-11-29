@@ -8,6 +8,7 @@
 // =============================================================
 const Q = require("../daten/quiz/katalog");
 const FRAGEN_PRO_RUNDE = 3;
+const { tf } = require("./tempo");
 const WAHL_MS = 20000, AUFLOESUNG_MS = 2800, RUNDENENDE_MS = 3600, BOT_WAHL_MS = 1800;
 const BOTS = [
   { name: "Professor Quiz", avatar: "🦉" }, { name: "Robo-Rudi", avatar: "🤖" }, { name: "Lotti Luchs", avatar: "🦊" }, { name: "Kara Kartenhai", avatar: "🦈" },
@@ -123,7 +124,7 @@ function aufloesen(raum, ctx) {
     punkteSetzen(raum, id, d.punkte[id]);
   }
   d.phase = "aufloesung";
-  planen(raum, AUFLOESUNG_MS, () => frageStellen(raum, ctx));
+  planen(raum, AUFLOESUNG_MS * tf(raum), () => frageStellen(raum, ctx));
   ctx.sende(raum);
 }
 
@@ -131,7 +132,7 @@ function rundeBeenden(raum, ctx) {
   const d = raum.daten;
   if (d.runde >= d.runden) return ende(raum, ctx);
   d.phase = "rundenende";
-  planen(raum, RUNDENENDE_MS, () => rundeStarten(raum, ctx));
+  planen(raum, RUNDENENDE_MS * tf(raum), () => rundeStarten(raum, ctx));
   ctx.sende(raum);
 }
 

@@ -344,6 +344,7 @@
     const box = $("#frEffekt");
     const zeige = (html, klasse = "", dauer = 1400) => {
       GN.ansage?.(html);
+      dauer = GN.ms ? GN.ms(dauer) : dauer;
       if (!box) return;
       const el = document.createElement("div");
       el.className = "fr-knall " + klasse;

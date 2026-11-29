@@ -46,6 +46,9 @@ GN.ich = spielerId;
 GN.aktion = (typ, daten) => socket.emit("aktion", typ, daten);
 GN.istHost = () => GN.zustand?.hostId === spielerId;
 // Alle, die mitspielen: Menschen und (bei Quartett) Computer-Gegner
+// Tempo des Raums als Faktor für Animationszeiten (gemütlich 1,5 · normal 1,2 · flott 0,85)
+GN.tempo = () => ({ gemuetlich: 1.5, normal: 1.2, flott: 0.85 })[GN.zustand?.tempo] || 1.2;
+GN.ms = (ms) => Math.round(ms * GN.tempo());
 GN.alle = (z = GN.zustand) => [...(z?.spieler || []), ...(z?.bots || [])];
 GN.spieler = (id) => GN.alle().find((s) => s.id === id) || { name: "?", avatar: "👤" };
 
@@ -612,6 +615,12 @@ function zeigeLobby() {
       html: `<div class="segment">${Object.entries(STUFEN).map(([k, [icon, name]]) => `<button data-ki-stufe="${k}" class="${st === k ? "aktiv" : ""}" ${host ? "" : "disabled"}>${icon} ${name}</button>`).join("")}</div>
         <p class="leise klein-text" style="margin-top:6px">${STUFEN[st][2]}.</p>` });
   }
+  // Tempo: gilt für den ganzen Raum
+  const TEMPI = { gemuetlich: ["🐢", "Gemütlich"], normal: ["🙂", "Normal"], flott: ["⚡", "Flott"] };
+  const tp = z.tempo || "normal";
+  abschnitte.push({ id: "tempo", icon: "⏱️", titel: "Tempo", info: `${TEMPI[tp][0]} ${TEMPI[tp][1]}`,
+    html: `<div class="segment">${Object.entries(TEMPI).map(([k, [icon, name]]) => `<button data-tempo="${k}" class="${tp === k ? "aktiv" : ""}" ${host ? "" : "disabled"}>${icon} ${name}</button>`).join("")}</div>
+      <p class="leise klein-text" style="margin-top:6px">Wie lange Animationen, Kämpfe und Auflösungen stehen bleiben. Gilt für alle Spiele in diesem Raum.</p>` });
   const wichtig = abschnitte.filter((a) => a.wichtig);
   const extras = abschnitte.filter((a) => !a.wichtig);
   const offenesFenster = $("dialog[data-fenster][open]")?.dataset.fenster; // bleibt nach Änderungen offen
@@ -690,6 +699,7 @@ function zeigeLobby() {
   $("#wechselnBtn")?.addEventListener("click", () => { Ton.klick(); spielWahlFenster(z); });
   $("#abendBtn")?.addEventListener("click", () => { Ton.klick(); abendPlaner(); });
   if (host) for (const b of document.querySelectorAll("[data-ki-stufe]")) b.onclick = () => GN.einstellungen({ stufe: b.dataset.kiStufe });
+  if (host) for (const b of document.querySelectorAll("[data-tempo]")) b.onclick = () => GN.einstellungen({ tempo: b.dataset.tempo });
   spiel.lobbyFertig?.(z, host);
   // Fenster für Regeln & Punkte
   $$("[data-oeffne]").forEach((b) => (b.onclick = () => { Ton.klick(); $(`dialog[data-fenster="${b.dataset.oeffne}"]`).showModal(); }));

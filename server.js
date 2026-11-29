@@ -243,6 +243,7 @@ function sendeZustand(raum) {
     hostId: raum.hostId,
     spiel: raum.spiel,
     vorschau: !!raum.vorschau,
+    tempo: raum.tempo || "normal",
     abend: abendAnsicht(raum),
     phase: "lobby", // wird vom Spiel-Modul überschrieben, solange ein Spiel läuft
     einstellungen: raum.einstellungen[raum.spiel],
@@ -531,6 +532,8 @@ io.on("connection", (socket) => {
     const neu = m.einstellungenSetzen(meinRaum.einstellungen[meinRaum.spiel], e);
     // KI-Stärke gilt für alle Spiele mit Computer-Gegnern (die Spiele lesen einstellungen.stufe)
     if (["einfach", "mittel", "schwer"].includes(e.stufe)) neu.stufe = e.stufe;
+    // Tempo gilt für den ganzen Raum (alle Spiele)
+    if (["gemuetlich", "normal", "flott"].includes(e.tempo)) meinRaum.tempo = e.tempo;
     meinRaum.einstellungen[meinRaum.spiel] = neu;
     sendeZustand(meinRaum);
   });
