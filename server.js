@@ -26,6 +26,7 @@ const SPIELE = {
   // deckname: require("./spiele/deckname"), // vorübergehend ausgeblendet
   schlange: require("./spiele/schlange"),
   schiffe: require("./spiele/schiffe"),
+  kreuz: require("./spiele/kreuz"),
 };
 const MAX_SPIELER = 10;
 const LADE_MS = 1400; // Ladebildschirm vor jedem Spielstart

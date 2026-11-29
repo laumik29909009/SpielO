@@ -1,0 +1,88 @@
+/* =============================================================
+   Kreuz & Quiz: Kreidetafel, gezeichnete ✖ und ◯, leuchtende Gewinnlinie
+   ============================================================= */
+body[data-spiel="kreuz"], [data-farbe="kreuz"] {
+  --bg: #10201a; --flaeche: #19302a; --flaeche-2: #234038; --leise: #a9c4b8; --text: #f3faf6;
+  --gold: #ffd54f; --gold-2: #ffb300; --gold-text: #2a1e00; --btn-schatten: #a37300;
+  --glow-1: rgba(80, 200, 140, 0.14); --glow-2: rgba(255, 213, 79, 0.08); --glow-3: rgba(255, 255, 255, 0.04);
+  --konfetti: #ffd54f, #ff7a59, #6ec6ff, #ffffff;
+  --kq-x: #ff7a59; --kq-o: #6ec6ff; --kreide: rgba(255, 255, 255, 0.86);
+}
+.kq-buehne { max-width: 760px; margin: 0 auto; padding-bottom: 24px; display: grid; gap: 12px; }
+.kq-kopf { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
+.kq-mitte { text-align: center; min-width: 0; }
+.kq-titel { font-weight: 800; font-size: 0.95rem; color: var(--leise); }
+.kq-mitte .timer { margin: 6px 0 0; visibility: hidden; }
+.kq-seite { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 16px; background: var(--flaeche); transition: box-shadow 0.3s, transform 0.3s; }
+.kq-seite[data-s="1"] { justify-content: flex-end; flex-direction: row-reverse; }
+.kq-seite.dran { box-shadow: 0 0 0 3px var(--gold), 0 0 24px color-mix(in srgb, var(--gold) 35%, transparent); transform: translateY(-2px); }
+.kq-seite b { font-size: 1.4rem; margin-left: auto; }
+.kq-seite[data-s="1"] b { margin-left: 0; margin-right: auto; }
+.kq-zeichen { font-size: 1.6rem; font-weight: 900; line-height: 1; }
+.kq-zeichen.z0, .kq-mark.z0 { color: var(--kq-x); }
+.kq-zeichen.z1, .kq-mark.z1 { color: var(--kq-o); }
+.kq-leute { display: flex; gap: 2px; font-size: 1.2rem; }
+.kq-status { text-align: center; min-height: 1.5em; }
+.kq-status .kq-du { color: var(--gold); font-size: 1.15rem; }
+
+/* Tafel */
+.kq-tafel { position: relative; padding: 14px; border-radius: 22px; border: 10px solid #6b4a2b;
+  background: radial-gradient(ellipse at 30% 20%, #2f5b4b, #1d3b31 70%); box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.45), 0 18px 40px rgba(0, 0, 0, 0.4); }
+.kq-raster { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.kq-raster.mit-koepfen { grid-template-columns: minmax(70px, 0.8fr) repeat(3, 1fr); }
+.kq-kopfzelle { display: grid; place-items: center; text-align: center; padding: 6px; font-weight: 800; font-size: 0.86rem; color: var(--kreide); line-height: 1.2;
+  font-family: "Outfit", system-ui, sans-serif; border-bottom: 2px dashed rgba(255, 255, 255, 0.25); }
+.kq-kopfzelle.zeile { border-bottom: 0; border-right: 2px dashed rgba(255, 255, 255, 0.25); }
+.kq-feld { all: unset; box-sizing: border-box; aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.14); cursor: default; position: relative; padding: 4px; text-align: center; transition: background 0.2s, box-shadow 0.2s; }
+.kq-feld:not(:disabled) { cursor: pointer; }
+.kq-feld:not(:disabled):hover, .kq-feld.gewaehlt { background: rgba(255, 213, 79, 0.14); box-shadow: inset 0 0 0 3px var(--gold); }
+.kq-feld small { font-size: 0.72rem; font-weight: 700; color: var(--kreide); line-height: 1.15; overflow-wrap: anywhere; }
+.kq-feld .kq-loes { color: var(--leise); font-weight: 600; font-style: italic; }
+.kq-mark { font-size: clamp(2.2rem, 9vw, 3.6rem); font-weight: 900; line-height: 1; text-shadow: 0 0 14px currentColor; }
+.kq-mark.neu { animation: kq-zeichnen 0.7s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes kq-zeichnen { from { transform: scale(0.2) rotate(-40deg); opacity: 0; } }
+.kq-feld.sieg { background: rgba(255, 213, 79, 0.18); }
+.kq-feld.pruefen { box-shadow: inset 0 0 0 3px #6ec6ff; animation: kq-puls 1s ease-in-out infinite; }
+.kq-pruef { font-size: 1.6rem; }
+@keyframes kq-puls { 50% { background: rgba(110, 198, 255, 0.18); } }
+.kq-linie { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.kq-linie line { stroke: var(--gold); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 600; stroke-dashoffset: 600; filter: drop-shadow(0 0 8px var(--gold)); }
+.kq-linie.an line { animation: kq-strich 0.8s ease-out forwards; }
+@keyframes kq-strich { to { stroke-dashoffset: 0; } }
+
+/* Eingabe */
+.kq-eingabe { min-height: 40px; }
+.kq-form, .kq-abstimmung { display: grid; gap: 8px; padding: 12px; border-radius: 18px; background: var(--flaeche); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--gold) 40%, transparent); }
+.kq-frage { text-align: center; font-weight: 800; }
+.kq-frage span { padding: 2px 8px; border-radius: 8px; background: var(--flaeche-2); }
+.kq-eingabe-zeile { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.kq-abstimmung { text-align: center; }
+.kq-abstimmung div { display: flex; gap: 8px; justify-content: center; margin-top: 6px; }
+.kq-hinweis { text-align: center; color: var(--leise); }
+
+/* Lobby & Editor */
+.kq-wahl { display: flex; flex-wrap: wrap; gap: 6px; }
+.kq-wahl button { all: unset; cursor: pointer; padding: 7px 12px; border-radius: 12px; background: var(--flaeche-2); font-weight: 700; font-size: 0.85rem; }
+.kq-wahl button.aktiv { background: var(--gold); color: var(--gold-text); }
+.kq-wahl button:disabled:not(.aktiv) { opacity: 0.6; cursor: default; }
+.kq-eigen-knoepfe { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.kq-editor { width: min(820px, calc(100% - 16px)); }
+.kq-ed-raster { display: grid; grid-template-columns: minmax(90px, 0.8fr) repeat(3, 1fr); gap: 6px; margin: 10px 0; }
+.kq-ed-raster textarea { resize: vertical; min-height: 54px; font-size: 0.82rem; }
+.kq-ed-knoepfe { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.kq-meine { display: grid; gap: 4px; padding: 10px; border-radius: 12px; background: var(--flaeche-2); margin-bottom: 6px; }
+.kq-meine small { color: var(--leise); }
+.kq-meine span { display: flex; gap: 6px; }
+
+@media (max-width: 560px) {
+  .kq-tafel { padding: 8px; border-width: 7px; border-radius: 16px; }
+  .kq-raster { gap: 5px; }
+  .kq-raster.mit-koepfen { grid-template-columns: 62px repeat(3, 1fr); }
+  .kq-kopfzelle { font-size: 0.72rem; padding: 3px; }
+  .kq-feld small { font-size: 0.62rem; }
+  .kq-seite { padding: 6px 8px; }
+  .kq-ed-raster { grid-template-columns: 1fr 1fr; }
+  .kq-ed-raster > span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .kq-mark.neu, .kq-feld.pruefen, .kq-linie.an line { animation: none; stroke-dashoffset: 0; } }
