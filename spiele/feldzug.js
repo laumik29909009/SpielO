@@ -121,6 +121,7 @@ function zugStarten(raum, ctx) {
   d.phase = "verstaerken";
   d.reserve = verstaerkung(d, d.dran);
   d.erobert = false; d.verschoben = false; d.nachruecken = null;
+  d.gesetzt = []; d.gekaempft = false; // für „Rückgängig“: nur bis zum ersten Würfeln
   d.zugNr++;
   const kb = kontinentBonus(d, d.dran);
   d.meldung = { typ: "zug", id: d.dran, reserve: d.reserve, kontinente: kb.liste, nr: d.zugNr };
@@ -180,9 +181,11 @@ function tauschen(raum, pid, idx) {
   d.meldung = { typ: "tausch", id: pid, wert, nr: ++d.meldNr };
   return null;
 }
-function kampf(raum, pid, von, nach, blitz, anzahl) {
+// halt: Blitz hört auf, sobald im Angriffsgebiet nur noch so viele Truppen stehen (Standard 1 = bis zum Schluss)
+function kampf(raum, pid, von, nach, blitz, anzahl, halt = 1) {
   const d = raum.daten;
   const A = d.gebiete[von], V = d.gebiete[nach];
+  d.gekaempft = true;
   const ergebnis = { nr: ++d.kampfNr, von, nach, angreifer: pid, verteidiger: V.b, runden: [], verlusteA: 0, verlusteV: 0, erobert: false, blitz: !!blitz };
   let letzteWuerfel = 1;
   do {
@@ -197,7 +200,8 @@ function kampf(raum, pid, von, nach, blitz, anzahl) {
     if (ergebnis.runden.length < 30) ergebnis.runden.push({ wa, wv, la, lv });
     letzteWuerfel = a;
     const st = (d.stat[pid] ||= {}); st.wuerfe = (st.wuerfe || 0) + 1; st.sechsen = (st.sechsen || 0) + wa.filter((x) => x === 6).length;
-  } while (blitz && V.t > 0 && A.t > 1);
+  } while (blitz && V.t > 0 && A.t > Math.max(1, halt));
+  ergebnis.gestoppt = blitz && V.t > 0 && A.t > 1; // Blitz an der Haltemarke angehalten
   (d.stat[pid] ||= {}).verluste = (d.stat[pid].verluste || 0) + ergebnis.verlusteA;
   if (V.b) (d.stat[V.b] ||= {}).verluste = (d.stat[V.b].verluste || 0) + ergebnis.verlusteV;
   if (V.t <= 0) {
@@ -450,15 +454,24 @@ module.exports = {
       if (!id || d.gebiete[id].b !== pid) return "Setz Truppen nur in deine eigenen Gebiete.";
       const m = Math.max(1, Math.min(d.reserve, n));
       d.gebiete[id].t += m; d.reserve -= m;
+      d.gesetzt.push({ g: id, n: m });
       d.meldung = { typ: "setzen", id: pid, g: id, n: m, nr: ++d.meldNr };
       if (d.reserve <= 0) d.phase = "angriff";
+    } else if (typ === "zurueck") {
+      // Letztes Setzen zurücknehmen – geht nur, solange in diesem Zug noch nicht gewürfelt wurde
+      if (!(d.phase === "verstaerken" || (d.phase === "angriff" && !d.gekaempft)) || !d.gesetzt?.length) return "Rückgängig geht nur vor dem ersten Würfeln.";
+      const l = d.gesetzt.pop();
+      d.gebiete[l.g].t -= l.n; d.reserve += l.n;
+      d.phase = "verstaerken";
+      d.meldung = { typ: "zurueck", id: pid, g: l.g, n: l.n, nr: ++d.meldNr };
     } else if (typ === "angriff") {
       if (d.phase !== "angriff") return;
       const von = g(x?.von), nach = g(x?.nach);
       if (!von || !nach || d.gebiete[von].b !== pid || d.gebiete[nach].b === pid) return;
       if (!geb(d, von).nachbarn.includes(nach)) return "Diese Gebiete grenzen nicht aneinander.";
       if (d.gebiete[von].t < 2) return "Zum Angreifen brauchst du mindestens 2 Truppen.";
-      kampf(raum, pid, von, nach, !!x?.blitz, [1, 2, 3].includes(x?.wuerfel) ? x.wuerfel : 3);
+      const halt = Number.isInteger(x?.halt) ? Math.max(1, Math.min(d.gebiete[von].t - 1, x.halt)) : 1;
+      kampf(raum, pid, von, nach, !!x?.blitz, [1, 2, 3].includes(x?.wuerfel) ? x.wuerfel : 3, halt);
       if (d.nachruecken) {
         d.phase = d.nachruecken.extra > 0 ? "nachruecken" : "angriff";
         if (d.phase === "angriff") d.nachruecken = null;
@@ -507,6 +520,7 @@ module.exports = {
       karten: d.karten, // Karten sind keine Geheimnisse mit Folgen (Symbole), alle dürfen sie sehen
       naechsterTausch: setWert(d, [0, 0, 0]),
       kampf: d.kampf, meldung: d.meldung, nachruecken: d.nachruecken, erobert: d.erobert,
+      rueckgaengig: !!d.gesetzt?.length && (d.phase === "verstaerken" || (d.phase === "angriff" && !d.gekaempft)),
       truppen: Object.fromEntries(d.reihenfolge.map((id) => [id, besitz(d, id).reduce((a, g) => a + d.gebiete[g].t, 0)])),
       verstaerkung: Object.fromEntries(d.reihenfolge.map((id) => [id, verstaerkung(d, id)])),
       restMs: d.endetUm ? Math.max(0, d.endetUm - Date.now()) : 0,

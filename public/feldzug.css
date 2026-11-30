@@ -7,7 +7,7 @@ body[data-spiel="feldzug"], [data-farbe="feldzug"] {
   --glow-1: rgba(60, 140, 200, 0.18); --glow-2: rgba(233, 196, 106, 0.08); --glow-3: rgba(229, 72, 77, 0.07);
   --konfetti: #e5484d, #3e8ef7, #30a46c, #f5c542;
 }
-.fz-buehne { max-width: 1200px; margin: 0 auto; display: grid; gap: 10px; padding-bottom: 120px; min-width: 0; }
+.fz-buehne { max-width: 1200px; margin: 0 auto; display: grid; gap: 10px; padding-bottom: 160px; min-width: 0; }
 .fz-buehne .timer { visibility: hidden; margin: 0; }
 .fz-haupt { display: grid; grid-template-columns: 1fr 260px; gap: 12px; align-items: start; min-width: 0; }
 .fz-karte-box { position: relative; border-radius: 18px; overflow: hidden; background: radial-gradient(ellipse at 40% 30%, #1f5f86, #0f3a57 70%, #0a2a40); box-shadow: inset 0 0 0 3px #6b4a1e, inset 0 0 0 5px #c9a14a, 0 18px 40px rgba(0, 0, 0, 0.45); }
@@ -111,3 +111,40 @@ body[data-spiel="feldzug"], [data-farbe="feldzug"] {
 .fz-sym, .fz-sp-sym { display: none; }
 html[data-farbsicht="an"] .fz-sym { display: inline; fill: #fff; font-size: 5px; font-weight: 900; paint-order: stroke; stroke: #000; stroke-width: 1px; pointer-events: none; }
 html[data-farbsicht="an"] .fz-sp-sym { display: inline; font-style: normal; margin-right: 4px; color: var(--f); }
+
+/* Feste Phasenleiste: Verstärken → Angreifen → Verschieben, die aktuelle Phase in der Farbe des Spielers */
+.fz-phasen { display: flex; gap: 4px; justify-content: center; align-items: center; list-style: none; margin: 0 0 8px; padding: 0; font-size: 0.8rem; flex-wrap: wrap; }
+.fz-phasen li { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 4px; border-radius: 6px; background: var(--flaeche-2); color: var(--leise); }
+.fz-phasen li span { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; background: rgba(0, 0, 0, 0.3); font-weight: 800; font-size: 0.72rem; }
+.fz-phasen li.fertig { opacity: 0.55; }
+.fz-phasen li.fertig span { color: transparent; position: relative; }
+.fz-phasen li.fertig span::after { content: "✓"; color: var(--text); position: absolute; }
+.fz-phasen li.jetzt { background: var(--f); color: #fff; font-weight: 800; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); text-shadow: 0 1px 1px rgba(0, 0, 0, 0.4); }
+.fz-phasen li.jetzt span { background: rgba(255, 255, 255, 0.25); }
+.fz-phasen .fz-phasen-wer { background: none; padding: 3px 4px; color: var(--text); font-weight: 800; }
+.fz-phasen .fz-phasen-wer::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--f); }
+/* Siegchance vor dem Angriff */
+.fz-chance { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 5px; font-weight: 800; font-size: 0.85rem; white-space: nowrap; }
+.fz-chance.gut { background: color-mix(in srgb, var(--gruen, #30a46c) 25%, transparent); color: var(--gruen, #3ddc84); }
+.fz-chance.mittel { background: color-mix(in srgb, #f5c542 22%, transparent); color: #f5c542; }
+.fz-chance.schlecht { background: color-mix(in srgb, var(--rot, #e5484d) 22%, transparent); color: #ff7b7f; }
+@media (max-width: 420px) {
+  .fz-phasen { font-size: 0.72rem; gap: 3px; }
+  .fz-phasen li { padding: 2px 7px 2px 3px; }
+  .fz-phasen .fz-phasen-wer { display: none; }
+}
+
+/* Handy: Leiste kompakt, damit die Karte sichtbar bleibt; Reaktionsknopf über der Leiste */
+body[data-spiel="feldzug"] .reaktion-box { bottom: calc(var(--fz-leiste-h, 120px) + 10px); }
+.fz-buehne { padding-bottom: calc(var(--fz-leiste-h, 140px) + 20px); }
+@media (max-width: 520px) {
+  .fz-leiste { padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }
+  .fz-leiste .lang { display: none; }
+  .fz-info { font-size: 0.86rem; line-height: 1.3; margin-bottom: 6px; }
+  .fz-knoepfe { gap: 6px; }
+  .fz-knoepfe .btn { padding: 9px 12px; font-size: 0.92rem; flex: 1 1 auto; min-width: 0; }
+  .fz-knoepfe .btn.klein { flex: 0 0 auto; }
+  .fz-chance { font-size: 0.78rem; padding: 1px 6px; }
+}
+.fz-x { border: 0; cursor: pointer; margin-left: 6px; min-width: 36px; min-height: 36px; border-radius: 6px; background: var(--flaeche-2); color: var(--text); font-weight: 800; vertical-align: middle; box-shadow: inset 0 0 0 1px var(--rand-stark); }
+.fz-x:hover { box-shadow: inset 0 0 0 2px var(--text); }

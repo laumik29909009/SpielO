@@ -12,6 +12,39 @@
   let sel = null, ziel = null, menge = 1, zoom = 1, mission = null, kampfNr = 0, meldNr = 0, letzteZugNr = 0;
   const WUERFEL = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
 
+  // ---------- Siegchance: exakt aus allen Würfelausgängen (wie der Server würfelt) ----------
+  const AUSGANG = {};
+  function ausgang(na, nv) {
+    const key = na + "," + nv;
+    if (AUSGANG[key]) return AUSGANG[key];
+    const zaehler = {}, n = na + nv, gesamt = 6 ** n;
+    for (let i = 0; i < gesamt; i++) {
+      const w = []; let x = i;
+      for (let j = 0; j < n; j++) { w.push((x % 6) + 1); x = Math.floor(x / 6); }
+      const a = w.slice(0, na).sort((p, q) => q - p), v = w.slice(na).sort((p, q) => q - p);
+      let la = 0, lv = 0;
+      for (let j = 0; j < Math.min(na, nv); j++) a[j] > v[j] ? lv++ : la++;
+      zaehler[la + "," + lv] = (zaehler[la + "," + lv] || 0) + 1;
+    }
+    return (AUSGANG[key] = Object.entries(zaehler).map(([k, c]) => { const [la, lv] = k.split(",").map(Number); return { la, lv, p: c / gesamt }; }));
+  }
+  const chanceMemo = new Map();
+  // A = Truppen im Angriffsgebiet, V = Verteidiger; Blitz hört bei „halt“ Truppen auf
+  function siegChance(A, V, halt = 1) {
+    if (V <= 0) return 1;
+    if (A <= Math.max(1, halt)) return 0;
+    if (A > 160 || V > 160) return A - 1 > V * 1.3 ? 0.99 : A - 1 < V * 0.7 ? 0.01 : 0.5; // sehr große Heere: grobe Schätzung
+    const key = A + "," + V + "," + halt;
+    if (chanceMemo.has(key)) return chanceMemo.get(key);
+    let p = 0;
+    for (const o of ausgang(Math.min(3, A - 1), Math.min(2, V))) p += o.p * siegChance(A - o.la, V - o.lv, halt);
+    chanceMemo.set(key, p);
+    return p;
+  }
+  GN.feldzugChance = siegChance;
+  const prozent = (p) => (p > 0.995 ? "> 99 %" : p < 0.005 ? "< 1 %" : Math.round(p * 100) + " %");
+  const chanceKlasse = (p) => (p >= 0.7 ? "gut" : p >= 0.4 ? "mittel" : "schlecht");
+
   GN.socket.on("feldzug:mission", (m) => { mission = m; const b = $("#fzMission"); if (b) b.classList.toggle("erfuellt", !!m?.erfuellt); });
 
   // ---------- Geometrie ----------
@@ -144,15 +177,17 @@
     $("#fzMinus").onclick = () => { zoom = Math.max(1, zoom - 0.5); $("#fzKarte").style.setProperty("--zoom", zoom); };
     if (z.ziel === "mission") GN.aktion("mission");
   }
+  function erreichbarVon(z, von) {
+    const g = geometrie(z.karte), offen = [von], gesehen = new Set([von]), l = new Set();
+    while (offen.length) { const x = offen.pop(); for (const n of g.byId[x].nachbarn) if (!gesehen.has(n) && meins(z, n)) { gesehen.add(n); offen.push(n); l.add(n); } }
+    return l;
+  }
   function karteAktualisieren(z) {
     const g = geometrie(z.karte);
     const ich = GN.ich, dran = z.dran === ich;
     const angreifbar = new Set(), erreichbar = new Set();
     if (dran && sel && z.phase === "angriff" && z.gebiete[sel].t >= 2) for (const n of g.byId[sel].nachbarn) if (!meins(z, n)) angreifbar.add(n);
-    if (dran && sel && (z.phase === "verschieben" || z.phase === "angriff")) {
-      const offen = [sel], gesehen = new Set([sel]);
-      while (offen.length) { const x = offen.pop(); for (const n of g.byId[x].nachbarn) if (!gesehen.has(n) && meins(z, n)) { gesehen.add(n); offen.push(n); erreichbar.add(n); } }
-    }
+    if (dran && sel && (z.phase === "verschieben" || z.phase === "angriff")) for (const n of erreichbarVon(z, sel)) erreichbar.add(n);
     for (const p of $$(".fz-gebiet", app)) {
       const gid = p.dataset.g, x = z.gebiete[gid];
       p.style.setProperty("--besitzer", farbe(z, x.b));
@@ -166,7 +201,12 @@
     for (const m of $$(".fz-marke", app)) {
       const gid = m.dataset.m, x = z.gebiete[gid];
       const zahl = $(".fz-zahl", m);
-      if (zahl.textContent !== String(x.t)) { zahl.textContent = x.t; m.classList.remove("zuck"); void m.getBBox; requestAnimationFrame(() => m.classList.add("zuck")); }
+      if (zahl.textContent !== String(x.t)) {
+        zahl.textContent = x.t; m.classList.remove("zuck"); void m.getBBox; requestAnimationFrame(() => m.classList.add("zuck"));
+        const stellen = String(x.t).length;
+        $("circle", m).setAttribute("r", stellen >= 3 ? 8.4 : 6.6);
+        zahl.style.fontSize = stellen >= 3 ? "6px" : "";
+      }
       $("circle", m).style.fill = farbe(z, x.b);
       const sym = $(".fz-sym", m);
       if (sym.textContent !== zeichen(z, x.b)) sym.textContent = zeichen(z, x.b);
@@ -212,15 +252,22 @@
       const hand = z.karten?.[ich] || [];
       html = `<div class="fz-info"><b class="fz-du">Du bist dran:</b> Setze <b>${z.reserve}</b> ${z.reserve === 1 ? "Truppe" : "Truppen"} – tippe auf deine Gebiete.</div>
         <div class="fz-knoepfe"><div class="segment klein">${[[1, "+1"], [3, "+3"], [99, "Alle"]].map(([w, t]) => `<button data-menge="${w}" class="${menge === w ? "aktiv" : ""}">${t}</button>`).join("")}</div>
-        ${hand.length ? `<button class="btn ${hand.length >= 5 ? "" : "zweit"} klein" id="fzKarten">🃏 Karten (${hand.length})${hand.length >= 5 ? " – tauschen!" : ""}</button>` : ""}</div>`;
+        ${hand.length ? `<button class="btn ${hand.length >= 5 ? "" : "zweit"} klein" id="fzKarten">🃏 Karten (${hand.length})${hand.length >= 5 ? " – tauschen!" : ""}</button>` : ""}
+        ${z.rueckgaengig ? '<button class="btn zweit klein" id="fzZurueck">↩ Rückgängig</button>' : ""}</div>`;
     } else if (z.phase === "angriff") {
       if (sel && ziel) {
         const a = z.gebiete[sel].t;
-        html = `<div class="fz-info">⚔️ <b>${n(sel)}</b> (${a}) greift <b>${n(ziel)}</b> (${z.gebiete[ziel].t}) an</div>
-          <div class="fz-knoepfe"><button class="btn" id="fzAngriff">🎲 Würfeln (${Math.min(3, a - 1)} gegen ${Math.min(2, z.gebiete[ziel].t)})</button><button class="btn zweit" id="fzBlitz">⚡ Blitz</button><button class="btn zweit klein" id="fzAbbruch">✕</button></div>`;
+        const v = z.gebiete[ziel].t;
+        const pAlle = siegChance(a, v), halb = Math.ceil(a / 2), pHalb = siegChance(a, v, halb);
+        html = `<div class="fz-info">⚔️ <b>${n(sel)}</b> (${a}) greift <b>${n(ziel)}</b> (${v}) an
+            <span class="fz-chance ${chanceKlasse(pAlle)}" title="Chance, das Gebiet mit Blitz zu erobern">Siegchance ${prozent(pAlle)}</span>
+            <button class="fz-x" id="fzAbbruch" aria-label="Auswahl aufheben" title="Auswahl aufheben">✕</button></div>
+          <div class="fz-knoepfe"><button class="btn" id="fzAngriff">🎲 <span class="lang">Einmal </span>würfeln<span class="lang"> (${Math.min(3, a - 1)} gegen ${Math.min(2, v)})</span></button>
+            <button class="btn zweit" id="fzBlitz" title="Würfelt, bis erobert ist oder nur noch 1 Truppe steht">⚡ Blitz</button>
+            ${a >= 4 ? `<button class="btn zweit" id="fzBlitzHalb" title="Hört auf, wenn nur noch ${halb} Truppen stehen (Chance ${prozent(pHalb)})">⚡ Bis ${halb}<span class="lang"> übrig</span></button>` : ""}</div>`;
       } else {
         html = `<div class="fz-info">${sel ? `Ziel wählen: ein rot markiertes Nachbargebiet von <b>${n(sel)}</b>.` : "Angreifen: Tippe auf ein eigenes Gebiet mit mindestens 2 Truppen."}</div>
-          <div class="fz-knoepfe"><button class="btn zweit" id="fzWeiter">➡️ Weiter zum Verschieben</button></div>`;
+          <div class="fz-knoepfe">${z.rueckgaengig ? '<button class="btn zweit klein" id="fzZurueck">↩ Rückgängig</button>' : ""}<button class="btn zweit" id="fzWeiter">➡️ Weiter zum Verschieben</button></div>`;
       }
     } else if (z.phase === "nachruecken") {
       const nr = z.nachruecken;
@@ -236,13 +283,20 @@
           <div class="fz-knoepfe"><button class="btn" id="fzEnde">✅ Zug beenden</button></div>`;
       }
     }
+    // Feste Phasenleiste: immer sichtbar, wo der Zug gerade steht
+    const schritt = { verstaerken: 0, angriff: 1, nachruecken: 1, verschieben: 2 }[z.phase] ?? -1;
+    const wer = dran ? "Du" : esc(GN.spieler(z.dran).name);
+    html = `<ol class="fz-phasen" style="--f:${farbe(z, z.dran)}" aria-label="Zugphasen">${["Verstärken", "Angreifen", "Verschieben"].map((t, i) => `<li class="${i === schritt ? "jetzt" : i < schritt ? "fertig" : ""}" ${i === schritt ? 'aria-current="step"' : ""}><span>${i + 1}</span>${t}</li>`).join("")}<li class="fz-phasen-wer">${wer}</li></ol>` + html;
     const box = $("#fzLeiste");
     if (box.dataset.html === html) return;
     box.dataset.html = html; box.innerHTML = html;
+    document.body.style.setProperty("--fz-leiste-h", box.offsetHeight + "px");
     $$("[data-menge]", box).forEach((b) => (b.onclick = () => { menge = +b.dataset.menge; Ton.klick(); leiste(GN.zustand); }));
     $("#fzKarten")?.addEventListener("click", () => kartenFenster(GN.zustand));
     $("#fzAngriff")?.addEventListener("click", () => { Ton.wuerfeln?.() || Ton.abgeben?.(); GN.aktion("angriff", { von: sel, nach: ziel }); });
     $("#fzBlitz")?.addEventListener("click", () => { Ton.wuerfeln?.() || Ton.abgeben?.(); GN.aktion("angriff", { von: sel, nach: ziel, blitz: true }); });
+    $("#fzBlitzHalb")?.addEventListener("click", () => { Ton.wuerfeln?.() || Ton.abgeben?.(); GN.aktion("angriff", { von: sel, nach: ziel, blitz: true, halt: Math.ceil(GN.zustand.gebiete[sel].t / 2) }); });
+    $("#fzZurueck")?.addEventListener("click", () => { Ton.klick(); sel = ziel = null; GN.aktion("zurueck"); });
     $("#fzAbbruch")?.addEventListener("click", () => { sel = ziel = null; karteAktualisieren(GN.zustand); leiste(GN.zustand); });
     $("#fzWeiter")?.addEventListener("click", () => { sel = ziel = null; GN.aktion("weiter"); });
     $("#fzEnde")?.addEventListener("click", () => { sel = ziel = null; Ton.abgeben?.(); GN.aktion("weiter"); });
@@ -267,7 +321,9 @@
     } else if (z.phase === "verschieben") {
       if (!meins(z, gid)) return infoGebiet(z, gid);
       if (!sel || gid === sel) { if (z.gebiete[gid].t < 2) return GN.toast("Hier steht nur eine Truppe."); sel = gid; ziel = null; }
-      else { ziel = gid; }
+      else if (erreichbarVon(z, sel).has(gid)) { ziel = gid; }
+      else if (z.gebiete[gid].t >= 2) { sel = gid; ziel = null; }
+      else return GN.toast("Dieses Gebiet ist nicht über eigenes Land verbunden.");
       Ton.klick();
     } else return;
     karteAktualisieren(z); leiste(z);
@@ -306,6 +362,7 @@
         else GN.ansage?.(`${s.avatar} ${esc(s.name)} ist am Zug (+${m.reserve})`);
       }
       if (m.typ === "tausch") GN.ansage?.(`🃏 ${esc(s.name)} tauscht Karten: +${m.wert} Truppen`);
+      if (m.typ === "zurueck") puls(m.g, `−${m.n}`);
       if (m.typ === "setzen" && m.id !== GN.ich) { puls(m.g, `+${m.n}`); }
       if (m.typ === "setzen" && m.id === GN.ich) puls(m.g, `+${m.n}`);
       if (m.typ === "verschieben") { pfeil(m.von, m.nach, "verschieben"); GN.ansage?.(`🚚 ${esc(s.name)} verschiebt ${m.n} nach ${esc(n(m.nach))}`); }
@@ -317,6 +374,7 @@
       wuerfelZeigen(k, z);
       GN.ansage?.(`${a.avatar} ${esc(a.name)} greift ${esc(n(k.nach))} an${k.blitz ? " (Blitz)" : ""}: −${k.verlusteA} / −${k.verlusteV}${k.erobert ? " · 🚩 erobert!" : ""}`);
       if (k.erobert) { Ton.richtig?.(); puls(k.nach, "🚩"); }
+      if (k.gestoppt && k.angreifer === GN.ich) GN.toast(`⚡ Blitz angehalten: In ${n(k.von)} stehen noch ${z.gebiete[k.von].t} Truppen.`);
       if (k.vernichtet) { GN.fx?.knall?.(`💀 ${esc(GN.spieler(k.vernichtet).name)} ist raus!`, 2, `ausgelöscht von ${esc(a.name)}`); }
       // Region komplett?
       if (k.erobert) {
