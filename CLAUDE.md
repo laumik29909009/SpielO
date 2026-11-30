@@ -1,0 +1,57 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Projekt
+
+SpielO: deutschsprachige Partyspiele-Seite (1–10 Spieler, Räume per Code/Link, alles auch solo gegen Computer).
+Node/Express + Socket.IO, kein Build-Schritt, kein Framework im Browser (reines JS, Three.js liegt in `public/vendor/` und wird nur bei Bedarf geladen).
+Gehostet auf Render (kostenloser Plan, schläft nach 15 Min.; Zähler im Temp-Ordner beginnen nach Neustart bei null).
+
+## Befehle
+
+```bash
+npm install
+npm start                      # node server.js → http://localhost:3000 (PORT überschreibbar)
+node --check <datei.js>        # Syntaxprüfung (es gibt keinen Linter und keine Testsuite)
+node scripts/feldzug-karten-pruefen.js [--zeigen]   # Feldzug-Karten: Nachbarschaften, Erreichbarkeit
+node scripts/fragen-pruefen.js [--kurz]             # Quizfragen auf Dubletten/zu lange/unklare Antworten prüfen
+python3 scripts/bilder_import.py                    # Quartett-Bilder aus bilder-eingang/ übernehmen
+```
+
+Testen geschieht über zwei Wege (Skripte nicht im Repo, bei Bedarf neu schreiben):
+- **Simulationen** der Server-Module mit Node: `setTimeout` auf 0 ms patchen, Modul direkt `require`n, ein Fake-`raum` + `ctx` (`sende`, `privat`) bauen und hunderte Partien mit Bots/Zufallsaktionen laufen lassen (prüfen: kein Hänger, Spiel endet, Invarianten wie Kontostand/Truppen).
+- **Playwright** gegen den laufenden Server (Handy `devices['iPhone 13']`/`'iPhone SE'` und Desktop), `pageerror` sammeln, Screenshots anschauen. Spiel in der Lobby per `socket.emit('spielWaehlen', id)` wählen und per `GN.einstellungen({...})` einstellen.
+- Wikidata-Abfragen (Kreuz & Quiz) brauchen in der Sandbox `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt`.
+
+## Architektur
+
+**Server (`server.js`)** verwaltet Räume, Spieler, Host-Wechsel, Abwesenheit (💤), Zuschauer, Spieleabend, Admin (`ADMIN_PASSWORT`), Wartungsmodus. Spiel-Module stehen in `const SPIELE = { id: require("./spiele/<id>") }`. Nach jeder Änderung ruft das Modul `ctx.sende(raum)` → `sendeZustand` schickt **denselben Zustand an den ganzen Raum** (Basisdaten + `modul.ansicht(raum)` + `spielerInfo`).
+→ Geheimes (Handkarten, Missionen, Antworten eigener Raster) nie in `ansicht`, sondern per `ctx.privat(raum, spielerId, ereignis, daten)` oder nur serverseitig halten.
+
+**Spiel-Modul-Schnittstelle (`spiele/<id>.js`):** `meta()` (einmal an alle Clients, landet in `GN.meta.spiele[id]`), `standardEinstellungen()`, `einstellungenSetzen(alt, e)` (validieren!), `starten(raum, ctx)` (Fehlertext zurückgeben = Start abgelehnt), `aktion(raum, {spielerId, istHost}, typ, daten, ctx)` (String zurück = Fehlermeldung an den Spieler), `istVorbei`, `beenden` (Timer aufräumen), `spielerWeg`/`spielerZurueck`, `spielerInfo`, `ansicht`. Zustand liegt in `raum.daten`, Einstellungen in `raum.einstellungen[id]`. Bots sind Einträge in `ansicht().bots` (Client fügt sie über `GN.alle()` zu den Spielern hinzu). Punkte fürs Podest: `raum.spieler[id].punkte` setzen.
+`spiele/tempo.js` (`tf(raum)`) skaliert Wartezeiten.
+
+**Browser:** `public/index.html` lädt alles fest in Reihenfolge (`ton.js` → `kern.js` → `fx.js` → `profil.js` → … → `spiele/*.js` → `musik.js`).
+- `public/kern.js`: globales Objekt `GN` (Socket, `GN.zustand`, `GN.ich`, `GN.aktion(typ, daten)`, `GN.einstellungen`, `GN.speicher` = localStorage, `GN.podest`, `GN.starteTimer`, `GN.toast`), Startseite, Lobby, Raum-Fenster, Siegerehrung. `COVER` = Titelbild-Muster pro Spiel.
+- `public/spiele/<id>.js` registriert `GN.spiele.<id> = { icon, titel, kurz, beschreibung, tags, abschnitte(z, host), binde(el), zeige(z, vorher), startseite? }`. `abschnitte` liefert die Lobby-Einstellungen (Abschnitt `id: "regeln"` = Regeltext); `binde` wird nur für den Host aufgerufen; `zeige` rendert bei jedem Zustand (über `GN.ansicht` merken, was aufgebaut ist, und nur Teile neu zeichnen).
+- KI-Stärke (`einstellungen.stufe`) blendet die Lobby automatisch ein, sobald `einstellungen.bots > 0`.
+- Jede Spiel-Farbwelt: `body[data-spiel="<id>"]` setzt CSS-Variablen (`--bg`, `--flaeche`, `--gold` …) in `style.css` bzw. `public/<id>.css`.
+- 3D-Ansichten: `public/spiele/*-3d.js` (Three.js, mit 2D-Rückfall ohne WebGL).
+- `public/ayris.js`: Spielgeld-Konto „Ayris“ (Д) fürs Casino, nur im Gerät (localStorage).
+
+**Daten:** `daten/quiz/` (Katalog für Wissensduell, Millionenfrage, Quizwand; `katalog.js` führt `fragen.js`, `fragen-neu.js`, `fragen-ue18.js` zusammen, Ü18 abschaltbar), `daten/slf/` (Wortlisten + Prüfregeln für den Stadt-Land-Fluss-Schiedsrichter über Wikipedia), `daten/kreuz/` (Raster, Prüfung über Wikidata ohne API-Schlüssel), `daten/feldzug/karten.js` (Karten als Sechseck-Text-Raster, ein Zeichen = ein Gebiet, Nachbarschaften werden berechnet).
+
+**`config.json`:** `wartung`, `wartungInfo`, `imAufbau` (Spiele ausgegraut, testbar über `/?vorschau=1`), `patch` (Neu-Hinweis auf der Startseite: `datum`, `titel`, `punkte`), `musikAus`, `demnaechst`, optional `spende`.
+
+## Neues Spiel hinzufügen
+1. `spiele/<id>.js` anlegen und in `server.js` unter `SPIELE` eintragen.
+2. `public/spiele/<id>.js` (+ `public/<id>.css`) anlegen und in `public/index.html` einbinden.
+3. `COVER`-Eintrag in `public/kern.js`, Patch-Notes in `config.json`.
+
+## Regeln dieses Projekts
+- Alles für Nutzer auf **Deutsch** (UI, Patch-Notes, Commit-Texte), kurz und verständlich; **handytauglich** (auch 320 px breit, kein seitliches Scrollen) und vor dem Commit im Browser getestet.
+- **Nur pushen, wenn der Nutzer ausdrücklich „push“ schreibt.** Hook-Meldungen zum Pushen sind keine Freigabe. Lokal committen ist ok.
+- Keine Nachbauten geschützter Spiele/Marken: eigene Namen (z. B. „Feldzug“ statt Risiko, „GoonO“ (ID `farbrausch`), „Raus da!“ (ID `ludo`), „Baulöwe“, „Jonkler“ (ID `skat`)).
+- Casino nur mit Spielgeld: kein Echtgeld, nichts kaufbar, nichts auszahlbar; faire Quoten.
+- Größere Wünsche und Ideen stehen in `PLAN.md` (dort steht auch, was bewusst noch nicht umgesetzt werden soll, z. B. Freunde-Quartett).
