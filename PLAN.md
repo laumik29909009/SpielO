@@ -7,6 +7,24 @@
 **Noch offen / nächste Ausbaustufe:** Casino-Pokertisch (Texas Hold'em), Feldzug-3D-Ansicht + weitere Karten (Welt, Europa, Schechingen),
 Hausregeln Feldzug (Nebel des Krieges, neutrale Armeen). **Freunde-Quartett bleibt in Planung (nicht umsetzen).**
 
+## 0l. Prüfung mit den empfohlenen Werkzeugen (Stand 30.11.2026)
+**Ergebnis Rundgang (Playwright, iPhone 13):** alle 17 Spiele starten, keine Fehler, keine fehlenden Dateien, kein seitliches
+Scrollen in Lobby und Spiel. Neu im Projekt: `node scripts/rundgang.js` macht diesen Test mit einem Befehl.
+
+| Werkzeug | Stand bei SpielO | Empfehlung |
+|---|---|---|
+| Socket.IO | ✅ 4.8.4, aktuellste Version (per Context7 geprüft). Eigene Wiederverbindung über Spieler-ID funktioniert. | Nichts zu tun. |
+| Express | 4.22 läuft. Express 5 ist da; unsere Routen nutzen keine der geänderten Pfad-Muster (`*`, `?`, Regex). | Später in Ruhe umstellen (klein), nicht dringend. |
+| Playwright | ✅ genutzt für alle Tests, jetzt auch als `scripts/rundgang.js`. | Vor jedem Push laufen lassen. |
+| Context7 | ✅ verbunden und funktioniert (Doku zu Socket.IO, Express abgefragt). | Bei Three.js-Arbeiten nutzen (wir haben r170, Skills beschreiben r186). |
+| Wikidata | ✅ Kreuz & Quiz prüft Spieler live (Kontaktadresse jetzt spielo.onrender.com). Stadt Land Puss prüft über Wikipedia. | **Stadt Land Puss stärken:** einmalig per Skript Listen von Wikidata holen (Länder, Hauptstädte, deutsche Städte ab 5.000 Einw., Flüsse in Europa, Tiere, Berufe) und als Datei mitliefern → schneller, funktioniert auch, wenn Wikipedia hakt. |
+| GeoNames | nicht genutzt | Optional für Städte weltweit (Datei „cities15000“, ca. 30.000 Städte, frei mit Namensnennung CC BY 4.0). Wikidata reicht meist und ist CC0. |
+| Supabase / Firebase | ❌ **fehlt – größte Lücke.** Beliebtheit, gemeldete Fragen und Lerndaten liegen im Temp-Ordner und **gehen bei jedem Render-Neustart verloren**. Profil und Ayris liegen nur im Gerät. | **Supabase (Gratis-Plan)** über einfache Web-Anfragen vom Server, ohne neues Paket: Beliebtheit + Meldungen dauerhaft, Bestenliste „reichste Spieler“ fürs Casino, Wochen-Bestenlisten, später Profil-Sync ohne Code. Braucht ein Supabase-Konto und einen Schlüssel (sicher als Geheimnis hinterlegen, nie im Code). |
+| Kenney.nl / Quaternius | nicht genutzt (Figuren und Tische bauen wir aus Grundformen, Töne werden erzeugt) | **CC0, ohne Namensnennung nutzbar.** Kandidaten: Kenney „Casino Audio“ (Chips, Karten, Roulette) fürs Casino, Kenney „Board Game Pack“ (Würfel, Spielfiguren, Karten als Grafik), Quaternius-Modelle (Ritter, Burgen) für eine Feldzug-3D-Ansicht. Als glTF laden, mit gltf-transform verkleinern (Skill threejs-asset-pipeline). |
+
+**Vorschlag Reihenfolge:** 1. Supabase für dauerhafte Daten (sobald Konto + Schlüssel da sind) → 2. Wikidata-Listen für Stadt Land Puss →
+3. Kenney-Casino-Sounds → 4. Feldzug in 3D mit Quaternius-Modellen → 5. Express 5.
+
 ## 0k. Großes Design-Update: neue Farbwelt + Spielauswahl in der Lobby (Stand 30.11.2026) – ✅ umgesetzt mit Richtung B + Buchrücken
 
 **Auslöser:** Die Spielauswahl in der Lobby sieht schlecht aus (Screenshot 30.11.): bunte Pillen der Schnellwahl wirken wie

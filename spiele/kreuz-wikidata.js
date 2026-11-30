@@ -6,7 +6,7 @@
 //  Ergebnis: true / false / null (unklar oder Wikidata nicht erreichbar → Abstimmung)
 // =============================================================
 // Wikimedia verlangt einen aussagekräftigen User-Agent mit Kontaktmöglichkeit (sonst Drosselung)
-const UA = "SpielO/1.0 (https://preis-schatzer.onrender.com; Partyspiele, Quiz-Schiedsrichter)";
+const UA = "SpielO/1.0 (https://spielo.onrender.com; Partyspiele, Quiz-Schiedsrichter)";
 const cache = new Map();
 
 async function holen(url, ms = 4000) {

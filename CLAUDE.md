@@ -16,6 +16,7 @@ npm start                      # node server.js → http://localhost:3000 (PORT 
 node --check <datei.js>        # Syntaxprüfung (es gibt keinen Linter und keine Testsuite)
 node scripts/feldzug-karten-pruefen.js [--zeigen]   # Feldzug-Karten: Nachbarschaften, Erreichbarkeit
 node scripts/fragen-pruefen.js [--kurz]             # Quizfragen auf Dubletten/zu lange/unklare Antworten prüfen
+node scripts/rundgang.js [URL] [--bilder]           # alle Spiele am Handy starten: Fehler, 404, seitliches Scrollen (Server muss laufen)
 python3 scripts/bilder_import.py                    # Quartett-Bilder aus bilder-eingang/ übernehmen
 ```
 
