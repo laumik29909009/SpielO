@@ -80,7 +80,9 @@ Umsetzung über **Rahmen-Tokens** (`--rahmen-*`), die jedes Spiel mit seiner Akz
 - Fertige Avatar-Dienste sind keine Option: Ready Player Me wurde Anfang 2026 eingestellt; Character Studio (MIT) ist schwer und passt nicht zum Stil.
 - Speicher: Profil im Gerät + Sync-Code, mit Supabase (J) dauerhaft am Konto. Server prüft den Avatar-Code (nur erlaubte Werte).
 
-### J. Supabase (dauerhafte Daten)
+### J. Supabase (dauerhafte Daten) – ✅ Code fertig (30.11.), wartet auf geheimen Schlüssel + Tabellen
+Stand: `datenbank.js` + `daten/supabase.sql`; Beliebtheit, Meldungen, Casino-Bestenliste (🏆 im Casino). Gegen eine lokale Attrappe getestet,
+noch nicht gegen das echte Projekt (oxfldnqxbgdzbuazmxek). Profile/Avatare folgen mit Punkt I.
 Tabellen: `beliebtheit`, `meldungen`, `bestenliste` (Casino reichste, Wochen-Bestenliste), `profile` (Avatar, Level, Erfolge – über Sync-Schlüssel, keine E-Mail nötig).
 Zugriff nur vom **Server** mit dem geheimen Schlüssel über `fetch` (kein neues Paket), Zeilen-Schutz (RLS) an, Browser bekommt keinen Schlüssel.
 Hinweis: kostenlose Projekte pausieren nach längerer Inaktivität – Render-Server pingt die Datenbank einmal täglich.
