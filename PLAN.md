@@ -12,6 +12,14 @@ Grundlage: Rundgang + Bildschirmfotos auf PC (1440 px), iPad quer/hoch, iPhone; 
 Recherche (Quellen unten); Skills: frontend-design, threejs-* (loaders, asset-pipeline, animation, performance), design:accessibility-review.
 **Priorität: PC zuerst, dann Tablet, zuletzt Handy.**
 
+### Entscheidungen vom 30.11.2026 (gelten für die Umsetzung)
+- **Reihenfolge:** Sicherheitsupdate ✅ → Tiefen-Recherche (Ergebnisse dauerhaft in `docs/recherche/`) → schnelle Fixes + Beta-Schilder →
+  Lobby PC-first + Bibliothek → Karton-Rahmen in Spielen + Preis-Schätzer-Bühne → Geräusche → Wikidata-Listen →
+  **Feldzug: erst Spiel richtig fertig (Regeln, Bedienung, Fehler), dann Animationen/3D** → **Avatare in 3D** → am Ende Beta-Spiele testen + Bericht.
+- **Nicht machen:** TV-Modus, Impressum/Datenschutz (vorerst), Render-Schlafmodus (später).
+- **Nur planen, nicht umsetzen:** Fehlermeldungen aus den Browsern automatisch sammeln (über Supabase, Anzeige im Admin-Bereich,
+  mit Spiel, Gerät, Zeit; ohne persönliche Daten; Begrenzung gegen Flut).
+
 ### 0. Vorab: Tiefen-Recherche (Skill `/anthropic-skills:deep-research`) – vor dem ersten Code
 Ziel: Bevor gebaut wird, belegte Antworten aus vielen Quellen (Studien, Entwickler-Blogs, GDC-Vorträge, Doku), damit jede
 Umsetzung dem aktuellen Stand der besten Spieleseiten und Spiele entspricht. Ergebnis: ein Bericht `docs/recherche-2026-12.md`
