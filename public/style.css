@@ -1675,3 +1675,35 @@ html[data-kontrast="an"] .leise { opacity: 1; }
   .e-zeile > .segment { display: flex; width: 100%; flex-wrap: nowrap; }
   .e-zeile > .segment button { flex: 1; padding: 8px 4px; }
 }
+
+/* ---------- Preis-Schätzer: Bühne mit allen Tipps (vom weitesten zum besten, der Beste landet oben) ---------- */
+.preis-buehne { display: flex; flex-direction: column-reverse; gap: 8px; }
+.tipp-karte {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center;
+  padding: 10px 14px 10px 10px; border-radius: 12px; background: var(--flaeche); border: 1px solid var(--rand);
+  opacity: 0; transform: translateY(-14px) scale(0.96);
+  transition: opacity 0.3s ease-out, transform 0.35s cubic-bezier(.2, 1.3, .4, 1), box-shadow 0.3s, border-color 0.3s;
+}
+.tipp-karte.sichtbar { opacity: 1; transform: none; }
+.tipp-karte .avatar { width: 46px; height: 46px; font-size: 1.6rem; }
+.tk-name { font-weight: 800; font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tk-tipp { font-weight: 900; font-size: 1.45rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tk-abstand { color: var(--leise); font-size: 0.84rem; }
+.tk-abstand .tag { margin-left: 4px; }
+.tipp-karte .plus { font-weight: 900; font-size: 1.15rem; color: var(--gruen); font-variant-numeric: tabular-nums; }
+.tipp-karte .plus.null { color: var(--leise); opacity: 0.6; }
+.tipp-karte.ich { border-color: color-mix(in srgb, var(--gold) 60%, transparent); }
+.tipp-karte.drueber { background: color-mix(in srgb, var(--rot) 12%, var(--flaeche)); }
+.tipp-karte.drueber .tk-tipp { text-decoration: line-through; text-decoration-color: var(--rot); }
+.tipp-karte.leer { opacity: 0.55; }
+.tipp-karte.leer.sichtbar { opacity: 0.55; }
+.tipp-karte.bester { border-color: var(--gold); }
+.tipp-karte.gewinnt { box-shadow: 0 0 0 2px var(--gold), 0 10px 30px color-mix(in srgb, var(--gold) 35%, transparent); animation: tk-gewinnt 0.6s cubic-bezier(.2, 1.5, .4, 1); }
+.tipp-karte.gewinnt .tk-tipp { color: var(--gold); }
+@keyframes tk-gewinnt { 40% { transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .tipp-karte { transition: opacity 0.2s; transform: none; } .tipp-karte.gewinnt { animation: none; } }
+@media (max-width: 420px) { .tk-tipp { font-size: 1.25rem; } .tipp-karte .avatar { width: 38px; height: 38px; font-size: 1.3rem; } }
+.rangliste { transition: opacity 0.4s ease-out; }
+.rangliste.verdeckt { opacity: 0; }
+.zahlenstrahl .ziel.rechts .fahne { transform: translateX(calc(-50% + 12px)); }
+.zahlenstrahl .ziel.links .fahne { transform: translateX(calc(50% - 12px)); }

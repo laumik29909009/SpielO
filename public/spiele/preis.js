@@ -335,6 +335,12 @@
         </div>`;
     }
 
+    // Bühne: Tipps werden vom schlechtesten zum besten aufgedeckt (der Beste landet oben)
+    const buehne = r.modus === "klassisch" || r.modus === "nichtdrueber";
+    const buehnenReihe = buehne ? [...r.ergebnisse].sort((a, b) => (a.punkte - b.punkte)
+      || ((a.tipp === null) - (b.tipp === null)) * -1
+      || Math.abs(b.abweichung ?? 9) - Math.abs(a.abweichung ?? 9)) : [];
+
     app.innerHTML = `
       <div class="runden-kopf">
         <span class="modus-badge">${MODI[r.modus].icon} ${MODI[r.modus].titel}</span>
@@ -342,10 +348,12 @@
       </div>
       <div class="aufloesung-layout">${links}
         <div>
-          <div class="abschnitt-titel" style="margin-top:0">Diese Runde</div>
-          <div class="ergebnis-liste">${r.ergebnisse.map((e) => ergebnisZeile(e, r)).join("")}</div>
+          ${buehne ? `<div class="abschnitt-titel" style="margin-top:0">Eure Tipps</div>
+          <div class="preis-buehne" id="preisBuehne">${buehnenReihe.map((e) => buehnenKarte(e, r)).join("")}</div>`
+          : `<div class="abschnitt-titel" style="margin-top:0">Diese Runde</div>
+          <div class="ergebnis-liste">${r.ergebnisse.map((e) => ergebnisZeile(e, r)).join("")}</div>`}
           <div class="abschnitt-titel">Punktestand</div>
-          <div class="rangliste" id="rangliste"></div>
+          <div class="rangliste ${buehne ? "verdeckt" : ""}" id="rangliste"></div>
           <div class="start-leiste">
             ${host ? `<button class="btn gross voll" id="weiterBtn">Nächste Runde ➜</button>`
               : `<div class="warte">Warte auf den Host${GN.wartePunkte()}</div>`}
@@ -359,6 +367,7 @@
 
     // Trommelwirbel → Preis zählt hoch → Ergebnisse erscheinen
     const meins = r.ergebnisse.find((e) => e.id === GN.ich);
+    let buehneFertig = 0;
     const dauer = zielPreis ? 1500 : 300;
     if (zielPreis) {
       Ton.trommel(dauer / 1000);
@@ -368,14 +377,26 @@
       if (!$("#rangliste")) return;
       if (zielPreis) { Ton.ding(); $("#preisGross")?.classList.add("fertig"); }
       $("#urteil")?.style.setProperty("visibility", "visible");
-      if (r.modus === "klassisch" || r.modus === "nichtdrueber") zeichneZahlenstrahl(r);
+      if (!buehne) zeichneZahlenstrahl(r);
+      $$(".ergebnis").forEach((el, i) => setTimeout(() => el.classList.add("sichtbar"), 150 + i * 110));
+      const karten = $$(".tipp-karte");
+      const ruhig = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const takt = ruhig ? 0 : Math.max(380, Math.min(800, 4200 / Math.max(1, karten.length)));
+      karten.forEach((el, i) => setTimeout(() => {
+        el.classList.add("sichtbar");
+        if (i === karten.length - 1 && el.classList.contains("bester")) { el.classList.add("gewinnt"); Ton.ding?.(); }
+        else if (!ruhig) Ton.klick?.();
+      }, 200 + i * takt));
+      buehneFertig = 200 + Math.max(0, karten.length - 1) * takt;
+      // Zahlenstrahl und Punktestand erst nach der Bühne, sonst verraten sie den Gewinner
+      if (buehne) setTimeout(() => { if (!$("#rangliste")) return; zeichneZahlenstrahl(r); $("#rangliste").classList.remove("verdeckt"); }, buehneFertig + 450);
+      setTimeout(() => $("#fakt")?.classList.add("sichtbar"), 500);
+      const eigeneKarteZeit = () => { const k = $$(".tipp-karte"); const i = k.findIndex((x) => x.classList.contains("ich")); return i < 0 ? 0 : 200 + i * (k.length > 1 ? buehneFertig - 200 : 0) / Math.max(1, k.length - 1); };
       setTimeout(() => {
         if (meins?.volltreffer) Ton.volltreffer();
         else if (meins && meins.tipp !== null) (meins.punkte > 0 ? Ton.richtig : Ton.falsch)();
-      }, 250);
-      $$(".ergebnis").forEach((el, i) => setTimeout(() => el.classList.add("sichtbar"), 150 + i * 110));
-      setTimeout(() => $("#fakt")?.classList.add("sichtbar"), 500);
-      if (meins?.volltreffer) GN.konfetti(70);
+      }, buehne ? eigeneKarteZeit() + 150 : 250);
+      if (meins?.volltreffer) setTimeout(() => GN.konfetti(70), buehne ? eigeneKarteZeit() : 0);
       // Je näher dran, desto stärker der Effekt: Die Stärke ist selbst die Information
       if (meins && meins.tipp !== null && meins.punkte > 0) {
         const best = Math.max(...r.ergebnisse.map((e) => e.punkte || 0));
@@ -383,10 +404,34 @@
         setTimeout(() => {
           GN.fx?.knall(meins.volltreffer ? "🎯 Volltreffer!" : staerke === 2 ? "🥇 Am nächsten dran!" : `+${meins.punkte}`, staerke, staerke > 1 ? `+${meins.punkte} Punkte` : "");
           if (staerke >= 2) GN.konfetti(staerke === 3 ? 160 : 60);
-          GN.fx?.teilchen($(".ergebnis.ich") || $("#preisGross"), null, staerke === 3 ? "sterne" : "funken");
-        }, 350);
+          GN.fx?.teilchen($(".tipp-karte.ich") || $(".ergebnis.ich") || $("#preisGross"), null, staerke === 3 ? "sterne" : "funken");
+        }, buehne ? eigeneKarteZeit() + 250 : 350);
       }
     }, dauer);
+  }
+
+  function buehnenKarte(e, r) {
+    const s = GN.spieler(e.id);
+    const p = r.produkte[0];
+    const best = Math.max(...r.ergebnisse.map((x) => x.punkte || 0));
+    let zeile2 = "Keine Antwort", marke = "";
+    if (e.tipp !== null) {
+      const prozent = Math.round(Math.abs(e.abweichung) * 100);
+      const abstand = Math.abs(e.tipp - p.preis);
+      zeile2 = prozent === 0 && abstand < 0.005 ? "auf den Cent genau" : `${fmtPreis(abstand, p.w)} ${e.abweichung > 0 ? "zu viel" : "zu wenig"} · ${prozent} %`;
+      if (e.volltreffer) marke = '<span class="tag gold">VOLLTREFFER</span>';
+      else if (e.drueber) marke = '<span class="tag rot">DRÜBER</span>';
+    }
+    const bester = e.punkte > 0 && e.punkte === best;
+    return `<div class="tipp-karte ${e.id === GN.ich ? "ich" : ""} ${bester ? "bester" : ""} ${e.drueber ? "drueber" : ""} ${e.tipp === null ? "leer" : ""}">
+      <span class="avatar">${s.avatar}</span>
+      <div class="tk-text">
+        <div class="tk-name">${esc(s.name)}${bester ? ' <span class="tk-krone">👑</span>' : ""}</div>
+        <div class="tk-tipp">${e.tipp !== null ? fmtPreis(e.tipp, p.w) : "–"}</div>
+        <div class="tk-abstand">${zeile2} ${marke}</div>
+      </div>
+      <span class="plus ${e.punkte ? "" : "null"}">+${e.punkte}</span>
+    </div>`;
   }
 
   function ergebnisZeile(e, r) {
@@ -429,7 +474,7 @@
     for (const m of marken) { ebene = m.x - letzteX < 7 ? 1 - ebene : 0; m.ebene = ebene; letzteX = m.x; }
     box.style.height = marken.some((m) => m.ebene) ? "116px" : "92px";
     box.innerHTML = `<div class="linie" style="top:40px"></div>
-      <div class="ziel" style="left:${pos(p.preis)}%"><span class="fahne">${fmtPreis(p.preis, p.w)}</span><span class="stab" style="height:30px"></span></div>
+      <div class="ziel ${pos(p.preis) > 82 ? "rechts" : pos(p.preis) < 18 ? "links" : ""}" style="left:${pos(p.preis)}%"><span class="fahne">${fmtPreis(p.preis, p.w)}</span><span class="stab" style="height:30px"></span></div>
       ${marken.map((m) => {
         const s = GN.spieler(m.e.id);
         return `<div class="marke ${m.e.drueber ? "drueber" : ""}" style="left:50%;top:${48 + m.ebene * 28}px" data-x="${m.x}" title="${esc(s.name)}: ${fmtPreis(m.e.tipp, p.w)}">

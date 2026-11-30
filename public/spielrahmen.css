@@ -1,0 +1,67 @@
+/* =============================================================
+   Spielrahmen im Karton-Stil
+   Die Spielfelder behalten ihre eigene Welt (Filz, Studio, Meer …). Einheitlich wird nur der Rahmen:
+   Überschriften, Knöpfe außerhalb des Spielfelds, Fenster, Timer, Ansagen und die Siegerehrung.
+   Farben kommen weiter aus dem Spiel (--gold, --flaeche …); nur Form, Schrift und Material sind gleich.
+   Alles in :where(), damit eigene Regeln der Spiele immer gewinnen.
+   ============================================================= */
+:where(html:not([data-bereich="hub"])) body {
+  --font-titel: "Archivo", "Outfit", system-ui, sans-serif;
+  --rahmen-radius: 8px;
+  --karton: #a47148;
+  --karton-hell: #c98d5c;
+  --karton-tief: #6e4528;
+  --papier: #fbf5ea;
+  --tinte: #2a1c12;
+}
+
+/* ---------- Schrift: Überschriften schmal und kräftig wie auf einer Spielschachtel ---------- */
+:where(html:not([data-bereich="hub"])) :is(h1, h2, h3, .kapitel-titel, .fenster-kopf b, .fenster-kopf h2) {
+  font-family: var(--font-titel); font-stretch: 75%; font-weight: 800; letter-spacing: 0.005em;
+}
+
+/* ---------- Knöpfe: eckiger, gedruckter Schatten ---------- */
+:where(html:not([data-bereich="hub"])) :is(.btn) { border-radius: var(--rahmen-radius); }
+:where(html:not([data-bereich="hub"])) :is(.btn:not(.link)) { box-shadow: 0 5px 0 var(--btn-schatten), 0 10px 18px rgba(0, 0, 0, 0.22); }
+:where(html:not([data-bereich="hub"])) :is(.btn.zweit) { box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45); }
+:where(html:not([data-bereich="hub"])) :is(.btn:not(.link):active) { box-shadow: 0 1px 0 var(--btn-schatten); }
+:where(html:not([data-bereich="hub"])) :is(.btn:disabled) { box-shadow: none; }
+
+/* ---------- Fenster: Karton-Deckel mit Papier-Kopf ---------- */
+:where(html:not([data-bereich="hub"])) :is(dialog.fenster) { border-radius: 12px; }
+:where(html:not([data-bereich="hub"])) :is(.fenster-kopf) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+}
+@media (max-width: 700px) {
+  :where(html:not([data-bereich="hub"])) :is(dialog.fenster) { border-radius: 16px 16px 0 0; }
+}
+
+/* ---------- Timer: gedruckte Leiste statt Pille ---------- */
+:where(html:not([data-bereich="hub"])) :is(.timer) { border-radius: 3px; box-shadow: inset 0 0 0 1px var(--rand-stark), inset 0 2px 3px rgba(0, 0, 0, 0.35); }
+
+/* ---------- Ansage-Zeile und Kästen ---------- */
+:where(html:not([data-bereich="hub"])) :is(.ansage) { border-radius: 6px; }
+:where(html:not([data-bereich="hub"])) :is(.kapitel, .karte, .abschnitt) { border-radius: 12px; }
+
+/* ---------- Siegerehrung: Sockel aus Wellpappe mit Papier-Etikett ---------- */
+:where(html:not([data-bereich="hub"])) :is(.podest-sockel) {
+  border-radius: 4px 4px 0 0; border: 0;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.06) 0 2px, transparent 2px 8px),
+    linear-gradient(180deg, var(--karton-hell) 0 4px, var(--karton) 4px 70%, var(--karton-tief));
+  box-shadow: inset 0 -6px 12px rgba(0, 0, 0, 0.25), 0 8px 18px rgba(0, 0, 0, 0.35);
+}
+:where(html:not([data-bereich="hub"])) :is(.p1 .podest-sockel) {
+  background:
+    linear-gradient(90deg, transparent 0 calc(50% - 14px), rgba(255, 210, 80, 0.85) calc(50% - 14px) calc(50% + 14px), transparent calc(50% + 14px)),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.06) 0 2px, transparent 2px 8px),
+    linear-gradient(180deg, var(--karton-hell) 0 4px, var(--karton) 4px 70%, var(--karton-tief));
+}
+:where(html:not([data-bereich="hub"])) :is(.podest-sockel span) {
+  background: var(--papier); color: var(--tinte); font-family: var(--font-titel); font-stretch: 75%;
+  font-size: 1.5rem; line-height: 1; padding: 6px 12px 5px; border-radius: 3px; transform: rotate(-3deg);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+:where(html:not([data-bereich="hub"])) :is(.p2 .podest-sockel span) { transform: rotate(2deg); }
+:where(html:not([data-bereich="hub"])) #siegerTitel { font-family: var(--font-titel); font-stretch: 75%; font-weight: 800; }
