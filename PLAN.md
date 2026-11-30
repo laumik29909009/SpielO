@@ -1,5 +1,12 @@
 # Merkzettel: geplante Arbeiten
 
+## ✅ Stand 30.11.2026: Abschnitte 0b–0j umgesetzt (lokal committet, noch nicht gepusht)
+- 0b Tempo-Regler · 0c Ansage-Ticker/GoonO · 0d Lobby · 0e Wunschliste · 0i Website-Check (inkl. 7 Spielrahmen ❓, 8 Steuerungshinweis)
+- 0j Quiz-Ausbau + **Kreuz & Quiz** · **Quizwand** · 0f **Casino** (Roulette, Blackjack, Spielautomat) + **Profil-Ausbau**
+- 0g **Feldzug** in 2D (Insel, Deutschland, Fantasia) · 0h Feinschliff (Grafikstufen, Textgröße, Kontrast, Farbsicht, Lautstärken)
+**Noch offen / nächste Ausbaustufe:** Casino-Pokertisch (Texas Hold'em), Feldzug-3D-Ansicht + weitere Karten (Welt, Europa, Schechingen),
+Hausregeln Feldzug (Nebel des Krieges, neutrale Armeen). **Freunde-Quartett bleibt in Planung (nicht umsetzen).**
+
 ## 0. Planungsliste – Ideen für später (Stand 24.11.2026)
 Noch nicht beauftragt, nur zum Merken:
 - **Freunde-Quartett:** eigenes Deck mit Fotos von euch, selbst ausgedachten Werten und Sprüchen.
@@ -14,7 +21,7 @@ Noch nicht beauftragt, nur zum Merken:
 
 **Stand: Abschnitt 1 (Fehler/Wünsche) und 2 (Qualitäts-Plan) sind umgesetzt, bis auf die Punkte, die noch auf Material warten (Baulöwe-Straßen, Quartett-Bilder) und das Casino.**
 
-## 0b. Plan „Ruhigeres Tempo“ (Stand 25.11.2026) – noch NICHT umsetzen, erst auf Zuruf
+## 0b. Plan „Ruhigeres Tempo“ (Stand 25.11.2026) – ✅ umgesetzt
 Wunsch: Animationen allgemein langsamer. Beispiel Quartett: Der Kampf ist viel zu schnell vorbei,
 und man sieht zu spät, um welche Kategorie es geht.
 
@@ -44,7 +51,7 @@ und man sieht zu spät, um welche Kategorie es geht.
 - Bei „Bewegung reduzieren“ bleibt alles kurz (wie bisher).
 - Vorgehen: erst Quartett als Muster, mit dem Nutzer testen und Tempo festlegen, dann die anderen Spiele nachziehen.
 
-## 0c. GoonO + „mehr Ansagen“ (Stand 25.11.2026) – noch NICHT umsetzen, erst auf Zuruf
+## 0c. GoonO + „mehr Ansagen“ (Stand 25.11.2026) – ✅ umgesetzt
 **GoonO (spiele/farbrausch.js, public/spiele/farbrausch.js):**
 1. **Sitzordnung passt nicht zur Zugreihenfolge.** Ursache: Die Sitze zeigen `leute(z)` ohne mich in der
    Server-Reihenfolge, aber nicht ab *meiner* Position gedreht. Fix: Liste so drehen, dass der Spieler
@@ -62,7 +69,7 @@ und man sieht zu spät, um welche Kategorie es geht.
 - Zentral als `GN.ansage(text, art)` bauen und dann in allen Spielen nutzen (GoonO, Jonkler, Quartett, Raus da!, Baulöwe, Knaben, Schiffe).
 - Zusammen mit dem Plan „Ruhigeres Tempo“ (0b) umsetzen, weil beides den Spielablauf betrifft.
 
-## 0d. Lobby: Einstellungen ohne Runterscrollen (Stand 25.11.2026) – noch NICHT umsetzen, erst auf Zuruf
+## 0d. Lobby: Einstellungen ohne Runterscrollen (Stand 25.11.2026) – ✅ umgesetzt
 **Problem:** In der Lobby (`zeigeLobby` in public/kern.js) steht oben das große Raster „Wähle ein Spiel“ mit allen
 ~14 großen Karten, darunter Spieleabend, erst dann die Einstellungen. Nach der Wahl muss man ganz nach unten scrollen.
 
@@ -79,7 +86,7 @@ und man sieht zu spät, um welche Kategorie es geht.
 Alternative, falls das Raster bleiben soll: nach dem Antippen automatisch zu den Einstellungen scrollen und das Raster
 zuklappen. Ist aber schwächer als Lösung oben.
 
-## 0e. Wunschliste 25.11.2026 – noch NICHT umsetzen, erst auf Zuruf
+## 0e. Wunschliste 25.11.2026 – ✅ umgesetzt
 **1. Neues Spiel: Fragen-Wand (wie „Jeopardy!“, eigener Name, z. B. „Quizwand“ oder „Punkteraster“)**
 - Spielfeld: 5–6 Kategorien × 5 Fragen mit 100–500 Punkten. Wer dran ist, wählt ein Feld,
   alle (oder der Wähler zuerst, dann Buzzer) antworten. Richtig = Punkte, falsch = Abzug (Hausregel abschaltbar).
@@ -133,7 +140,7 @@ vor allem für hohe Stufen, damit sich nichts wiederholt.
 - Ebenso: Feuer, Klopfen, Leben verloren, raus; Arschloch: Bombe/Stich weg/fertig; Mau-Mau: Mau/Mau-Mau, Strafkarten.
 - Hängt mit Plan 0b (Tempo) und 0c (Ansage-Ticker) zusammen → gemeinsam umsetzen.
 
-## 0j. Mehr Kategorien & Fragen + neues Spiel „Tic-Tac-Toe mit Kategorien“ (Stand 26.11.2026) – noch NICHT umsetzen
+## 0j. Mehr Kategorien & Fragen + neues Spiel „Tic-Tac-Toe mit Kategorien“ (Stand 26.11.2026) – ✅ umgesetzt
 **Mehr Kategorien und Fragen für die Wissensspiele** (Wissensduell, Millionenfrage, später Quizwand, Tic-Tac-Toe):
 - Heute: 23 Kategorien, 824 Fragen. Ziel: **mind. 40 Kategorien und 3.000+ Fragen**, jede Kategorie mit allen Stufen (leicht → sehr schwer).
 - Neue Kategorien (Ideen): Fußball (Bundesliga, WM/EM, Vereine), Formel 1 & Motorsport, Olympia, Autos & Marken, Mode,
@@ -185,7 +192,7 @@ vor allem für hohe Stufen, damit sich nichts wiederholt.
 - **Vorgehen:** Regeln & Datenformat → erstes Fußball- und Allgemein-Raster mit Antwortlisten → Server-Modul + Bot + Simulation →
   Browser (Raster, Eingabe mit Vorschlägen, Handy) → Editor & Teilen → weitere Raster → Tests & Patch-Notes.
 
-## 0f. Casino-Modus + Profil-Ausbau (Stand 25.11.2026) – noch NICHT umsetzen, erst auf Zuruf
+## 0f. Casino-Modus + Profil-Ausbau (Stand 25.11.2026) – ✅ umgesetzt
 **Casino = eigener Bereich/Modus auf der Startseite, kein normales Spiel in der Spielliste.**
 - **Währung „Ayris“, Zeichen Д** (kyrillisches D), z. B. „1.250 Д“. Reines Spielgeld:
   **kein Echtgeld, nichts kaufbar, nichts auszahlbar** (wichtig, damit es kein Glücksspiel im rechtlichen Sinn ist).
@@ -217,7 +224,7 @@ vor allem für hohe Stufen, damit sich nichts wiederholt.
 - **Profilkarte teilen** (Bild mit Level, Erfolgen, Bestwerten) und **Sync-Code**, um das Profil aufs neue Handy mitzunehmen.
 - **Jahresrückblick / Abend-Zusammenfassung** (nach dem Spieleabend: wer war Held des Abends).
 
-## 0g. Neues Strategiespiel im Stil von „Risiko“ (Stand 25.11.2026) – noch NICHT umsetzen, erst auf Zuruf
+## 0g. Neues Strategiespiel im Stil von „Risiko“ (Stand 25.11.2026) – ✅ umgesetzt
 Eigener Name und eigene Optik (Risiko ist eine geschützte Marke), z. B. **„Feldzug“**, „Eroberer“ oder „Weltenbrand“.
 Spielprinzip: Gebiete besetzen, Truppen verteilen, mit Würfeln angreifen, Kontinente halten, Gegner auslöschen.
 
@@ -282,7 +289,7 @@ nur mit Übermacht angreifen, Karten klug tauschen; „schwer“ rechnet Erfolgs
    Hinweis „Spielgeld“, Pausen-Erinnerung optional, Kontostand/Einsatz immer klar sichtbar.
 7. **Sound-Design:** einheitliche Lautstärke, eigene Lautstärke für Musik/Effekte, bei Tab-Wechsel leiser.
 
-## 0i. Musik & Website-Check (Stand 25.11.2026) – noch NICHT umsetzen, erst auf Zuruf
+## 0i. Musik & Website-Check (Stand 25.11.2026) – ✅ umgesetzt
 **Musik:** ✅ erledigt am 26.11.2026 (Jazz aus, Spielmusik für Schiffe versenken und Jonkler, SpielO-Beat startet beim ersten Tipp).
 Alte Notizen:
 - **Jazz abschalten:** `config.json` → `"musikAus": ["jazz"]` (die Jazz-Lieder sind kommerzielle Titel, auch rechtlich besser weg).
