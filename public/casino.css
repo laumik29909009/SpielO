@@ -1,0 +1,165 @@
+/* =============================================================
+   SpielO Casino: dunkles Holz, grüner Filz, Messing, warmes Licht
+   ============================================================= */
+body[data-spiel="casino"], [data-farbe="casino"] {
+  --bg: #120a06; --flaeche: #24150c; --flaeche-2: #33200f; --leise: #cdb89a; --text: #fbf3e4;
+  --gold: #e7c35a; --gold-2: #c8952c; --gold-text: #2a1a05; --btn-schatten: #7a5313;
+  --glow-1: rgba(231, 195, 90, 0.14); --glow-2: rgba(20, 120, 70, 0.12); --glow-3: rgba(180, 40, 40, 0.08);
+  --konfetti: #e7c35a, #1f8f55, #b3141f, #ffffff;
+  --filz: radial-gradient(ellipse at 50% 30%, #1d7a4a, #0f5a33 60%, #0a3f24);
+  --holz: linear-gradient(180deg, #5a3415, #3a1f0b);
+  --messing: linear-gradient(180deg, #f6dc8b, #c8952c 55%, #8a6114);
+}
+.cs-buehne { max-width: 1060px; margin: 0 auto; display: grid; gap: 12px; padding-bottom: 24px; min-width: 0; }
+.cs-kopf { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.cs-konto { display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-radius: 16px; background: var(--holz); box-shadow: inset 0 0 0 2px #8a6114, 0 8px 20px rgba(0, 0, 0, 0.4); }
+.cs-konto small { color: var(--leise); text-transform: uppercase; font-size: 0.68rem; letter-spacing: 0.1em; }
+.cs-konto b { font-size: 1.35rem; color: var(--gold); font-variant-numeric: tabular-nums; text-shadow: 0 0 14px rgba(231, 195, 90, 0.35); }
+.cs-tabs { display: flex; gap: 6px; }
+.cs-tabs button { all: unset; cursor: pointer; padding: 8px 12px; border-radius: 12px; background: var(--flaeche-2); font-weight: 800; font-size: 0.9rem; box-shadow: inset 0 0 0 1px rgba(231, 195, 90, 0.25); }
+.cs-tabs button.aktiv { background: var(--messing); color: var(--gold-text); }
+.cs-tabs button:disabled:not(.aktiv) { opacity: 0.55; cursor: default; }
+.cs-andere { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+.cs-andere span { font-size: 0.82rem; padding: 4px 10px; border-radius: 99px; background: var(--flaeche); }
+.cs-andere b { color: var(--gold); }
+.cs-fuss { text-align: center; color: var(--leise); font-size: 0.78rem; margin: 0; }
+/* Chips */
+.cs-chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.cs-chip { all: unset; cursor: pointer; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 0.8rem; color: #fff;
+  background: radial-gradient(circle, var(--c) 52%, transparent 53%), repeating-conic-gradient(var(--c) 0 20deg, #fff 20deg 40deg); box-shadow: 0 0 0 2px var(--c), 0 4px 8px rgba(0, 0, 0, 0.45);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); transition: transform 0.15s; }
+.cs-chip.aktiv { transform: translateY(-5px) scale(1.08); box-shadow: 0 0 0 2px var(--c), 0 0 0 5px var(--gold), 0 8px 14px rgba(0, 0, 0, 0.5); }
+.cs-chip.gross { width: auto; height: auto; padding: 8px 14px; border-radius: 99px; background: var(--c); }
+.c10 { --c: #6b7280; } .c50 { --c: #c0392b; } .c100 { --c: #1f6fd1; } .c500 { --c: #7d3cc8; } .c1000 { --c: #c8952c; } .c5000 { --c: #111; }
+/* Lobby: Tischwahl */
+.cs-tischwahl { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.cs-tischwahl button { all: unset; cursor: pointer; display: grid; gap: 4px; padding: 12px; border-radius: 14px; background: var(--flaeche-2); box-shadow: inset 0 0 0 1px rgba(231, 195, 90, 0.2); }
+.cs-tischwahl button span { font-size: 1.8rem; }
+.cs-tischwahl button small { color: var(--leise); }
+.cs-tischwahl button.aktiv { box-shadow: inset 0 0 0 3px var(--gold); background: linear-gradient(180deg, #3d2610, #2a180a); }
+/* Startseite: Eingang */
+.casino-eingang { position: relative; overflow: hidden; border-radius: 22px; padding: 18px; background: radial-gradient(ellipse at 20% 0%, rgba(231, 195, 90, 0.25), transparent 60%), linear-gradient(160deg, #2b170b, #120a06);
+  box-shadow: inset 0 0 0 2px #8a6114, 0 16px 40px rgba(0, 0, 0, 0.45); color: #fbf3e4; }
+.ce-glanz { position: absolute; inset: 0; background: linear-gradient(115deg, transparent 40%, rgba(255, 230, 160, 0.12) 50%, transparent 60%); animation: ce-glanz 6s linear infinite; pointer-events: none; }
+@keyframes ce-glanz { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.ce-kopf { display: flex; gap: 12px; align-items: center; }
+.ce-kopf h2 { margin: 0; color: #e7c35a; }
+.ce-kopf p { margin: 2px 0 0; color: #cdb89a; font-size: 0.9rem; }
+.ce-icon { font-size: 2.4rem; }
+.ce-konto { margin: 12px 0; display: grid; }
+.ce-konto small { color: #cdb89a; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; }
+.ce-konto b { font-size: 1.8rem; color: #e7c35a; }
+.ce-knoepfe { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.ce-bonus-da { color: #8fe0a8; font-weight: 700; font-size: 0.9rem; }
+.ce-hinweis { color: #a8957a; font-size: 0.75rem; margin: 10px 0 0; }
+/* ---------- Roulette ---------- */
+.rl-wrap { display: grid; gap: 12px; }
+.rl-oben { display: grid; grid-template-columns: minmax(180px, 300px) 1fr; gap: 14px; align-items: center; }
+.rl-rad { position: relative; aspect-ratio: 1; filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.6)); }
+.rl-rad-innen, .rl-bahn { position: absolute; inset: 0; }
+.rl-rad-svg { width: 100%; height: 100%; display: block; }
+.rl-drehteil { transform-origin: 0 0; }
+.rl-bahn { pointer-events: none; }
+.rl-kugel { position: absolute; left: 50%; top: 2.5%; width: 5.4%; aspect-ratio: 1; margin-left: -2.7%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #d9d9d9 60%, #8a8a8a);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6); transition-property: top; transition-timing-function: cubic-bezier(.5, 0, .4, 1.4); }
+.rl-kugel.innen { top: 12.5%; }
+.rl-zeiger { position: absolute; left: 50%; top: -4px; width: 0; height: 0; margin-left: -7px; border: 7px solid transparent; border-top: 12px solid var(--gold); filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5)); }
+.rl-info { display: grid; gap: 10px; }
+.rl-status { font-size: 1.05rem; display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.rl-status b { color: var(--gold); }
+.rl-status small { color: var(--leise); }
+.rl-uhr { color: var(--leise); font-variant-numeric: tabular-nums; }
+.rl-verlauf { display: flex; flex-wrap: wrap; gap: 4px; }
+.rl-verlauf span { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; font-weight: 800; font-size: 0.8rem; }
+.rl-verlauf span:first-child { width: 36px; height: 36px; font-size: 1rem; box-shadow: 0 0 0 2px var(--gold); }
+.rl-verlauf .rot, .rl-f.rot { background: #b3141f; } .rl-verlauf .schwarz, .rl-f.schwarz { background: #17171c; } .rl-verlauf .gruen, .rl-f.gruen { background: #0f8a4b; }
+.rl-filz { padding: 14px; border-radius: 20px; background: var(--filz); box-shadow: inset 0 0 0 6px #3a1f0b, inset 0 0 0 8px #8a6114, 0 18px 40px rgba(0, 0, 0, 0.5); overflow-x: auto; }
+.rl-brett { display: grid; grid-template-columns: 1.1fr repeat(12, 1fr) 1.1fr; grid-template-rows: repeat(3, 44px) 38px 38px; gap: 3px; min-width: 560px; }
+.rl-f { all: unset; cursor: pointer; position: relative; grid-area: var(--lq); display: grid; place-items: center; border-radius: 4px; font-weight: 800; font-size: 0.92rem; color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45); transition: filter 0.15s; }
+.rl-f.aussen { background: rgba(0, 0, 0, 0.12); font-size: 0.8rem; }
+.rl-f.rot-raute span, .rl-f.schwarz-raute span { font-size: 1.6rem; line-height: 1; }
+.rl-f.rot-raute span { color: #d8222e; } .rl-f.schwarz-raute span { color: #111; text-shadow: 0 0 1px #fff; }
+.rl-f:not(:disabled):hover { filter: brightness(1.3); }
+.rl-f:disabled { cursor: default; }
+.rl-f.sieg { animation: rl-sieg 0.7s ease-in-out infinite alternate; box-shadow: inset 0 0 0 3px var(--gold), 0 0 20px var(--gold); z-index: 2; }
+@keyframes rl-sieg { to { filter: brightness(1.6); } }
+.rl-einsatz { position: absolute; display: none; width: 28px; height: 28px; border-radius: 50%; place-items: center; font-style: normal; font-size: 0.62rem; font-weight: 900; color: #fff; z-index: 3;
+  background: radial-gradient(circle, var(--c) 50%, transparent 51%), repeating-conic-gradient(var(--c) 0 30deg, #fff 30deg 60deg); box-shadow: 0 3px 6px rgba(0, 0, 0, 0.6); animation: chip-rein 0.25s ease-out; }
+.rl-einsatz.da { display: grid; }
+@keyframes chip-rein { from { transform: translateY(-14px) scale(1.3); opacity: 0; } }
+.rl-fremd { position: absolute; right: 2px; bottom: 0; font-style: normal; font-size: 0.5rem; color: var(--gold); letter-spacing: -1px; }
+.rl-steuer { display: grid; gap: 10px; justify-items: center; }
+.rl-knoepfe { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+/* ---------- Blackjack ---------- */
+.bj-wrap { display: grid; gap: 12px; }
+.bj-filz { position: relative; padding: 18px 14px 22px; border-radius: 0 0 50% 50% / 0 0 22% 22%; background: var(--filz); box-shadow: inset 0 0 0 8px #3a1f0b, inset 0 0 0 10px #8a6114, 0 18px 40px rgba(0, 0, 0, 0.5);
+  display: grid; gap: 14px; min-height: 380px; align-content: start; }
+.bj-dealer { display: grid; justify-items: center; gap: 6px; }
+.bj-titel { font-weight: 800; color: #f3e6c4; }
+.bj-titel b { color: var(--gold); margin-left: 6px; }
+.bj-regel { text-align: center; color: rgba(255, 240, 200, 0.55); font-weight: 800; letter-spacing: 0.12em; font-size: 0.72rem; border-top: 1px solid rgba(255, 240, 200, 0.25); border-bottom: 1px solid rgba(255, 240, 200, 0.25); padding: 4px 0; }
+.bj-hand { display: flex; justify-content: center; min-height: 92px; }
+.bj-karte { width: clamp(52px, 13vw, 76px); margin-left: calc(clamp(52px, 13vw, 76px) * -0.42); filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45)); }
+.bj-karte:first-child { margin-left: 0; }
+.bj-karte.neu { animation: bj-rein 0.55s cubic-bezier(.2, .9, .3, 1) backwards; }
+@keyframes bj-rein { from { transform: translate(40vw, -30vh) rotate(25deg); opacity: 0; } }
+.bj-plaetze { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: flex-end; }
+.bj-platz { display: grid; gap: 6px; justify-items: center; padding: 8px; border-radius: 14px; min-width: 120px; }
+.bj-platz.ich { order: 1; background: rgba(0, 0, 0, 0.14); }
+.bj-platz:not(.ich) .bj-karte { width: clamp(38px, 9vw, 52px); margin-left: calc(clamp(38px, 9vw, 52px) * -0.45); }
+.bj-platz:not(.ich) .bj-karte:first-child { margin-left: 0; }
+.bj-platz:not(.ich) .bj-hand { min-height: 60px; }
+.bj-platz.dran { box-shadow: 0 0 0 2px var(--gold); }
+.bj-name { font-weight: 800; font-size: 0.9rem; }
+.bj-h { display: grid; gap: 4px; justify-items: center; padding: 4px; border-radius: 10px; }
+.bj-h.dran { box-shadow: 0 0 0 2px var(--gold), 0 0 18px rgba(231, 195, 90, 0.4); }
+.bj-plaetze .bj-h + .bj-h { margin-top: 4px; }
+.bj-wert { font-size: 0.82rem; color: #f3e6c4; font-weight: 700; }
+.bj-erg { font-weight: 900; font-size: 0.9rem; }
+.bj-h.gewonnen .bj-erg, .bj-h.blackjack .bj-erg { color: #8fe0a8; }
+.bj-h.verloren .bj-erg, .bj-h.ueber .bj-erg { color: #ff9a8a; }
+.bj-leer { min-height: 60px; display: grid; place-items: center; gap: 4px; color: #f3e6c4; }
+.bj-steuer { display: grid; gap: 10px; justify-items: center; text-align: center; }
+.bj-knoepfe { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.bj-knoepfe.gross .btn { min-width: 120px; }
+/* ---------- Spielautomat ---------- */
+.sl-wrap { display: grid; gap: 12px; justify-items: center; }
+.sl-automat { --sl-h: clamp(64px, 18vw, 96px); width: min(460px, 100%); padding: 16px; border-radius: 28px 28px 18px 18px; display: grid; gap: 12px; justify-items: center;
+  background: linear-gradient(180deg, #7a1420, #4a0b13); box-shadow: inset 0 0 0 4px #c8952c, inset 0 0 30px rgba(0, 0, 0, 0.5), 0 24px 50px rgba(0, 0, 0, 0.6); }
+.sl-krone { font-weight: 900; letter-spacing: 0.18em; font-size: 0.82rem; color: var(--gold); text-shadow: 0 0 10px rgba(231, 195, 90, 0.6); animation: sl-blink 2s ease-in-out infinite; }
+@keyframes sl-blink { 50% { opacity: 0.6; } }
+.sl-fenster { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; padding: 8px; border-radius: 14px; background: #1a0a0d; box-shadow: inset 0 0 0 3px #8a6114; }
+.sl-walze { height: calc(var(--sl-h) * 3); overflow: hidden; border-radius: 8px; background: linear-gradient(180deg, #bbb, #fff 30%, #fff 70%, #bbb); }
+.sl-streifen { display: grid; }
+.sl-streifen span { height: var(--sl-h); display: grid; place-items: center; font-size: calc(var(--sl-h) * 0.62); }
+.sl-linie { position: absolute; left: 4px; right: 4px; top: 50%; height: 2px; background: rgba(231, 50, 50, 0.7); box-shadow: 0 0 8px rgba(255, 60, 60, 0.8); pointer-events: none; }
+.sl-anzeige { min-height: 1.6em; padding: 6px 14px; border-radius: 10px; background: #0d0507; color: #ffcf6b; font-weight: 800; font-family: ui-monospace, monospace; text-align: center; width: 100%; box-sizing: border-box; }
+.sl-anzeige.gewinn { color: #7dffa8; animation: sl-blink 0.6s ease-in-out 4; }
+.sl-einsatz { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.sl-einsatz .cs-chip { width: 40px; height: 40px; font-size: 0.72rem; }
+.sl-hebel { all: unset; cursor: pointer; width: 100%; box-sizing: border-box; text-align: center; padding: 14px; border-radius: 14px; font-weight: 900; letter-spacing: 0.14em; color: var(--gold-text);
+  background: var(--messing); box-shadow: 0 6px 0 #7a5313, 0 12px 20px rgba(0, 0, 0, 0.4); }
+.sl-hebel:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 1px 0 #7a5313; }
+.sl-hebel:disabled { filter: grayscale(0.6) brightness(0.8); cursor: default; }
+.sl-tabelle { width: min(460px, 100%); }
+.sl-tabelle summary { cursor: pointer; color: var(--leise); text-align: center; }
+.sl-tabelle div { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; padding: 10px; }
+.sl-tabelle b { color: var(--gold); }
+.sl-tabelle small { grid-column: 1 / -1; color: var(--leise); }
+.sl-andere { display: grid; gap: 4px; font-size: 0.82rem; color: var(--leise); }
+@media (max-width: 700px) {
+  .rl-oben { grid-template-columns: 130px 1fr; gap: 10px; }
+  .rl-filz { padding: 8px; overflow: visible; }
+  .rl-brett { grid-template-columns: repeat(3, 1fr) 0.9fr 1fr; grid-template-rows: 34px repeat(12, 30px) 30px; min-width: 0; }
+  .rl-f { grid-area: var(--lh); font-size: 0.82rem; }
+  .rl-f.aussen { writing-mode: vertical-rl; font-size: 0.7rem; }
+  .rl-f[data-art="kolonne"] { writing-mode: horizontal-tb; }
+  .rl-einsatz, .rl-fremd { writing-mode: horizontal-tb; }
+  .rl-einsatz { width: 24px; height: 24px; font-size: 0.56rem; }
+  .cs-tabs span { display: none; }
+  .cs-tabs button { font-size: 1.2rem; padding: 6px 12px; }
+  .cs-konto b { font-size: 1.15rem; }
+  .bj-filz { min-height: 320px; border-radius: 0 0 40% 40% / 0 0 14% 14%; }
+}
+@media (prefers-reduced-motion: reduce) { .ce-glanz, .sl-krone, .rl-f.sieg { animation: none; } }

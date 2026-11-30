@@ -52,6 +52,8 @@
       <span class="sk-rahmen" aria-hidden="true"></span><span class="sk-ecke o"><b>${k.wert}</b>${s}</span>${mitte}<span class="sk-ecke u"><b>${k.wert}</b>${s}</span></div>`;
   }
   const rueckseite = (klasse = "") => `<div class="sk sk-ruecken ${klasse}"><span class="sk-r-muster"></span><span class="sk-r-stein"></span></div>`;
+  // Auch fürs Casino (Blackjack) nutzbar
+  GN.skKarte = karte; GN.skRuecken = rueckseite;
   // Goldverlauf für alle Ornamente (einmal pro Seite)
   if (!document.getElementById("skGoldDefs")) document.body.insertAdjacentHTML("beforeend", `<svg id="skGoldDefs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="skGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".35" stop-color="#e2b13c"/><stop offset=".65" stop-color="#b8860b"/><stop offset="1" stop-color="#f6d77a"/></linearGradient></defs></svg>`);
 

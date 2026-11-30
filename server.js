@@ -28,6 +28,7 @@ const SPIELE = {
   schiffe: require("./spiele/schiffe"),
   kreuz: require("./spiele/kreuz"),
   quizwand: require("./spiele/quizwand"),
+  casino: require("./spiele/casino"),
 };
 const MAX_SPIELER = 10;
 const LADE_MS = 1400; // Ladebildschirm vor jedem Spielstart

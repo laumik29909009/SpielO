@@ -294,6 +294,9 @@ function sofortSpiel() {
   const l = speicher("letztesSpiel");
   return l && ALLEIN_OK.includes(l) && GN.spiele[l] && !imAufbau(l) ? l : GN.spiele.duell ? "duell" : null;
 }
+// Raum direkt mit einem bestimmten Spiel erstellen (z. B. Casino-Eingang auf der Startseite)
+GN.raumErstellen = (name, spiel) => socket.emit("raumErstellen", { name, spielerId, spiel, vorschau: vorschauModus() });
+GN.zufallsName = () => zufallsName();
 function zufallsName() {
   const a = ["Flinker", "Schlauer", "Wilder", "Lustiger", "Mutiger", "Cooler", "Fixer"], b = ["Fuchs", "Dachs", "Falke", "Otter", "Panda", "Tiger", "Pinguin"];
   return `${a[Math.floor(Math.random() * a.length)]} ${b[Math.floor(Math.random() * b.length)]}`;
@@ -438,6 +441,7 @@ function filterBinden(box, gruppe) {
 }
 // Zuletzt gespielte Spiele (für die Schnellwahl in der Lobby)
 function zuletztMerken(id) {
+  if (GN.spiele[id]?.versteckt) return;
   let l = []; try { l = JSON.parse(speicher("zuletzt") || "[]"); } catch {}
   speicher("zuletzt", JSON.stringify([id, ...l.filter((x) => x !== id)].slice(0, 8)));
 }
@@ -449,7 +453,7 @@ function schnellwahl(aktuell) {
 
 function nachBeliebtheit() {
   const reihe = Object.keys(GN.spiele);
-  return Object.entries(GN.spiele).sort(([a], [b]) => (imAufbau(a) - imAufbau(b)) || (beliebtheit(b) - beliebtheit(a)) || (reihe.indexOf(a) - reihe.indexOf(b)));
+  return Object.entries(GN.spiele).filter(([, s]) => !s.versteckt).sort(([a], [b]) => (imAufbau(a) - imAufbau(b)) || (beliebtheit(b) - beliebtheit(a)) || (reihe.indexOf(a) - reihe.indexOf(b)));
 }
 
 // Kasten "Demnächst" (Inhalt aus config.json → "demnaechst")
@@ -626,7 +630,7 @@ function zeigeLobby() {
   const wichtig = abschnitte.filter((a) => a.wichtig);
   const extras = abschnitte.filter((a) => !a.wichtig);
   const offenesFenster = $("dialog[data-fenster][open]")?.dataset.fenster; // bleibt nach Änderungen offen
-  if (z.spiel !== speicher("letztesSpiel") && host) speicher("letztesSpiel", z.spiel);
+  if (z.spiel !== speicher("letztesSpiel") && host && !GN.spiele[z.spiel]?.versteckt) speicher("letztesSpiel", z.spiel);
 
   app.innerHTML = `
     <section class="raum-kopf karte">
