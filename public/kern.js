@@ -288,6 +288,69 @@ function spielKarte(id, s, { knopf = "", aktiv = false, deaktiviert = false, als
 }
 
 // =============================================================
+//  Spieleregal auf der Startseite: Spiele als Schachteln auf Regalbrettern.
+//  Antippen zieht die Schachtel heraus, darunter öffnet sich eine Schublade mit Infos.
+// =============================================================
+const REGALE = [
+  ["karten", "Kartenspiele", ["skat", "farbrausch", "quartett"]],
+  ["quiz", "Quiz & Wissen", ["duell", "millionen", "quizwand", "kreuz"]],
+  ["woerter", "Wörter & Schätzen", ["slf", "preis"]],
+  ["brett", "Würfel & Brett", ["baulowe", "ludo", "wuerfel", "schechingen"]],
+  ["strategie", "Strategie", ["feldzug", "schiffe"]],
+  ["action", "Action & Glück", ["schlange", "casino"]],
+];
+const spielerZahl = (s) => (s.tags || []).find((t) => /Spieler/.test(t))?.replace(/^\S+\s*/, "") || "";
+function schachtel(id, s, aufbau) {
+  const meist = !aufbau && beliebtheit(id) > 0 && nachBeliebtheit()[0]?.[0] === id;
+  return `<button class="schachtel ${aufbau ? "im-aufbau" : ""}" data-farbe="${id}" data-schachtel="${id}" aria-expanded="false" ${aufbau ? 'aria-disabled="true"' : ""}>
+      <span class="schachtel-deckel spiel-bild">${coverHtml(id, s)}${aufbau ? '<span class="schachtel-sticker">🚧 Bald</span>' : meist ? '<span class="schachtel-sticker">🔥 Beliebt</span>' : ""}</span>
+      <span class="schachtel-etikett"><b>${esc(s.titel)}</b><small>${esc(spielerZahl(s))}</small></span>
+    </button>`;
+}
+function regalHtml() {
+  const reihe = nachBeliebtheit().map(([id]) => id);
+  const vergeben = new Set(REGALE.flatMap(([, , ids]) => ids));
+  const rest = reihe.filter((id) => !vergeben.has(id));
+  const bretter = [...REGALE, ...(rest.length ? [["mehr", "Mehr Spiele", rest]] : [])];
+  return bretter.map(([key, name, ids]) => {
+    const da = ids.filter((id) => GN.spiele[id]).sort((a, b) => reihe.indexOf(a) - reihe.indexOf(b));
+    if (!da.length) return "";
+    return `<div class="regal" data-regal="${key}">
+        <div class="regal-fach">${da.map((id) => schachtel(id, GN.spiele[id], imAufbau(id) && !vorschauModus())).join("")}</div>
+        <div class="regal-brett"><span class="regal-schild">${esc(name)}</span></div>
+        <div class="regal-schublade" hidden></div>
+      </div>`;
+  }).join("");
+}
+function regalBinden() {
+  document.querySelectorAll("[data-schachtel]").forEach((b) => (b.onclick = () => {
+    const id = b.dataset.schachtel, s = GN.spiele[id], regal = b.closest(".regal");
+    if (b.classList.contains("im-aufbau")) return toast(`${s.titel} ist noch im Aufbau.`);
+    const offen = b.getAttribute("aria-expanded") === "true";
+    document.querySelectorAll(".schachtel[aria-expanded='true']").forEach((x) => x.setAttribute("aria-expanded", "false"));
+    document.querySelectorAll(".regal-schublade").forEach((x) => { x.hidden = true; x.innerHTML = ""; });
+    Ton.klick();
+    if (offen) return;
+    b.setAttribute("aria-expanded", "true");
+    const lade = $(".regal-schublade", regal);
+    lade.dataset.farbe = id;
+    lade.innerHTML = `<div class="schublade-text">
+        <h3>${s.icon} ${esc(s.titel)}</h3>
+        <p>${esc(s.beschreibung || s.kurz || "")}</p>
+        <div class="spiel-tags">${(s.tags || []).map((t) => `<span>${t}</span>`).join("")}</div>
+      </div>
+      <div class="schublade-knoepfe">
+        <button class="btn" data-mit="${id}">${esc(s.titel)} spielen</button>
+        <button class="btn zweit klein" data-zu>Schließen</button>
+      </div>`;
+    lade.hidden = false;
+    $("[data-mit]", lade).onclick = () => { if (!s.versteckt) speicher("letztesSpiel", id); GN.raumMitSpiel(id); };
+    $("[data-zu]", lade).onclick = () => b.click();
+    lade.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" });
+  }));
+}
+
+// =============================================================
 //  Startseite
 // =============================================================
 // „Sofort spielen“: zuletzt gespieltes Spiel (falls allein spielbar), sonst Wissensduell
@@ -331,30 +394,26 @@ function zeigeStart() {
     <section class="hero-start ${schnell ? "schnell" : ""}">
       <h1 class="hero-logo">${GN.logo("riesig")}</h1>
       <p class="hero-by rein" style="--d:1.15s">by <b>laumik</b></p>
-      <div class="hero-fakten rein" style="--d:1.3s"><span>👥 1–${GN.meta.maxSpieler} Spieler</span><span>📱 Handy &amp; PC</span><span>⚡ Kein Download</span></div>
+      <p class="hero-satz rein" style="--d:1.3s">Partyspiele für 1 bis ${GN.meta.maxSpieler}, direkt im Browser auf Handy und PC.</p>
     </section>
 
-    <section class="kapitel name-kapitel rein" style="--d:1.45s">
-      <label class="kapitel-titel" for="nameInput">Wie heißt du?</label>
+    <section class="eingang rein" style="--d:1.4s">
+      <label class="eingang-label" for="nameInput">Wie heißt du?</label>
       <input id="nameInput" class="feld name-feld" maxlength="16" placeholder="Dein Name" autocomplete="off" value="${esc(speicher("name") || "")}" />
-      ${codeAusLink ? "" : `<div class="start-knoepfe">
-        <button class="btn gross voll" id="sofortBtn">⚡ Sofort spielen${sofortSpiel() ? ` <small>${GN.spiele[sofortSpiel()].icon} ${esc(GN.spiele[sofortSpiel()].titel)}</small>` : ""}</button>
-        <button class="btn zweit voll" id="erstellenBtn">🎉 Raum für Freunde erstellen</button>
+      ${codeAusLink ? "" : `<div class="eingang-knoepfe">
+        <button class="btn" id="sofortBtn">⚡ Sofort spielen${sofortSpiel() ? ` <small>${GN.spiele[sofortSpiel()].icon} ${esc(GN.spiele[sofortSpiel()].titel)}</small>` : ""}</button>
+        <button class="btn zweit" id="erstellenBtn">Raum für Freunde öffnen</button>
       </div>
-      <p class="leise klein-text">„Sofort spielen“ startet direkt gegen den Computer. Freunde lädst du im Raum per Code oder Link ein.</p>`}
+      <p class="eingang-hilfe">„Sofort spielen“ startet direkt gegen den Computer. Oder such dir unten im Regal ein Spiel aus.</p>`}
     </section>
 
     ${beitreten}
 
     <div id="startExtra"></div>
 
-    <section class="kapitel rein" style="--d:1.6s">
-      <h2 class="kapitel-titel">Unsere Spiele</h2>
-      ${filterLeiste("start", speicher("filter-start") || "alle")}
-      <div class="spiele-gitter" id="startGitter">
-        ${nachBeliebtheit().map(([id, s], i) => imAufbau(id) ? aufbauKarte({ ...s, id }, true) : spielKarte(id, i === 0 && beliebtheit(id) > 0 ? { ...s, tags: ["🔥 Am meisten gespielt", ...s.tags] } : s)).join("")}
-        ${GN.imAufbau.map((s) => aufbauKarte(s, true)).join("")}
-      </div>
+    <section class="regal-bereich rein" style="--d:1.6s" aria-label="Unsere Spiele">
+      <h2 class="regal-ueberschrift">Unsere Spiele</h2>
+      ${regalHtml()}
     </section>
     <div class="fuss-bloecke">${demnaechstBlock()}${patchBlock()}${spendenBlock()}</div>`;
 
@@ -402,7 +461,7 @@ function zeigeStart() {
     if (codeAusLink) $("#beitretenBtn").click();
     else $("#erstellenBtn").click();
   });
-  filterBinden($("#startGitter"), "start");
+  regalBinden();
   neuigkeitenZeigen();
 }
 

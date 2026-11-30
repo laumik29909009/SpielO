@@ -1,0 +1,118 @@
+/* =============================================================
+   Startseite: Eingang + Spieleregal
+   Holz-Regalbretter mit Messingschild, Spiele als Schachteln mit Vorderseite nach vorn.
+   ============================================================= */
+:root {
+  --holz: #5b3820;
+  --holz-hell: #a4713f;
+  --holz-dunkel: #2e1a0d;
+  --messing: #d9b25a;
+  --messing-dunkel: #8c6a22;
+  --pink: #ff5fa8;
+}
+
+/* ---------- Kopf & Eingang ---------- */
+.hero-satz { margin: 14px auto 0; max-width: 34ch; color: var(--leise); font-size: clamp(1rem, 3.6vw, 1.15rem); line-height: 1.45; }
+.eingang { max-width: 560px; margin: 26px auto 0; display: grid; gap: 8px; }
+.eingang-label { font-weight: 800; font-size: 1.05rem; }
+.eingang-zeile { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+.eingang-zeile .name-feld { margin: 0; text-align: left; }
+.eingang-zeile .btn { white-space: nowrap; padding-inline: 22px; background: var(--pink); color: #2a0618; box-shadow: 0 5px 0 #a3245f; }
+.eingang-zeile .btn:active { box-shadow: 0 1px 0 #a3245f; }
+.eingang-hilfe { margin: 0; color: var(--leise); font-size: 0.85rem; }
+body[data-spiel="hub"] .kapitel:has(.beitreten-zeile) { max-width: 560px; margin-inline: auto; }
+
+/* ---------- Regal ---------- */
+.regal-bereich { margin-top: 44px; }
+.regal-ueberschrift { margin: 0 0 6px; font-size: 1.35rem; font-weight: 900; }
+.regal { position: relative; margin-top: 26px; }
+.regal-fach {
+  display: flex; align-items: flex-end; gap: 18px; padding: 18px 14px 0; min-width: 0;
+  overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; -webkit-overflow-scrolling: touch;
+  /* Rückwand des Fachs */
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.32), rgba(0, 0, 0, 0.12)), radial-gradient(ellipse at 50% 120%, rgba(255, 200, 120, 0.08), transparent 70%);
+  border-radius: 10px 10px 0 0;
+}
+.regal-brett {
+  position: relative; height: 16px; border-radius: 2px;
+  background: linear-gradient(180deg, var(--holz-hell) 0 3px, var(--holz) 3px 11px, var(--holz-dunkel) 11px);
+  box-shadow: 0 10px 18px rgba(0, 0, 0, 0.45);
+}
+.regal-schild {
+  position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+  padding: 3px 12px; border-radius: 4px; font-weight: 800; font-size: 0.82rem; color: #2a1c05;
+  background: linear-gradient(180deg, #f1d48a, var(--messing) 55%, #b8902f);
+  box-shadow: inset 0 0 0 1px var(--messing-dunkel), 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- Schachtel ---------- */
+.schachtel {
+  all: unset; box-sizing: border-box; cursor: pointer; position: relative; flex: none; scroll-snap-align: start;
+  width: 156px; margin-right: 8px; /* Platz für die Seitenkante */
+  display: grid; grid-template-rows: 150px auto;
+  background: var(--flaeche); border-radius: 4px 4px 2px 2px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08) inset, 0 6px 0 -2px rgba(0, 0, 0, 0.35);
+  transition: transform 0.25s cubic-bezier(.2, .9, .3, 1.2), box-shadow 0.25s;
+}
+/* Seitenkante und Deckelkante: die Schachtel wirkt räumlich */
+.schachtel::after {
+  content: ""; position: absolute; top: 3px; right: -8px; width: 8px; bottom: 0;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.55)), var(--flaeche-2, var(--flaeche));
+  transform: skewY(-35deg); transform-origin: left top; border-radius: 0 2px 2px 0;
+}
+.schachtel::before {
+  content: ""; position: absolute; left: 3px; right: -8px; top: -6px; height: 6px;
+  background: linear-gradient(0deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.18)), var(--flaeche-2, var(--flaeche));
+  transform: skewX(-55deg); transform-origin: left bottom; border-radius: 2px 2px 0 0;
+}
+.schachtel .schachtel-deckel { position: relative; height: auto; overflow: hidden; border-radius: 4px 4px 0 0; isolation: isolate; }
+.schachtel-deckel .spiel-icon { font-size: 3.4rem; }
+.schachtel-etikett { display: grid; gap: 1px; padding: 8px 10px 10px; background: rgba(0, 0, 0, 0.28); }
+.schachtel-etikett b { font-weight: 900; font-size: 0.98rem; line-height: 1.15; color: var(--gold, #ffd54a); }
+.schachtel-etikett small { font-size: 0.74rem; color: var(--leise); }
+.schachtel-sticker {
+  position: absolute; right: 6px; top: 6px; z-index: 3; padding: 2px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 800;
+  background: #fff3; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); color: #fff;
+}
+.schachtel:hover, .schachtel:focus-visible { transform: translateY(-6px); }
+.schachtel[aria-expanded="true"] { transform: translateY(-12px) scale(1.03); box-shadow: 0 0 0 3px var(--messing), 0 18px 26px rgba(0, 0, 0, 0.5); z-index: 2; }
+.schachtel.im-aufbau { filter: grayscale(0.7) brightness(0.75); cursor: default; }
+.schachtel.im-aufbau:hover { transform: none; }
+.schachtel:focus-visible { outline: 3px solid var(--messing); outline-offset: 4px; }
+
+/* ---------- Schublade (Infos zur gewählten Schachtel) ---------- */
+.regal-schublade {
+  display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center;
+  margin: 0 10px; padding: 16px 18px; border-radius: 0 0 14px 14px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.35), transparent 14px), var(--flaeche);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08) inset, 0 12px 24px rgba(0, 0, 0, 0.4);
+  animation: schublade-auf 0.3s cubic-bezier(.2, .9, .3, 1);
+}
+.regal-schublade[hidden] { display: none; }
+@keyframes schublade-auf { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+.schublade-text h3 { margin: 0 0 6px; font-size: 1.15rem; color: var(--gold, #ffd54a); }
+.schublade-text p { margin: 0 0 10px; max-width: 62ch; line-height: 1.45; }
+.schublade-knoepfe { display: grid; gap: 8px; justify-items: stretch; }
+
+@media (max-width: 640px) {
+  .eingang-zeile { grid-template-columns: 1fr; }
+  .eingang-zeile .btn { width: 100%; }
+  .regal { margin-inline: -14px; }
+  .regal-fach { padding: 16px 16px 0; gap: 14px; border-radius: 0; }
+  .regal-brett { border-radius: 0; }
+  .schachtel { width: 120px; grid-template-rows: 116px auto; }
+  .schachtel-deckel .spiel-icon { font-size: 2.6rem; }
+  .schachtel-etikett b { font-size: 0.86rem; }
+  .regal-schublade { grid-template-columns: 1fr; margin: 0 12px; }
+  .schublade-knoepfe { grid-template-columns: 1fr auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .schachtel, .regal-schublade { transition: none; animation: none; }
+}
+
+/* Eingang mit „Sofort spielen“ und „Raum für Freunde“ */
+.eingang .name-feld { margin: 0; text-align: left; }
+.eingang-knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.eingang-knoepfe #sofortBtn { background: var(--pink); color: #2a0618; box-shadow: 0 5px 0 #a3245f; }
+.eingang-knoepfe #sofortBtn small { display: block; font-size: 0.76rem; font-weight: 700; opacity: 0.8; margin-top: 2px; }
+@media (max-width: 640px) { .eingang-knoepfe { grid-template-columns: 1fr; } }
