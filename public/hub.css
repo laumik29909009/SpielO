@@ -144,3 +144,85 @@ html[data-bereich="hub"] .schachtel-sticker.beta { background: #2f5bd3; color: #
 .beta-hinweis > span { flex: 1 1 auto; }
 @media (max-width: 600px) { .beta-hinweis > span .lang { display: none; } .beta-hinweis .btn .lang { display: inline; } .beta-hinweis { padding: 4px 4px 4px 10px; } .beta-hinweis .btn { min-height: 36px; padding: 4px 12px; } }
 .beta-hinweis .btn { min-height: 40px; }
+
+/* =============================================================
+   Lobby 2.0: am PC/Tablet quer links eine Raum-Spalte (Code, QR, Spieler, Start),
+   rechts Spiel + Einstellungen in Spalten. Schmaler: alles untereinander, Start-Leiste unten.
+   ============================================================= */
+.lobby-raster { display: flex; flex-direction: column; }
+.lobby-seite, .lobby-haupt { display: contents; }
+.lobby-raster .start-leiste { order: 9; }
+.raum-qr { display: none; }
+/* Einstellungen wie Zeitungsspalten: Blöcke füllen die Lücken neben hohen Blöcken */
+@media (min-width: 780px) {
+  .einstellungs-bloecke { display: block; columns: 2 340px; column-gap: 12px; }
+  .einstellungs-bloecke > .einstellung-block { break-inside: avoid; margin-bottom: 12px; display: block; }
+  .einstellungs-bloecke > .einstellung-block.breit { column-span: all; }
+}
+
+@media (min-width: 1000px) {
+  #app:has(.lobby-raster), body:has(.lobby-raster) .topbar { max-width: 1320px; }
+  .lobby-raster { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 22px; align-items: start; }
+  .lobby-seite {
+    display: flex; flex-direction: column; gap: 12px;
+    position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; scrollbar-width: thin;
+  }
+  .lobby-haupt { display: block; min-width: 0; }
+  .lobby-haupt .spielkiste { margin-top: 0; }
+  .lobby-seite .raum-kopf { grid-template-columns: 1fr; gap: 14px; text-align: center; justify-items: center; padding: 18px 16px; }
+  .lobby-seite .raum-code-block { display: grid; justify-items: center; }
+  .lobby-seite .raum-code-block .code-gross { font-size: 3rem; letter-spacing: 0.16em; margin-right: -0.16em; }
+  .lobby-seite .raum-spieler { justify-self: stretch; text-align: left; }
+  .lobby-seite .spieler-reihe { flex-direction: column; align-items: stretch; }
+  .lobby-seite .spieler-chip { width: 100%; box-sizing: border-box; }
+  .lobby-seite .spieler-chip .name { flex: 1; }
+  .lobby-seite #teilenBtn { width: 100%; }
+  .raum-qr {
+    all: unset; box-sizing: border-box; cursor: zoom-in; display: grid; justify-items: center; gap: 6px;
+    padding: 10px 10px 8px; border-radius: 8px; background: var(--papier, #fbf5ea); color: #6d5a44; font-size: 0.76rem;
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
+  }
+  .raum-qr img { display: block; width: 132px; height: 132px; }
+  .raum-qr:focus-visible { outline: 3px solid var(--kobalt); outline-offset: 3px; }
+  .lobby-seite .start-leiste { position: static; margin: 0; order: 0; background: var(--flaeche); backdrop-filter: none; -webkit-backdrop-filter: none; border-radius: 10px; }
+  .lobby-seite .start-leiste .btn.gross { font-size: 1.12rem; }
+}
+@media (min-width: 1280px) {
+  .lobby-raster { grid-template-columns: 330px minmax(0, 1fr); gap: 28px; }
+}
+/* Knöpfe mit ausblendbarem Zusatztext: kein Flex-Abstand mitten im Satz */
+.spielkiste-text .btn, .beta-hinweis .btn { flex-wrap: wrap; gap: 0 0.3em; }
+
+/* =============================================================
+   Bibliothek: Suche, Regal-Chips, „Wie viele seid ihr?“
+   ============================================================= */
+.bib-leiste { display: grid; gap: 10px; margin: 4px 0 18px; }
+.bib-suche { position: relative; display: block; max-width: 420px; }
+.bib-suche span { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; opacity: 0.7; }
+.bib-suche input { width: 100%; box-sizing: border-box; padding-left: 38px; min-height: 44px; }
+.bib-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.bib-frage { font-size: 0.85rem; color: var(--leise); margin-right: 4px; }
+.bib-chip {
+  border: 0; cursor: pointer; min-height: 38px; padding: 6px 13px; border-radius: 6px; font: inherit; font-weight: 700; font-size: 0.88rem;
+  background: var(--flaeche-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--rand-stark);
+}
+.bib-chip:hover { box-shadow: inset 0 0 0 2px var(--papier, #fbf5ea); }
+.bib-chip[aria-pressed="true"] { background: var(--kobalt, #2d5be3); color: #fff; box-shadow: 0 3px 0 var(--kobalt-tief, #18388f); }
+.bib-chip:focus-visible { outline: 3px solid var(--kobalt, #2d5be3); outline-offset: 2px; }
+.bib-leer { text-align: center; color: var(--leise); padding: 20px 0; }
+.regal[hidden], .schachtel[hidden] { display: none !important; }
+/* Passt nicht zur Spielerzahl: gedimmt, mit Grund auf dem Etikett */
+.schachtel.passt-nicht { filter: saturate(0.35) brightness(0.7); }
+.schachtel-grund {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-6deg); z-index: 3;
+  padding: 4px 10px; border-radius: 4px; white-space: nowrap; font-weight: 800; font-size: 0.82rem;
+  background: var(--papier, #fbf5ea); color: var(--karton-dunkel, #2a1c12); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+.schachtel-grund[hidden] { display: none; }
+@media (max-width: 640px) {
+  .bib-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -14px; padding: 2px 14px; }
+  .bib-chips::-webkit-scrollbar { display: none; }
+  .bib-chip { flex: none; }
+  .bib-frage { flex: none; }
+  .bib-suche { max-width: none; }
+}

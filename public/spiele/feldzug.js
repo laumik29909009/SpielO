@@ -71,7 +71,7 @@
     const seg = (key, werte) => `<div class="segment">${werte.map(([w, t]) => `<button data-fz="${key}" data-wert="${w}" class="${String(e[key]) === String(w) ? "aktiv" : ""}" ${dis}>${t}</button>`).join("")}</div>`;
     return [
       {
-        id: "karte", wichtig: true, icon: "🗺️", titel: "Karte", info: k ? `${k.name} · ${k.gebiete.length} Gebiete` : "",
+        id: "karte", wichtig: true, breit: true, icon: "🗺️", titel: "Karte", info: k ? `${k.name} · ${k.gebiete.length} Gebiete` : "",
         html: `<div class="fz-kartenwahl">${(M().karten || []).map((x) => `<button data-fz="karte" data-wert="${x.id}" class="${x.id === e.karte ? "aktiv" : ""}" ${dis}>${kartenSvg(x.id, true)}<b>${esc(x.name)}</b><small>${esc(x.text)}</small></button>`).join("")}</div>`,
       },
       {

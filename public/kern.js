@@ -327,6 +327,56 @@ function regalHtml({ wahl = null, vorschau = vorschauModus() } = {}) {
       </div>`;
   }).join("");
 }
+// ---------- Bibliothek: Suche, Regal-Filter und „Wie viele seid ihr?“ ----------
+// Höchstzahl aus dem Spieler-Schild („👥 2–6 Spieler“), ohne Schild bis 10
+const spielerMax = (id) => { const m = spielerZahl(GN.spiele[id] || {}).match(/(\d+)\s*Spieler/); return m ? +m[1] : 10; };
+const spielerMin = (id) => ALLEIN_OK.includes(id) ? 1 : +(spielerZahl(GN.spiele[id] || {}).match(/^(\d+)/)?.[1] || 1);
+const ANZAHLEN = [["1", "👤 Allein"], ["2", "2"], ["4", "3–4"], ["6", "5–6"], ["8", "7+"]];
+function bibliothekLeiste({ anzahlFest = 0 } = {}) {
+  return `<div class="bib-leiste">
+      <label class="bib-suche"><span aria-hidden="true">🔍</span><input type="search" class="feld" data-bib-suche placeholder="Spiel suchen …" aria-label="Spiel suchen" autocomplete="off"></label>
+      <div class="bib-chips" role="group" aria-label="Regal">${[["", "Alle"], ...REGALE.map(([k, n]) => [k, n])].map(([k, n]) => `<button class="bib-chip" data-bib-regal="${k}" aria-pressed="false">${esc(n)}</button>`).join("")}</div>
+      ${anzahlFest ? "" : `<div class="bib-chips bib-anzahl" role="group" aria-label="Wie viele seid ihr?"><span class="bib-frage">Wie viele seid ihr?</span>${ANZAHLEN.map(([k, n]) => `<button class="bib-chip" data-bib-anzahl="${k}" aria-pressed="false">${n}</button>`).join("")}</div>`}
+    </div>
+    <p class="bib-leer" hidden>Kein Spiel gefunden. <button class="btn link" data-bib-reset>Filter zurücksetzen</button></p>`;
+}
+// box: Bereich mit Regalen; anzahlFest: Spieler im Raum (dann kein Anzahl-Filter, sondern feste Prüfung)
+function bibliothekBinden(box, { anzahlFest = 0 } = {}) {
+  const f = { suche: "", regal: speicher("bib-regal") || "", anzahl: anzahlFest ? String(anzahlFest) : speicher("bib-anzahl") || "" };
+  const anwenden = () => {
+    const q = f.suche.trim().toLowerCase();
+    $$("[data-bib-regal]", box).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.bibRegal === f.regal)));
+    $$("[data-bib-anzahl]", box).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.bibAnzahl === f.anzahl)));
+    let sichtbar = 0;
+    $$(".regal", box).forEach((regal) => {
+      let da = 0;
+      const regalPasst = !f.regal || regal.dataset.regal === f.regal;
+      $$(".schachtel", regal).forEach((sch) => {
+        const id = sch.dataset.farbe, s = GN.spiele[id];
+        const text = `${s.titel} ${s.kurz || ""} ${s.beschreibung || ""} ${(s.tags || []).join(" ")}`.toLowerCase();
+        const zeigen = regalPasst && (!q || text.includes(q));
+        sch.hidden = !zeigen;
+        const n = +f.anzahl;
+        const grund = !n ? "" : n > spielerMax(id) ? `nur bis ${spielerMax(id)}` : n < spielerMin(id) ? `ab ${spielerMin(id)} Spielern` : "";
+        sch.classList.toggle("passt-nicht", !!grund);
+        if (grund) sch.dataset.grund = grund; else delete sch.dataset.grund;
+        let schild = $(".schachtel-grund", sch);
+        if (!schild && grund) { schild = document.createElement("span"); schild.className = "schachtel-grund"; $(".schachtel-deckel", sch).appendChild(schild); }
+        if (schild) { schild.textContent = grund; schild.hidden = !grund; }
+        if (zeigen) da++;
+      });
+      regal.hidden = !da;
+      sichtbar += da;
+    });
+    $(".bib-leer", box).hidden = sichtbar > 0;
+  };
+  $("[data-bib-suche]", box).oninput = (e) => { f.suche = e.target.value; anwenden(); };
+  $$("[data-bib-regal]", box).forEach((b) => (b.onclick = () => { Ton.klick(); f.regal = f.regal === b.dataset.bibRegal ? "" : b.dataset.bibRegal; speicher("bib-regal", f.regal); anwenden(); }));
+  $$("[data-bib-anzahl]", box).forEach((b) => (b.onclick = () => { Ton.klick(); f.anzahl = f.anzahl === b.dataset.bibAnzahl ? "" : b.dataset.bibAnzahl; speicher("bib-anzahl", f.anzahl); anwenden(); }));
+  $("[data-bib-reset]", box).onclick = () => { f.suche = ""; f.regal = ""; $("[data-bib-suche]", box).value = ""; speicher("bib-regal", ""); anwenden(); };
+  anwenden();
+}
+
 function regalBinden() {
   document.querySelectorAll("[data-schachtel]").forEach((b) => (b.onclick = () => {
     const id = b.dataset.schachtel, s = GN.spiele[id], regal = b.closest(".regal");
@@ -419,6 +469,7 @@ function zeigeStart() {
 
     <section class="regal-bereich rein" style="--d:1.6s" aria-label="Unsere Spiele">
       <h2 class="regal-ueberschrift">Unsere Spiele</h2>
+      ${bibliothekLeiste()}
       ${regalHtml()}
     </section>
     <div class="fuss-bloecke">${demnaechstBlock()}${patchBlock()}${spendenBlock()}</div>`;
@@ -468,6 +519,7 @@ function zeigeStart() {
     else $("#erstellenBtn").click();
   });
   regalBinden();
+  bibliothekBinden($(".regal-bereich"));
   neuigkeitenZeigen();
 }
 
@@ -540,10 +592,12 @@ function spielWahlFenster(z) {
   let d = $("#spielWahl");
   if (!d) { d = document.createElement("dialog"); d.id = "spielWahl"; d.className = "fenster spielwahl-fenster regal-sheet"; document.body.appendChild(d); d.addEventListener("click", (ev) => ev.target === d && d.close()); }
   d.innerHTML = `<div class="fenster-kopf"><h2>Spiel aus dem Regal nehmen</h2><button class="icon-btn klein" data-zu aria-label="Schließen">✕</button></div>
-    <div class="fenster-inhalt">${regalHtml({ wahl: z.spiel, vorschau: !!z.vorschau })}</div>`;
+    <div class="fenster-inhalt">${bibliothekLeiste({ anzahlFest: z.spieler.length })}${regalHtml({ wahl: z.spiel, vorschau: !!z.vorschau })}</div>`;
   $("[data-zu]", d).onclick = () => d.close();
+  bibliothekBinden(d, { anzahlFest: z.spieler.length });
   $$("[data-wahl]", d).forEach((b) => (b.onclick = () => {
     if (b.classList.contains("im-aufbau")) return toast(`${GN.spiele[b.dataset.wahl].titel} ist noch im Aufbau.`);
+    if (b.classList.contains("passt-nicht")) return toast(`${GN.spiele[b.dataset.wahl].titel}: ${b.dataset.grund} – ihr seid ${z.spieler.length}.`);
     Ton.klick(); b.classList.add("rausgezogen");
     socket.emit("spielWaehlen", b.dataset.wahl);
     setTimeout(() => { d.close(); scrollTo({ top: 0, behavior: "smooth" }); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 260);
@@ -726,11 +780,14 @@ function zeigeLobby() {
   if (z.spiel !== speicher("letztesSpiel") && host && !GN.spiele[z.spiel]?.versteckt) speicher("letztesSpiel", z.spiel);
 
   app.innerHTML = `
+    <div class="lobby-raster">
+    <aside class="lobby-seite">
     <section class="raum-kopf karte">
       <div class="raum-code-block">
         <span class="leise klein-text">Raum-Code</span>
         <span class="code-gross">${z.code}</span>
       </div>
+      <button class="raum-qr" id="qrBtn" title="QR-Code groß zeigen" aria-label="QR-Code groß zeigen"><img src="/qr/${z.code}.svg" alt="" width="132" height="132" loading="lazy"><span>Mit der Kamera scannen</span></button>
       <div class="raum-spieler">
         <span class="leise klein-text">Spieler ${z.spieler.length}/${GN.meta.maxSpieler} · tippe auf deinen Avatar, um ihn zu wechseln</span>
         <div class="spieler-reihe">
@@ -746,6 +803,15 @@ function zeigeLobby() {
       </div>
       <button class="btn zweit" id="teilenBtn">📱 Einladen</button>
     </section>
+    <div class="start-leiste">
+      ${host
+        ? `<button class="btn gross voll" id="startBtn">▶ ${spiel.titel} starten</button>
+           ${z.spieler.length < 2 ? '<div class="leise klein-text" style="text-align:center">Du kannst auch alleine spielen. Mit Freunden macht es noch mehr Spaß!</div>' : ""}`
+        : `<div class="warte">Warte, bis der Host das Spiel startet${punkte()}</div>`}
+      <button class="btn link" id="verlassenBtn">Raum verlassen</button>
+    </div>
+    </aside>
+    <div class="lobby-haupt">
 
     <section class="spielkiste ${host ? "" : "gast"}">
       <div class="spielkiste-schachtel">${schachtel(z.spiel, spiel, false, { tag: "div" })}</div>
@@ -771,7 +837,7 @@ function zeigeLobby() {
       </div>
       <div class="einstellungs-bloecke">
         ${wichtig.map((a) => `
-          <div class="einstellung-block ${a.persoenlich ? "persoenlich" : ""}" data-block="${a.id}">
+          <div class="einstellung-block ${a.persoenlich ? "persoenlich" : ""} ${a.breit ? "breit" : ""}" data-block="${a.id}">
             <div class="block-kopf"><span class="block-icon">${a.icon}</span><b>${a.titel}</b>${a.persoenlich ? '<span class="nur-du">nur für dich</span>' : ""}<span class="block-info">${a.info}</span></div>
             ${a.html}
           </div>`).join("")}
@@ -787,13 +853,7 @@ function zeigeLobby() {
       <div><b>🎉 Spieleabend</b><small>Mehrere Spiele hintereinander mit Gesamtwertung – wer gewinnt den Abend?</small></div>
       <button class="btn" id="abendBtn">Abend planen</button>
     </section>` : ""}
-
-    <div class="start-leiste">
-      ${host
-        ? `<button class="btn gross voll" id="startBtn">▶ ${spiel.titel} starten</button>
-           ${z.spieler.length < 2 ? '<div class="leise klein-text" style="text-align:center">Du kannst auch alleine spielen. Mit Freunden macht es noch mehr Spaß!</div>' : ""}`
-        : `<div class="warte">Warte, bis der Host das Spiel startet${punkte()}</div>`}
-      <button class="btn link" id="verlassenBtn">Raum verlassen</button>
+    </div>
     </div>`;
 
   if (host) spiel.binde?.($("#spielEinstellungen"), z);
@@ -813,6 +873,7 @@ function zeigeLobby() {
   if (offenesFenster) $(`dialog[data-fenster="${offenesFenster}"]`)?.classList.add("ohne-animation");
   if (offenesFenster) $(`dialog[data-fenster="${offenesFenster}"]`)?.showModal();
   $("#teilenBtn").onclick = () => { Ton.klick(); oeffneRaumFenster(); };
+  $("#qrBtn").onclick = () => { Ton.klick(); oeffneRaumFenster(); };
   $$("[data-weg]").forEach((b) => (b.onclick = () => rauswerfen(b.dataset.weg)));
   $("#avatarBtn")?.addEventListener("click", () => { Ton.klick(); socket.emit("avatarWechseln"); });
   $("#verlassenBtn").onclick = verlassen;
