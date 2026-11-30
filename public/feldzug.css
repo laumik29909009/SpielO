@@ -106,3 +106,8 @@ body[data-spiel="feldzug"], [data-farbe="feldzug"] {
   .fz-konts { font-size: 0.72rem; }
   .fz-wuerfel { padding: 6px 10px; }
 }
+
+/* Farbsicht-Hilfe: Zeichen je Reich */
+.fz-sym, .fz-sp-sym { display: none; }
+html[data-farbsicht="an"] .fz-sym { display: inline; fill: #fff; font-size: 5px; font-weight: 900; paint-order: stroke; stroke: #000; stroke-width: 1px; pointer-events: none; }
+html[data-farbsicht="an"] .fz-sp-sym { display: inline; font-style: normal; margin-right: 4px; color: var(--f); }

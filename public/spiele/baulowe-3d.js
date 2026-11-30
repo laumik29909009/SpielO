@@ -393,7 +393,7 @@ window.BauloweBrett3D = (() => {
       this.uhr = new THREE.Clock();
       const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
       r.setPixelRatio(Math.min(2, devicePixelRatio || 1));
-      r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+      r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; GN.grafikAnwenden?.(r);
       r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
       host.appendChild(r.domElement);
       const s = this.szene = new THREE.Scene();

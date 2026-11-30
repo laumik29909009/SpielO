@@ -203,6 +203,7 @@ function verarbeiteZustand(z) {
   $("#raumChip").classList.remove("versteckt");
   $("#reaktionen").classList.toggle("versteckt", z.phase === "lobby");
   $("#stoppSpielBtn").classList.toggle("versteckt", !(GN.istHost() && z.phase !== "lobby"));
+  GN.rahmenAktualisieren?.(z);
   const ich = z.spieler.find((s) => s.id === spielerId);
   const warAfk = vorher?.spieler.find((s) => s.id === spielerId)?.afk;
   $("#afkHinweis").classList.toggle("versteckt", !(ich?.afk && z.phase !== "lobby"));
@@ -312,6 +313,7 @@ function zeigeStart() {
   $("#raumChip").classList.add("versteckt");
   $("#reaktionen").classList.add("versteckt");
   $("#stoppSpielBtn").classList.add("versteckt");
+  GN.rahmenAktualisieren?.(null);
   const codeAusLink = (new URLSearchParams(location.search).get("raum") || "").toUpperCase();
 
   const beitreten = `

@@ -214,7 +214,7 @@ const QuartettTisch3D = (() => {
       this.uhr = new THREE.Clock();
       const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
       r.setPixelRatio(Math.min(2, devicePixelRatio || 1));
-      r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+      r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; GN.grafikAnwenden?.(r);
       r.toneMapping = THREE.ACESFilmicToneMapping; r.outputColorSpace = THREE.SRGBColorSpace;
       host.appendChild(r.domElement);
       this.schilder = document.createElement("div"); this.schilder.className = "q3d-schilder"; host.appendChild(this.schilder);

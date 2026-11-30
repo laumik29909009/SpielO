@@ -6,6 +6,10 @@ const Ton = (() => {
   let an = true, lautstaerke = 0.8;
   try { an = localStorage.getItem("ton") !== "aus"; const l = parseFloat(localStorage.getItem("lautstaerke")); if (l >= 0 && l <= 1) lautstaerke = l; } catch {}
   let serieZaehler = 0, serieZeit = 0;
+  // Tab im Hintergrund: Effekte stumm (Spiele laufen weiter, piepen aber nicht im Hintergrund)
+  document.addEventListener("visibilitychange", () => {
+    if (master && ctx) master.gain.setTargetAtTime(document.hidden ? 0 : lautstaerke, ctx.currentTime, 0.05);
+  });
 
   function kontext() {
     if (!an) return null;

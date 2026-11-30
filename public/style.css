@@ -1647,3 +1647,31 @@ html[data-reaktionen="aus"] .reaktion-box { display: none; }
 .profil-fuss { display: grid; gap: 6px; justify-items: start; }
 .sync-code { width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; font-size: 0.72rem; word-break: break-all; }
 @media (max-width: 520px) { .profil-ayris { grid-template-columns: repeat(2, 1fr); } }
+
+/* ---------- Barrierefreiheit: Textgröße, Kontrast, Tastatur ---------- */
+html[data-text="klein"] { font-size: 93.75%; }
+html[data-text="gross"] { font-size: 112.5%; }
+html[data-text="riesig"] { font-size: 125%; }
+html[data-kontrast="an"] body, html[data-kontrast="an"] [data-farbe] { --leise: #e3e8f2 !important; --rand-stark: rgba(255, 255, 255, 0.55) !important; }
+html[data-kontrast="an"] .btn.zweit, html[data-kontrast="an"] .icon-btn { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55); }
+html[data-kontrast="an"] .leise { opacity: 1; }
+:where(button, a, [tabindex], input, select, summary, textarea):focus-visible { outline: 3px solid var(--gold, #ffcf3f); outline-offset: 2px; }
+/* Einheitlicher Spielrahmen: Steuerungshinweis */
+.steuer-hinweis { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 80; width: min(520px, calc(100% - 24px)); box-sizing: border-box;
+  display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: start; padding: 14px 14px 14px 16px; border-radius: 18px;
+  background: color-mix(in srgb, var(--flaeche) 94%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 0 0 1px var(--rand-stark), 0 18px 40px rgba(0, 0, 0, 0.45); animation: hinweis-rein 0.45s cubic-bezier(.2, 1.2, .3, 1); }
+.steuer-hinweis > span { font-size: 1.8rem; }
+.steuer-hinweis b { color: var(--gold); }
+.steuer-hinweis p { margin: 4px 0 0; font-size: 0.9rem; line-height: 1.35; }
+.steuer-hinweis.weg { opacity: 0; transform: translate(-50%, 20px); transition: 0.35s; }
+@keyframes hinweis-rein { from { transform: translate(-50%, 30px); opacity: 0; } }
+.hilfe-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.hilfe-regeln { font-size: 0.9rem; color: var(--leise); }
+.e-zeile .segment.klein button { padding: 6px 10px; }
+@media (max-width: 400px) { body.im-spiel #profilBtn, body.im-spiel #musikBtn { display: none; } }
+@media (max-width: 520px) {
+  .e-zeile:has(> .segment) { flex-direction: column; align-items: stretch; gap: 8px; }
+  .e-zeile > .segment { display: flex; width: 100%; flex-wrap: nowrap; }
+  .e-zeile > .segment button { flex: 1; padding: 8px 4px; }
+}

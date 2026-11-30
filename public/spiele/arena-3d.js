@@ -59,7 +59,7 @@ window.ArenaBuehne3D = (() => {
       this.uhr = new THREE.Clock();
       const r = this.renderer = new THREE.WebGLRenderer({ antialias: !handy(), alpha: false, powerPreference: "high-performance" });
       r.setPixelRatio(Math.min(handy() ? 1.5 : 1.75, devicePixelRatio || 1));
-      r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+      r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; GN.grafikAnwenden?.(r);
       r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.outputColorSpace = THREE.SRGBColorSpace;
       host.appendChild(r.domElement);
       const s = this.szene = new THREE.Scene();

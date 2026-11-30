@@ -13,12 +13,14 @@
   const wenigBewegung = () => html.dataset.animationen === "aus" || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // ---------- Einstellungen laden ----------
-  const EIN = { animationen: "an", farbsicht: "aus", vibration: "an", reaktionen: "an" };
+  const EIN = { animationen: "an", farbsicht: "aus", vibration: "an", reaktionen: "an", kontrast: "aus", text: "normal" };
   for (const k of Object.keys(EIN)) { const v = GN.speicher("e_" + k); if (v) EIN[k] = v; }
   function anwenden() {
     html.dataset.animationen = EIN.animationen;
     html.dataset.farbsicht = EIN.farbsicht;
     html.dataset.reaktionen = EIN.reaktionen;
+    html.dataset.kontrast = EIN.kontrast;
+    html.dataset.text = EIN.text;
   }
   anwenden();
 
@@ -229,10 +231,16 @@
         <div class="e-zeile"><span><b>🔊 Soundeffekte</b><small>Lautstärke der Spielgeräusche</small></span>
           <span class="e-laut"><button class="icon-btn klein" id="eTonAus" aria-label="Soundeffekte an/aus">${Ton.an ? "🔊" : "🔇"}</button><input type="range" id="eLaut" min="0" max="100" step="5" value="${laut}" aria-label="Lautstärke"><em id="eLautZahl">${laut}%</em></span></div>
         ${schalter("animationen", "✨ Animationen", "Aus: weniger Bewegung, kein Wackeln, schlichte Übergänge")}
-        ${schalter("farbsicht", "🎨 Farbsicht-Hilfe", "Zusätzliche Formen auf farbigen Karten (z. B. GoonO)", "an", "aus")}
+        ${schalter("farbsicht", "🎨 Farbsicht-Hilfe", "Zusätzliche Formen auf farbigen Karten (GoonO) und Spielerzeichen im Feldzug", "an", "aus")}
+        ${schalter("kontrast", "🌓 Hoher Kontrast", "Hellere Nebentexte und deutlichere Ränder", "an", "aus")}
+        <div class="e-zeile"><span><b>🔠 Textgröße</b><small>Gilt für die ganze Seite</small></span>
+          <span class="segment klein">${[["klein", "A−"], ["normal", "A"], ["gross", "A+"], ["riesig", "A++"]].map(([k, t]) => `<button data-text="${k}" class="${EIN.text === k ? "aktiv" : ""}" aria-label="Textgröße ${k}">${t}</button>`).join("")}</span></div>
+        <div class="e-zeile"><span><b>🎮 3D-Grafik</b><small>Auto passt sich deinem Gerät an. Niedrig spart Akku. Wirkt ab dem nächsten Spiel.</small></span>
+          <span class="segment klein">${[["auto", "Auto"], ["hoch", "Hoch"], ["mittel", "Mittel"], ["niedrig", "Niedrig"]].map(([k, t]) => `<button data-grafik="${k}" class="${(GN.grafikStufe?.() || "auto") === k ? "aktiv" : ""}">${t}</button>`).join("")}</span></div>
         ${schalter("vibration", "📳 Vibration", "Kurzes Vibrieren, wenn du dran bist (nur Handy)")}
         ${schalter("reaktionen", "😀 Emoji-Reaktionen", "Knopf unten links und fliegende Emojis der anderen")}
-        <div class="e-zeile"><span><b>🎵 Hintergrundmusik</b><small>Stücke und Lautstärke wählst du über den Notenknopf oben</small></span><button class="btn zweit klein" id="eMusik">Öffnen</button></div>
+        <div class="e-zeile"><span><b>🎵 Musik</b><small>Lautstärke getrennt von den Effekten · Stücke über den Notenknopf</small></span>
+          <span class="e-laut"><button class="btn zweit klein" id="eMusik" aria-label="Musik-Auswahl öffnen">🎵</button><input type="range" id="eMusikLaut" min="0" max="100" step="5" value="${Math.round(GN.musikLautstaerke?.() ?? 35)}" aria-label="Musiklautstärke"><em id="eMusikZahl">${Math.round(GN.musikLautstaerke?.() ?? 35)}%</em></span></div>
       </div>
       <p class="leise klein-text e-fuss">Gilt nur auf diesem Gerät.</p>`;
     $("[data-schliessen]", d).onclick = () => d.close();
@@ -248,6 +256,10 @@
     regler.onchange = () => Ton.serie(3);
     $("#eTonAus", d).onclick = (ev) => { const an = Ton.umschalten(); ev.currentTarget.textContent = an ? "🔊" : "🔇"; const t = $("#tonBtn"); if (t) t.textContent = an ? "🔊" : "🔇"; };
     $("#eMusik", d).onclick = () => { d.close(); $("#musikBtn")?.click(); };
+    const mr = $("#eMusikLaut", d);
+    mr.oninput = () => { GN.musikLautstaerke?.(+mr.value); $("#eMusikZahl", d).textContent = mr.value + "%"; };
+    d.querySelectorAll("[data-text]").forEach((b) => (b.onclick = () => { EIN.text = b.dataset.text; GN.speicher("e_text", EIN.text); anwenden(); Ton.klick(); d.querySelectorAll("[data-text]").forEach((x) => x.classList.toggle("aktiv", x === b)); }));
+    d.querySelectorAll("[data-grafik]").forEach((b) => (b.onclick = () => { GN.speicher("grafik", b.dataset.grafik); Ton.klick(); d.querySelectorAll("[data-grafik]").forEach((x) => x.classList.toggle("aktiv", x === b)); }));
     return d;
   }
   if (knopf) knopf.onclick = () => { Ton.klick(); const d = fenster(); d.showModal(); };

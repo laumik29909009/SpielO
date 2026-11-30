@@ -60,7 +60,7 @@
       <g filter="url(#fzSchatten)">${Object.entries(g.pfade).map(([gid, d]) => `<path d="${d}" class="fz-gebiet" data-g="${gid}" data-kont="${g.byId[gid].kontinent}" style="--kont:${g.k.kontinente[g.byId[gid].kontinent].farbe}"/>`).join("")}</g>
       <path d="${g.grenzen}" class="fz-grenze"/><path d="${g.kontGrenzen}" class="fz-kontgrenze"/><path d="${g.kueste}" class="fz-kueste"/>
       ${klein ? "" : `<g class="fz-pfeile"></g>
-      ${Object.entries(g.zentren).map(([gid, [x, y]]) => `<g class="fz-marke" data-m="${gid}" transform="translate(${f2(x)} ${f2(y)})"><text class="fz-name" y="-9">${esc(g.byId[gid].name)}</text><circle r="6.6"/><text class="fz-zahl" dy="2.4">0</text></g>`).join("")}`}
+      ${Object.entries(g.zentren).map(([gid, [x, y]]) => `<g class="fz-marke" data-m="${gid}" transform="translate(${f2(x)} ${f2(y)})"><text class="fz-name" y="-9">${esc(g.byId[gid].name)}</text><circle r="6.6"/><text class="fz-zahl" dy="2.4">0</text><text class="fz-sym" x="6" y="-4"></text></g>`).join("")}`}
     </svg>`;
   }
 
@@ -97,6 +97,9 @@
   // ---------- Spiel ----------
   const meins = (z, gid) => z.gebiete[gid]?.b === GN.ich;
   const farbe = (z, id) => z.farben?.[id] || "#888";
+  // Farbsicht-Hilfe: jedes Reich hat zusätzlich ein eigenes Zeichen
+  const ZEICHEN = ["●", "▲", "■", "◆", "★", "✚"];
+  const zeichen = (z, id) => ZEICHEN[z.reihenfolge.indexOf(id)] || "";
   function zeige(z, vorher) {
     if (z.phase === "ende") {
       if (/podest/.test(GN.ansicht)) return;
@@ -165,6 +168,8 @@
       const zahl = $(".fz-zahl", m);
       if (zahl.textContent !== String(x.t)) { zahl.textContent = x.t; m.classList.remove("zuck"); void m.getBBox; requestAnimationFrame(() => m.classList.add("zuck")); }
       $("circle", m).style.fill = farbe(z, x.b);
+      const sym = $(".fz-sym", m);
+      if (sym.textContent !== zeichen(z, x.b)) sym.textContent = zeichen(z, x.b);
       m.classList.toggle("sel", gid === sel || gid === ziel);
     }
   }
@@ -174,7 +179,7 @@
       const s = GN.spieler(id), raus = z.raus.includes(id);
       const gebiete = Object.values(z.gebiete).filter((x) => x.b === id).length;
       return `<div class="fz-sp ${id === z.dran ? "dran" : ""} ${raus ? "raus" : ""} ${id === ich ? "ich" : ""}" style="--f:${farbe(z, id)}">
-        <i></i><span>${s.avatar} ${esc(id === ich ? "Du" : s.name)}${z.vertreten?.includes(id) ? " 🤖" : ""}</span>
+        <i></i><span><em class="fz-sp-sym">${zeichen(z, id)}</em>${s.avatar} ${esc(id === ich ? "Du" : s.name)}${z.vertreten?.includes(id) ? " 🤖" : ""}</span>
         <small>${raus ? "💀 ausgeschieden" : `🗺️ ${gebiete} · 🪖 ${z.truppen[id]} · 🃏 ${z.kartenAnzahl[id]} · +${z.verstaerkung[id]}`}</small></div>`;
     }).join("");
     const k = geometrie(z.karte).k;

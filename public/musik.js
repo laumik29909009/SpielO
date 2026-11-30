@@ -118,6 +118,7 @@
   audio.addEventListener("pause", zeichne);
 
   // Spielmusik an/aus (wird bei jedem Spielstand aufgerufen; id = laufendes Spiel oder null)
+  GN.musikLautstaerke = (wert) => { if (wert != null) { setzeLautstaerke(wert); zeichne?.(); } return lautstaerke; };
   GN.musikFuerSpiel = (id) => {
     const m = SPIELMUSIK[id];
     const aktiv = richtung?.spielmusik || null;
