@@ -38,6 +38,21 @@ mit Quellen, pro Thema 3–5 konkrete Empfehlungen für SpielO und was wir bewus
 Vorgehen: Recherche-Agenten pro Thema (Skill koordiniert sie), Ergebnisse zusammenführen, mit dem Plan abgleichen
 (was ändert sich an A–L?), dann Bericht + kurze Zusammenfassung zur Freigabe. **Erst danach** wird gecodet.
 
+### 0b. Ergebnis der Tiefen-Recherche (30.11.2026) → `docs/recherche/reports/Spieledesign Recherche für SpielO.md`
+Rohnotizen der 7 Recherche-Themen: `docs/recherche/research_notes/`. Was sich dadurch am Plan ändert:
+- **Bewegung:** Dauer-Tokens (100/200/300/450 ms, ease-out), View Transitions nur für echte Ansichtswechsel, ein großer Moment pro Ansicht.
+  Schalter „Bewegung: normal/reduziert“ – reduziert behält die Spannung (Hochzählen, gestaffelte Siegerehrung), nur Konfetti/Wackeln/Kamerafahrten aus.
+- **Effekte („Juice“):** mittlere Stärke als Standard (umgekehrte U-Kurve), starke Effekte nur bei eigenen Aktionen.
+- **Lobby 2.0 / Bibliothek:** großer Code + QR mit vorausgefülltem Code, nur Name eingeben; Filter-Chips, unpassende Spiele gedimmt mit Grund statt versteckt;
+  Zeitlimit-Schalter (normal/lang/aus); Breakpoints 600/840/1200 px.
+- **Feldzug:** Blitz-Kampf mit Haltepunkt, feste Phasenleiste, große Truppenzahlen, Siegchance vor dem Angriff, Rückgängig nur vor dem Würfeln;
+  3D später mit KayKit Medieval Hexagon / Kenney Castle Kit (CC0), InstancedMesh, Meshopt.
+- **Avatare:** selbst aus Grundformen bauen, kurzes versioniertes JSON im Profil, vom Server geprüft; nie kaufbar, Beitritt nie blockieren. Kein fremder Avatar-Dienst.
+- **Karten:** antippen = anheben, nochmal = ausspielen; Farben immer mit Symbol; Mischen auf dem Server per Fisher-Yates mit `crypto.randomInt`.
+- **Casino:** Quoten sichtbar, Hinweis „Spielgeld, ab 16 empfohlen“; Kenney-Sounds mit Varianten + leichter Tonhöhen-Schwankung.
+- **Nicht machen:** tägliche Login-Serien, Zufallskisten, heimlich verbogene Quoten, Bildschirmwackeln bei Routine, öffentliche Lobbys mit Fremden,
+  Physik-Würfel als Ergebnisquelle.
+
 ### A. Befund Lobby (Design-Kritik)
 - 🔴 **PC ist nur eine breite Handyseite:** eine Spalte mit max. 980 px, links/rechts leerer Raum, alles untereinander → viel Scrollen.
 - 🔴 **Startleiste klebt mitten über den Einstellungen** (PC + iPad): verdeckt Inhalt, wirkt wie ein Fehler.
