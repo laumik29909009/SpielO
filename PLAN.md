@@ -7,7 +7,7 @@
 **Noch offen / nächste Ausbaustufe:** Casino-Pokertisch (Texas Hold'em), Feldzug-3D-Ansicht + weitere Karten (Welt, Europa, Schechingen),
 Hausregeln Feldzug (Nebel des Krieges, neutrale Armeen). **Freunde-Quartett bleibt in Planung (nicht umsetzen).**
 
-## 0k. Großes Design-Update: neue Farbwelt + Spielauswahl in der Lobby (Stand 30.11.2026) – noch NICHT umsetzen, erst auf Zuruf
+## 0k. Großes Design-Update: neue Farbwelt + Spielauswahl in der Lobby (Stand 30.11.2026) – ✅ umgesetzt mit Richtung B + Buchrücken
 
 **Auslöser:** Die Spielauswahl in der Lobby sieht schlecht aus (Screenshot 30.11.): bunte Pillen der Schnellwahl wirken wie
 zufällige Tags, „Ihr spielt“ als Überschrift, zu viele Mini-Tags, der goldene „Spiel wechseln“-Knopf ist schwer und das

@@ -197,6 +197,8 @@ function verarbeiteZustand(z) {
   const vorher = GN.zustand;
   GN.zustand = z;
   document.body.dataset.spiel = z.spiel;
+  // Startseite und Lobby haben die SpielO-Farbwelt, die Spiele ihre eigene
+  document.documentElement.dataset.bereich = z.phase === "lobby" ? "hub" : "spiel";
   GN.musikFuerSpiel?.(z.phase !== "lobby" && z.phase !== "ende" ? z.spiel : null);
   if (vorher?.phase === "lobby" && z.phase !== "lobby") zuletztMerken(z.spiel);
   $("#raumChip").textContent = z.code;
@@ -300,14 +302,15 @@ const REGALE = [
   ["action", "Action & Glück", ["schlange", "casino"]],
 ];
 const spielerZahl = (s) => (s.tags || []).find((t) => /Spieler/.test(t))?.replace(/^\S+\s*/, "") || "";
-function schachtel(id, s, aufbau) {
-  const meist = !aufbau && beliebtheit(id) > 0 && nachBeliebtheit()[0]?.[0] === id;
-  return `<button class="schachtel ${aufbau ? "im-aufbau" : ""}" data-farbe="${id}" data-schachtel="${id}" aria-expanded="false" ${aufbau ? 'aria-disabled="true"' : ""}>
-      <span class="schachtel-deckel spiel-bild">${coverHtml(id, s)}${aufbau ? '<span class="schachtel-sticker">🚧 Bald</span>' : meist ? '<span class="schachtel-sticker">🔥 Beliebt</span>' : ""}</span>
+function schachtel(id, s, aufbau, { wahl = false, aktiv = false, tag = "button" } = {}) {
+  const meist = !aufbau && !wahl && beliebtheit(id) > 0 && nachBeliebtheit()[0]?.[0] === id;
+  const attr = tag !== "button" ? "" : wahl ? `data-wahl="${id}" aria-pressed="${aktiv}"` : `data-schachtel="${id}" aria-expanded="false"`;
+  return `<${tag} class="schachtel ${aufbau ? "im-aufbau" : ""} ${aktiv ? "aktiv" : ""}" data-farbe="${id}" ${attr} ${aufbau ? 'aria-disabled="true"' : ""}>
+      <span class="schachtel-deckel spiel-bild">${coverHtml(id, s)}${aufbau ? '<span class="schachtel-sticker">🚧 Bald</span>' : aktiv ? '<span class="schachtel-sticker">✓ Gewählt</span>' : meist ? '<span class="schachtel-sticker">🔥 Beliebt</span>' : ""}</span>
       <span class="schachtel-etikett"><b>${esc(s.titel)}</b><small>${esc(spielerZahl(s))}</small></span>
-    </button>`;
+    </${tag}>`;
 }
-function regalHtml() {
+function regalHtml({ wahl = null, vorschau = vorschauModus() } = {}) {
   const reihe = nachBeliebtheit().map(([id]) => id);
   const vergeben = new Set(REGALE.flatMap(([, , ids]) => ids));
   const rest = reihe.filter((id) => !vergeben.has(id));
@@ -316,7 +319,7 @@ function regalHtml() {
     const da = ids.filter((id) => GN.spiele[id]).sort((a, b) => reihe.indexOf(a) - reihe.indexOf(b));
     if (!da.length) return "";
     return `<div class="regal" data-regal="${key}">
-        <div class="regal-fach">${da.map((id) => schachtel(id, GN.spiele[id], imAufbau(id) && !vorschauModus())).join("")}</div>
+        <div class="regal-fach">${da.map((id) => schachtel(id, GN.spiele[id], imAufbau(id) && !vorschau, { wahl: !!wahl, aktiv: wahl === id })).join("")}</div>
         <div class="regal-brett"><span class="regal-schild">${esc(name)}</span></div>
         <div class="regal-schublade" hidden></div>
       </div>`;
@@ -371,6 +374,7 @@ function zeigeStart() {
   GN.ansicht = "start";
   GN.stoppeTimer();
   document.body.dataset.spiel = "hub";
+  document.documentElement.dataset.bereich = "hub";
   GN.musikFuerSpiel?.(null);
   GN.ansageLeeren?.();
   $("#raumChip").classList.add("versteckt");
@@ -529,21 +533,21 @@ function demnaechstBlock() {
     </div>`;
 }
 
-// „Spiel wechseln“: alle Spiele mit Filter, Tipp wählt und schließt
+// „Anderes Spiel aus dem Regal“: dasselbe Regal wie auf der Startseite, Tipp wählt und schließt
 function spielWahlFenster(z) {
   let d = $("#spielWahl");
-  if (!d) { d = document.createElement("dialog"); d.id = "spielWahl"; d.className = "fenster spielwahl-fenster"; document.body.appendChild(d); d.addEventListener("click", (ev) => ev.target === d && d.close()); }
-  d.innerHTML = `<div class="fenster-kopf"><h2>🎮 Spiel wählen</h2><button class="icon-btn klein" data-zu aria-label="Schließen">✕</button></div>
-    <div class="fenster-inhalt">
-      ${filterLeiste("wahl", speicher("filter-wahl") || "alle")}
-      <div class="spiele-gitter zwei" id="wahlGitter">
-        ${nachBeliebtheit().map(([id, s]) => imAufbau(id) && !z.vorschau ? "" : spielKarte(id, imAufbau(id) ? { ...s, tags: ["🚧 Vorschau", ...s.tags] } : s, { aktiv: z.spiel === id, alsKnopf: true })).join("")}
-      </div>
-    </div>`;
+  if (!d) { d = document.createElement("dialog"); d.id = "spielWahl"; d.className = "fenster spielwahl-fenster regal-sheet"; document.body.appendChild(d); d.addEventListener("click", (ev) => ev.target === d && d.close()); }
+  d.innerHTML = `<div class="fenster-kopf"><h2>Spiel aus dem Regal nehmen</h2><button class="icon-btn klein" data-zu aria-label="Schließen">✕</button></div>
+    <div class="fenster-inhalt">${regalHtml({ wahl: z.spiel, vorschau: !!z.vorschau })}</div>`;
   $("[data-zu]", d).onclick = () => d.close();
-  filterBinden($("#wahlGitter", d), "wahl");
-  $$("[data-spiel-wahl]", d).forEach((b) => (b.onclick = () => { Ton.klick(); socket.emit("spielWaehlen", b.dataset.spielWahl); d.close(); scrollTo({ top: 0, behavior: "smooth" }); }));
+  $$("[data-wahl]", d).forEach((b) => (b.onclick = () => {
+    if (b.classList.contains("im-aufbau")) return toast(`${GN.spiele[b.dataset.wahl].titel} ist noch im Aufbau.`);
+    Ton.klick(); b.classList.add("rausgezogen");
+    socket.emit("spielWaehlen", b.dataset.wahl);
+    setTimeout(() => { d.close(); scrollTo({ top: 0, behavior: "smooth" }); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 260);
+  }));
   d.showModal();
+  $(".schachtel.aktiv", d)?.scrollIntoView({ block: "nearest", inline: "center" });
 }
 
 // Spieleabend: Gesamtwertung über alle Spiele des Abends
@@ -716,17 +720,19 @@ function zeigeLobby() {
       <button class="btn zweit" id="teilenBtn">📱 Einladen</button>
     </section>
 
-    <section class="kapitel spiel-kopf" data-farbe="${z.spiel}">
-      <span class="spiel-kopf-bild spiel-bild">${coverHtml(z.spiel, spiel)}</span>
-      <div class="spiel-kopf-text">
-        <span class="leise klein-text">${host ? "Ihr spielt" : "Der Host hat gewählt"}</span>
+    <section class="spielkiste ${host ? "" : "gast"}">
+      <div class="spielkiste-schachtel">${schachtel(z.spiel, spiel, false, { tag: "div" })}</div>
+      <div class="spielkiste-text">
         <h2>${esc(spiel.titel)}</h2>
         <p>${esc(spiel.kurz || spiel.beschreibung || "")}</p>
-        <div class="spiel-tags">${(spiel.tags || []).map((t) => `<span>${t}</span>`).join("")}</div>
+        ${host ? `<button class="btn" id="wechselnBtn">Anderes Spiel<span class="lang"> aus dem Regal</span></button>` : `<p class="leise klein-text">Der Gastgeber wählt das Spiel.</p>`}
       </div>
-      ${host ? `<button class="btn" id="wechselnBtn">🔄 Spiel wechseln</button>` : ""}
+      ${host ? `<div class="buchruecken" aria-label="Zuletzt gespielt">
+        <div class="buchruecken-reihe">${schnellwahl(z.spiel).slice(0, 4).map((id, i) => `<button class="ruecken" data-spiel-wahl="${id}" data-farbe="${id}" style="--h:${[100, 92, 104, 96][i]}%" title="${esc(GN.spiele[id].titel)} wählen" aria-label="${esc(GN.spiele[id].titel)} wählen"><span class="ruecken-icon" aria-hidden="true">${GN.spiele[id].icon}</span><span class="ruecken-titel">${esc(GN.spiele[id].titel)}</span></button>`).join("")}</div>
+        <div class="buchruecken-brett"></div>
+        <small>Zuletzt gespielt</small>
+      </div>` : ""}
     </section>
-    ${host ? `<div class="schnellwahl" aria-label="Schnell wechseln">${schnellwahl(z.spiel).map((id) => `<button data-spiel-wahl="${id}" data-farbe="${id}"><span>${GN.spiele[id].icon}</span>${esc(GN.spiele[id].titel)}</button>`).join("")}</div>` : ""}
 
     <section class="kapitel" id="spielEinstellungen">
       <div class="einstellungen-kopf">

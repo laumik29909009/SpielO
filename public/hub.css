@@ -1,0 +1,139 @@
+/* =============================================================
+   SpielO-Farbwelt „Karton & Druckfarbe“ (Startseite + Lobby)
+   Gilt nur, solange <html data-bereich="hub"> gesetzt ist; die Spiele behalten ihre eigenen Welten.
+   Karton als Grund, Papierweiß für Etiketten und Text, Kobalt für Knöpfe, Zinnober für Schilder.
+   ============================================================= */
+html[data-bereich="hub"] body {
+  --karton-dunkel: #2a1c12;
+  --karton: #a47148;
+  --karton-hell: #c98d5c;
+  --papier: #fbf5ea;
+  --kobalt: #2d5be3;
+  --kobalt-tief: #18388f;
+  --zinnober: #e2462f;
+
+  --bg: var(--karton-dunkel);
+  --flaeche: #3a2819;
+  --flaeche-2: #4b3423;
+  --rand: rgba(251, 245, 234, 0.12);
+  --rand-stark: rgba(251, 245, 234, 0.3);
+  --text: var(--papier);
+  --leise: #d9c7ae;
+  --gold: #a9bcff;           /* hervorgehobener Text: helles Kobalt, gut lesbar auf Karton */
+  --gold-2: var(--kobalt);
+  --gold-text: #fff;
+  --btn-schatten: var(--kobalt-tief);
+  --glow-1: rgba(45, 91, 227, 0.16);
+  --glow-2: rgba(226, 70, 47, 0.1);
+  --glow-3: rgba(164, 113, 72, 0.18);
+  --konfetti: #2d5be3, #e2462f, #fbf5ea, #c98d5c, #f2b33d;
+  --radius: 8px;
+  --font: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-titel: "Archivo", "Atkinson Hyperlegible", system-ui, sans-serif;
+  background-color: var(--bg);
+}
+/* Wellpappe: kaum sichtbare senkrechte Riefen im Grund */
+html[data-bereich="hub"] body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.018) 0 2px, transparent 2px 9px);
+}
+
+/* ---------- Schrift ---------- */
+html[data-bereich="hub"] :is(h1, h2, h3, .kapitel-titel, .regal-ueberschrift, .fenster-kopf h2) {
+  font-family: var(--font-titel); font-stretch: 75%; font-weight: 800; letter-spacing: 0;
+}
+html[data-bereich="hub"] .spielo-logo { font-family: "Outfit", system-ui, sans-serif; font-stretch: 100%; --gold: #c58bff; --gold-2: #ff5fa8; } /* Marke bleibt */
+html[data-bereich="hub"] .hero-satz { font-size: clamp(1.02rem, 3.6vw, 1.15rem); }
+
+/* ---------- Knöpfe: Kobalt, eckiger, gedruckter Schatten ---------- */
+html[data-bereich="hub"] .btn:not(.zweit):not(.link) { background: var(--kobalt); color: #fff; border-radius: 6px; box-shadow: 0 5px 0 var(--kobalt-tief), 0 10px 20px rgba(0, 0, 0, 0.25); }
+html[data-bereich="hub"] .btn:not(.zweit):not(.link):active { box-shadow: 0 1px 0 var(--kobalt-tief); }
+html[data-bereich="hub"] .btn.zweit { background: transparent; color: var(--papier); box-shadow: inset 0 0 0 2px var(--rand-stark); }
+html[data-bereich="hub"] .btn.zweit:hover { box-shadow: inset 0 0 0 2px var(--papier); }
+html[data-bereich="hub"] .eingang-knoepfe #sofortBtn, html[data-bereich="hub"] .eingang-zeile .btn { background: var(--zinnober); color: #fff; box-shadow: 0 5px 0 #8f2416; }
+html[data-bereich="hub"] .feld { border-radius: 6px; background: #1f140c; border-color: var(--rand-stark); }
+html[data-bereich="hub"] .kapitel, html[data-bereich="hub"] .karte { border-radius: 10px; }
+html[data-bereich="hub"] .segment button.aktiv, html[data-bereich="hub"] .aktiv-knopf { background: var(--kobalt); color: #fff; }
+
+/* ---------- Regal in Karton ---------- */
+html[data-bereich="hub"] {
+  --holz: var(--karton, #a47148);
+}
+html[data-bereich="hub"] .regal-fach { background: linear-gradient(180deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.15)); border-radius: 6px 6px 0 0; }
+html[data-bereich="hub"] .regal-brett { background: linear-gradient(180deg, #d9a273 0 3px, #a47148 3px 11px, #6e4528 11px); }
+html[data-bereich="hub"] .regal-schild { background: var(--zinnober); color: #fff; box-shadow: 0 2px 0 #8f2416; border-radius: 3px; font-family: var(--font-titel); font-stretch: 75%; font-weight: 800; font-size: 0.86rem; }
+/* Etikett wie bedrucktes Papier */
+html[data-bereich="hub"] .schachtel-etikett { background: var(--papier); }
+html[data-bereich="hub"] .schachtel-etikett b { color: var(--karton-dunkel); font-family: var(--font-titel); font-stretch: 75%; font-size: 1.02rem; }
+html[data-bereich="hub"] .schachtel-etikett small { color: #6d5a44; }
+html[data-bereich="hub"] .schachtel[aria-expanded="true"], html[data-bereich="hub"] .schachtel.aktiv { box-shadow: 0 0 0 3px var(--kobalt), 0 18px 26px rgba(0, 0, 0, 0.5); }
+html[data-bereich="hub"] .schachtel:focus-visible { outline-color: var(--kobalt); }
+html[data-bereich="hub"] .schublade-text h3 { color: var(--gold); }
+
+/* =============================================================
+   Lobby: Spielkiste (gewähltes Spiel) mit Buchrücken der zuletzt gespielten Spiele
+   ============================================================= */
+.spielkiste {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 22px; align-items: end;
+  padding: 18px 20px 16px; margin: 10px 0 18px; border-radius: 10px;
+  background: var(--flaeche); box-shadow: inset 0 0 0 1px var(--rand);
+}
+.spielkiste-schachtel .schachtel { width: 150px; cursor: default; }
+.spielkiste-schachtel .schachtel:hover { transform: none; }
+.spielkiste-text { align-self: center; min-width: 0; }
+.spielkiste-text h2 { margin: 0 0 6px; font-size: clamp(1.6rem, 4.2vw, 2.2rem); line-height: 1.02; }
+.spielkiste-text p { margin: 0 0 14px; color: var(--leise); max-width: 46ch; line-height: 1.45; }
+
+/* Buchrücken: schmale Schachtelseiten mit senkrechtem Titel, stehen auf einem kleinen Brett */
+.buchruecken { display: grid; justify-items: center; gap: 0; }
+.buchruecken-reihe { display: flex; align-items: flex-end; gap: 4px; height: 150px; padding: 0 6px; }
+.ruecken {
+  all: unset; box-sizing: border-box; cursor: pointer; position: relative;
+  width: 34px; height: var(--h, 100%); border-radius: 3px 3px 1px 1px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0 10px;
+  /* gewölbte Pappe in der Farbe des Spiels */
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.35), rgba(255, 255, 255, 0.08) 22%, rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.12) 80%, rgba(0, 0, 0, 0.4)),
+    var(--flaeche-2, #555);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  transition: transform 0.22s cubic-bezier(.2, .9, .3, 1.2), box-shadow 0.22s;
+}
+/* gedruckte Zierstreifen oben und unten in der Akzentfarbe des Spiels */
+.ruecken::before, .ruecken::after { content: ""; position: absolute; left: 4px; right: 4px; height: 3px; border-radius: 1px; background: var(--gold, #fbf5ea); opacity: 0.85; }
+.ruecken::before { top: 30px; }
+.ruecken::after { bottom: 5px; }
+.ruecken-icon { font-size: 1rem; line-height: 1; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5)); }
+.ruecken-titel {
+  writing-mode: vertical-rl; transform: rotate(180deg); flex: 1; min-height: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  margin-top: 4px; font-family: var(--font-titel, sans-serif); font-stretch: 75%; font-weight: 800; font-size: 0.8rem; letter-spacing: 0.01em;
+  color: var(--gold, #fbf5ea); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+}
+.ruecken:hover, .ruecken:focus-visible { transform: translateY(-10px); box-shadow: 0 10px 14px rgba(0, 0, 0, 0.45); }
+.ruecken:focus-visible { outline: 3px solid var(--kobalt, #2d5be3); outline-offset: 3px; }
+.buchruecken-brett { width: 100%; height: 9px; border-radius: 2px; background: linear-gradient(180deg, #d9a273 0 2px, #a47148 2px 7px, #6e4528 7px); box-shadow: 0 6px 10px rgba(0, 0, 0, 0.35); }
+.buchruecken small { margin-top: 6px; color: var(--leise); font-size: 0.76rem; }
+
+/* Regal von unten (Spielwechsel) */
+.regal-sheet { width: min(980px, calc(100% - 24px)); max-height: min(86vh, 900px); }
+.regal-sheet .fenster-inhalt { overflow: auto; }
+.regal-sheet .regal:first-child { margin-top: 6px; }
+.schachtel.rausgezogen { transform: translateY(-22px) scale(1.05) !important; transition: transform 0.25s ease-out; }
+
+@media (max-width: 760px) {
+  .spielkiste { grid-template-columns: auto 1fr; gap: 14px; align-items: center; padding: 14px; }
+  .spielkiste-schachtel .schachtel { width: 112px; grid-template-rows: 104px auto; }
+  .spielkiste-text .btn { width: 100%; }
+  .buchruecken { grid-column: 1 / -1; justify-items: stretch; }
+  .buchruecken-reihe { height: 118px; justify-content: flex-start; gap: 5px; }
+  .buchruecken small { text-align: left; }
+}
+@media (max-width: 640px) {
+  .regal-sheet { width: 100%; max-width: 100%; max-height: 88vh; margin: auto 0 0; border-radius: 16px 16px 0 0; }
+  .regal-sheet[open] { animation: sheet-hoch 0.32s cubic-bezier(.2, .9, .3, 1); }
+  .regal-sheet .regal { margin-inline: -16px; }
+}
+@keyframes sheet-hoch { from { transform: translateY(40%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ruecken, .regal-sheet[open], .schachtel.rausgezogen { transition: none; animation: none; } }
+
+html[data-bereich="hub"] .eingang-knoepfe #sofortBtn { flex-direction: column; gap: 0; }
+@media (max-width: 420px) { .spielkiste-text .btn .lang { display: none; } .spielkiste-text h2 { font-size: 1.5rem; } }
