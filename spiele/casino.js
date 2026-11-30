@@ -6,6 +6,7 @@
 // =============================================================
 const crypto = require("crypto");
 const { tf } = require("./tempo");
+const DB = require("../datenbank");
 
 const zufall = (n) => crypto.randomInt(n);
 const MAX_KONTO = 1e9;
@@ -79,8 +80,20 @@ function buchen(raum, id, betrag) {
   d.konto[id] = Math.max(0, Math.min(MAX_KONTO, Math.round((d.konto[id] || 0) + betrag)));
   if (raum.spieler[id]) raum.spieler[id].punkte = d.konto[id];
 }
+const bestenTimer = new Map();
+function bestenlisteMerken(raum, id) {
+  if (!DB.aktiv || !raum.spieler[id]) return;
+  clearTimeout(bestenTimer.get(id));
+  bestenTimer.set(id, setTimeout(() => {
+    bestenTimer.delete(id);
+    const konto = raum.daten?.konto?.[id], name = raum.spieler[id]?.name;
+    if (konto == null || !name) return;
+    DB.bestenlisteSetzen({ geraet: id, name: String(name).slice(0, 16), konto: Math.floor(konto) });
+  }, 5000));
+}
 function gewinnMelden(raum, id, einsatz, rueck, tisch) {
   const d = raum.daten;
+  bestenlisteMerken(raum, id);
   const b = (d.bilanz[id] ||= { gesetzt: 0, zurueck: 0, groesster: 0, runden: 0 });
   b.gesetzt += einsatz; b.zurueck += rueck; b.runden++;
   const netto = rueck - einsatz;
@@ -324,7 +337,7 @@ function tischBesetzt(d) {
 }
 
 module.exports = {
-  meta: () => ({ tische: TISCHE.map((id) => ({ id, name: NAMEN[id] })), symbole: SYMBOLE.map(([s]) => s), drei: DREI, zweiKirschen: ZWEI_KIRSCHEN, slotEinsaetze: SLOT_EINSAETZE, rot: [...ROT], grenzen: { rMin: R_MIN, rFeld: R_MAX_FELD, bjMin: BJ_MIN, bjMax: BJ_MAX } }),
+  meta: () => ({ bestenliste: DB.aktiv, tische: TISCHE.map((id) => ({ id, name: NAMEN[id] })), symbole: SYMBOLE.map(([s]) => s), drei: DREI, zweiKirschen: ZWEI_KIRSCHEN, slotEinsaetze: SLOT_EINSAETZE, rot: [...ROT], grenzen: { rMin: R_MIN, rFeld: R_MAX_FELD, bjMin: BJ_MIN, bjMax: BJ_MAX } }),
   standardEinstellungen: () => ({ tisch: "roulette" }),
   einstellungenSetzen(alt, e) {
     const n = { ...alt };

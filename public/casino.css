@@ -163,3 +163,10 @@ body[data-spiel="casino"], [data-farbe="casino"] {
   .bj-filz { min-height: 320px; border-radius: 0 0 40% 40% / 0 0 14% 14%; }
 }
 @media (prefers-reduced-motion: reduce) { .ce-glanz, .sl-krone, .rl-f.sieg { animation: none; } }
+
+/* Bestenliste */
+.cs-beste { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.cs-beste li { display: grid; grid-template-columns: 2.2em 1fr auto; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; background: var(--flaeche-2); }
+.cs-beste li.ich { box-shadow: inset 0 0 0 2px var(--gold); }
+.cs-beste span { font-size: 1.2rem; text-align: center; }
+.cs-beste em { font-style: normal; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; }

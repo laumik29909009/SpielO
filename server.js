@@ -61,11 +61,31 @@ function meldungSpeichern(m) {
   if (MELDUNGEN.length > 500) MELDUNGEN.shift();
   console.log("⚑ Frage gemeldet:", JSON.stringify(m));
   require("fs").writeFile(MELDUNG_DATEI, JSON.stringify(MELDUNGEN), () => {});
+  DB.meldungSpeichern(m);
 }
 function gespielt(spiel) {
   GESPIELT[spiel] = (GESPIELT[spiel] || 0) + 1;
   clearTimeout(beliebtTimer);
   beliebtTimer = setTimeout(() => require("fs").writeFile(BELIEBT_DATEI, JSON.stringify(GESPIELT), () => {}), 2000);
+  DB.beliebtheitPlus(spiel);
+}
+// Dauerhafte Daten aus Supabase holen (falls eingerichtet); die Dateien bleiben als Rückfall
+const DB = require("./datenbank");
+if (DB.aktiv) {
+  console.log("Supabase verbunden: Beliebtheit, Meldungen und Casino-Bestenliste werden dauerhaft gespeichert.");
+  DB.beliebtheitLaden().then((b) => { if (b) for (const [k, v] of Object.entries(b)) GESPIELT[k] = Math.max(GESPIELT[k] || 0, v); });
+  DB.meldungenLaden().then((l) => { if (l) { const da = new Set(MELDUNGEN.map((m) => m.zeit)); MELDUNGEN = [...MELDUNGEN, ...l.filter((m) => !da.has(m.zeit))].sort((a, b) => String(a.zeit).localeCompare(String(b.zeit))).slice(-500); } });
+  DB.wachHalten();
+}
+// Casino-Bestenliste: höchstens alle 30 s frisch aus der Datenbank
+let bestenliste = { zeit: 0, liste: null };
+async function casinoBestenliste() {
+  if (!DB.aktiv) return null;
+  if (Date.now() - bestenliste.zeit > 30000) {
+    const l = await DB.bestenlisteLaden(10);
+    if (l) bestenliste = { zeit: Date.now(), liste: l };
+  }
+  return bestenliste.liste;
 }
 // Spiele "im Aufbau" sind nur über den Vorschau-Link wählbar: /?vorschau=1
 const waehlbar = (raum, spiel) => !!SPIELE[spiel] && (!IM_AUFBAU.includes(spiel) || raum.vorschau);
@@ -353,6 +373,7 @@ app.delete("/api/admin/meldung", express.json(), (req, res) => {
   if (i < 0) return res.status(404).json({ fehler: "Nicht gefunden." });
   MELDUNGEN.splice(i, 1);
   require("fs").writeFile(MELDUNG_DATEI, JSON.stringify(MELDUNGEN), () => {});
+  DB.meldungLoeschen(zeit);
   res.json({ ok: true });
 });
 app.post("/api/admin/raumSchliessen", express.json(), (req, res) => {
@@ -443,6 +464,14 @@ io.on("connection", (socket) => {
     const id = saubereId(geraet);
     if (ergebnis && typeof ergebnis === "object") SPIELE.arena.ergebnisMelden({ ...ergebnis, geraet: id });
     socket.emit("arenaTag", SPIELE.arena.tagesStand(id));
+  });
+
+  // Casino: reichste Spieler (Spieler-IDs bleiben auf dem Server, nur „ich“ wird markiert)
+  auf("casinoBestenliste", () => {
+    casinoBestenliste().then((liste) => socket.emit("casinoBestenliste", {
+      aktiv: DB.aktiv,
+      liste: (liste || []).map((z) => ({ name: z.name, konto: z.konto, ich: z.geraet === meineId })),
+    })).catch(() => socket.emit("casinoBestenliste", { aktiv: DB.aktiv, liste: [] }));
   });
 
   auf("raumErstellen", (d) => {

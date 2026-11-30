@@ -100,7 +100,7 @@
     const konto = z.konto[ich];
     const anzeige = konto == null ? "…" : D(konto - (slotLaeuft ? slotZurueckgehalten : 0));
     const andere = z.spieler.filter((s) => s.id !== ich && z.konto[s.id] != null);
-    const html = `<div class="cs-konto"><small>Guthaben</small><b>${anzeige}</b>${konto != null && konto < 10 ? `<button class="btn klein" id="csNachschub">🆘 +200 Д</button>` : ""}</div>
+    const html = `<div class="cs-konto"><small>Guthaben</small><b>${anzeige}</b>${konto != null && konto < 10 ? `<button class="btn klein" id="csNachschub">🆘 +200 Д</button>` : ""}${M().bestenliste ? `<button class="icon-btn klein" id="csBeste" title="Reichste Spieler" aria-label="Bestenliste der reichsten Spieler">🏆</button>` : ""}</div>
       <div class="cs-tabs">${Object.entries(TISCHE).map(([id, t]) => `<button data-tab="${id}" class="${z.tisch === id ? "aktiv" : ""}" ${host ? "" : "disabled"} title="${host ? "Tisch wechseln" : "Nur der Gastgeber wechselt den Tisch"}">${t.icon}<span> ${t.name}</span></button>`).join("")}</div>
       ${andere.length ? `<div class="cs-andere">${andere.map((s) => `<span>${s.avatar} ${esc(s.name)} <b>${D(z.konto[s.id])}</b></span>`).join("")}</div>` : ""}`;
     const box = $("#csKopf");
@@ -108,6 +108,24 @@
     box.dataset.html = html; box.innerHTML = html;
     $$("[data-tab]", box).forEach((b) => (b.onclick = () => { Ton.klick(); GN.aktion("tisch", b.dataset.tab); }));
     $("#csNachschub", box)?.addEventListener("click", () => GN.aktion("nachschub"));
+    $("#csBeste", box)?.addEventListener("click", () => { Ton.klick(); bestenliste(); });
+  }
+  // Bestenliste der reichsten Spieler (aus Supabase, nur wenn verbunden)
+  function bestenliste() {
+    let d = $("#csBesteFenster");
+    if (!d) { d = document.createElement("dialog"); d.id = "csBesteFenster"; d.className = "fenster"; document.body.appendChild(d); d.addEventListener("click", (ev) => ev.target === d && d.close()); }
+    d.innerHTML = `<div class="fenster-kopf"><h2>🏆 Reichste Spieler</h2><button class="icon-btn klein" data-zu aria-label="Schließen">✕</button></div><div class="fenster-inhalt"><p class="leise">Wird geladen …</p></div>`;
+    $("[data-zu]", d).onclick = () => d.close();
+    if (!d.open) d.showModal();
+    GN.socket.once("casinoBestenliste", ({ aktiv, liste }) => {
+      const inhalt = $(".fenster-inhalt", d);
+      if (!inhalt) return;
+      inhalt.innerHTML = !aktiv ? '<p class="leise">Die Bestenliste ist gerade nicht verfügbar.</p>'
+        : !liste.length ? '<p class="leise">Noch niemand drauf – spiel eine Runde, dann stehst du ganz oben.</p>'
+        : `<ol class="cs-beste">${liste.map((z, i) => `<li class="${z.ich ? "ich" : ""}"><span>${["🥇", "🥈", "🥉"][i] || i + 1}</span><b>${esc(z.name)}${z.ich ? " (du)" : ""}</b><em>${D(z.konto)}</em></li>`).join("")}</ol>
+          <p class="leise klein-text">Spielgeld „Ayris“ – kein Echtgeld. Aktualisiert sich nach jeder Runde.</p>`;
+    });
+    GN.socket.emit("casinoBestenliste");
   }
   function ticker(z) {
     for (const t of [...(z.ticker || [])].reverse()) {

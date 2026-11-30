@@ -43,6 +43,8 @@ Testen geschieht über zwei Wege (Skripte nicht im Repo, bei Bedarf neu schreibe
 
 **Daten:** `daten/quiz/` (Katalog für Wissensduell, Millionenfrage, Quizwand; `katalog.js` führt `fragen.js`, `fragen-neu.js`, `fragen-ue18.js` zusammen, Ü18 abschaltbar), `daten/slf/` (Wortlisten + Prüfregeln für den Stadt-Land-Fluss-Schiedsrichter über Wikipedia), `daten/kreuz/` (Raster, Prüfung über Wikidata ohne API-Schlüssel), `daten/feldzug/karten.js` (Karten als Sechseck-Text-Raster, ein Zeichen = ein Gebiet, Nachbarschaften werden berechnet).
 
+**Dauerhafte Daten (`datenbank.js`, Supabase):** nur aktiv mit den Umgebungsvariablen `SUPABASE_URL` + `SUPABASE_SECRET` (geheimer Schlüssel `sb_secret_…`, nur auf dem Server, Header `apikey`). Speichert Beliebtheit, gemeldete Fragen und die Casino-Bestenliste; ohne Variablen Rückfall auf Dateien im Temp-Ordner. Tabellen: `daten/supabase.sql` einmal im Supabase-SQL-Editor ausführen. Spieler-IDs (dienen beim Wiederbeitreten als Ausweis) nie an andere Clients schicken.
+
 **`config.json`:** `wartung`, `wartungInfo`, `imAufbau` (Spiele ausgegraut, testbar über `/?vorschau=1`), `patch` (Neu-Hinweis auf der Startseite: `datum`, `titel`, `punkte`), `musikAus`, `demnaechst`, optional `spende`.
 
 ## Neues Spiel hinzufügen
