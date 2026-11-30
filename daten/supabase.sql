@@ -44,3 +44,9 @@ as $$
 $$;
 revoke execute on function public.beliebtheit_plus(text) from public, anon, authenticated;
 grant execute on function public.beliebtheit_plus(text) to service_role;
+
+-- Zugriffsrechte: Neuere Supabase-Projekte geben neuen Tabellen keine Rechte mehr automatisch.
+-- Nur der Server (Rolle service_role, geheimer Schlüssel) bekommt Zugriff; anon/authenticated bekommen absichtlich nichts.
+grant select, insert, update, delete on table public.beliebtheit to service_role;
+grant select, insert, update, delete on table public.meldungen to service_role;
+grant select, insert, update, delete on table public.casino_bestenliste to service_role;
