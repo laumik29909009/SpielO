@@ -12,6 +12,24 @@ Grundlage: Rundgang + Bildschirmfotos auf PC (1440 px), iPad quer/hoch, iPhone; 
 Recherche (Quellen unten); Skills: frontend-design, threejs-* (loaders, asset-pipeline, animation, performance), design:accessibility-review.
 **Priorität: PC zuerst, dann Tablet, zuletzt Handy.**
 
+### 0. Vorab: Tiefen-Recherche (Skill `/anthropic-skills:deep-research`) – vor dem ersten Code
+Ziel: Bevor gebaut wird, belegte Antworten aus vielen Quellen (Studien, Entwickler-Blogs, GDC-Vorträge, Doku), damit jede
+Umsetzung dem aktuellen Stand der besten Spieleseiten und Spiele entspricht. Ergebnis: ein Bericht `docs/recherche-2026-12.md`
+mit Quellen, pro Thema 3–5 konkrete Empfehlungen für SpielO und was wir bewusst NICHT machen.
+
+| Thema | Forschungsfragen | wofür im Plan |
+|---|---|---|
+| **Animationen auf Webseiten** | Welche Bewegungen wirken hochwertig statt billig (Dauer, Kurven, Choreografie)? Was sagen Studien zu Wahrnehmung/Geduld? View Transitions API, Scroll-Animationen, Reduced Motion. Wie animieren erfolgreiche Spieleseiten Spielauswahl und Ergebnisse? | B, C, D, F2 |
+| **Minigames im Browser** | Was macht kurze Partyspiele fesselnd (Rundenlänge, Feedback, Wiederspielen)? Beispiele: Jackbox, Gartic Phone, skribbl, Kahoot, Wordle. Ein-Tipp-Bedienung auf Handy vs. Maus/Tastatur am PC. | E, F, neue Spiele |
+| **Designs (UI/UX für Spiele)** | Lobby- und Beitritts-Muster („Wie trete ich bei?“), Spieler als Avatare, Ergebnis- und Siegeranzeigen, Tablet-Layouts, Barrierefreiheit in Spielen (Game Accessibility Guidelines). | B, D, C |
+| **3D-Modelle** | Stil-Konsistenz (Low-Poly/Toon), freie Quellen (Kenney, Quaternius, Poly Pizza – Lizenzen prüfen), Dateigröße/Ladezeit im Browser (glTF, Draco/Meshopt, KTX2), Charakter-Baukästen für Avatare, Animation mit wenig Aufwand. | H, I |
+| **Videospiele** | „Game Feel“/„Juice“: Treffer-Feedback, Kamera, Partikel, Sound-Timing – was davon passt zu Partyspielen ohne zu nerven? Belohnungen und Fortschritt ohne Druckmechaniken (fair, keine Lootboxen). | C, F, G |
+| **Brettspiele** | Wie übertragen gute Digital-Umsetzungen (z. B. Board Game Arena, Tabletopia, Catan Universe) Brett, Würfel, Zug-Übersicht und Regeln? Lesbarkeit des Spielstands auf kleinem Bildschirm, Zug-Hinweise, Undo. | H (Feldzug), Baulöwe, Raus da!, Knaben |
+| **Kartenspiele** | Karten-Animationen (Austeilen, Ziehen, Ausspielen), Handkarten am Handy (Fächer, Zoom), Lesbarkeit, Sound (Kenney Casino Audio), Fairness bei Mischen/Zufall, bekannte Spiele ohne Markennachbau. | G, Jonkler, GoonO, Quartett, Casino |
+
+Vorgehen: Recherche-Agenten pro Thema (Skill koordiniert sie), Ergebnisse zusammenführen, mit dem Plan abgleichen
+(was ändert sich an A–L?), dann Bericht + kurze Zusammenfassung zur Freigabe. **Erst danach** wird gecodet.
+
 ### A. Befund Lobby (Design-Kritik)
 - 🔴 **PC ist nur eine breite Handyseite:** eine Spalte mit max. 980 px, links/rechts leerer Raum, alles untereinander → viel Scrollen.
 - 🔴 **Startleiste klebt mitten über den Einstellungen** (PC + iPad): verdeckt Inhalt, wirkt wie ein Fehler.
@@ -102,6 +120,7 @@ Heute: z. B. Städte ≈ 880, Flüsse 141, Tiere ≈ 380, Berufe ≈ 360, Lände
 Danach: Umlaute/Schreibweisen normalisieren, Mehrdeutiges (z. B. „Paris“ als Vorname) erlaubt, Größe ~1–2 MB (nur Server). Wikipedia-Prüfung bleibt als Rückfall.
 
 ### L. Reihenfolge (Vorschlag)
+0. **Tiefen-Recherche** (Abschnitt 0) und Plan danach anpassen.
 1. **Schnelle Fixes** (½ Tag): Avatar-Zentrierung, ✕-Tippziel, Zinnober-Kontrast, Kreuz-Vorschläge weg, Beta-Schilder + „Fehler melden“, Demnächst neu.
 2. **Layout PC → Tablet → Handy** für Startseite + Lobby 2.0 + Spielbibliothek (B, D) – mit Bildschirmfotos auf allen Geräten.
 3. **Rahmen-Stil in den Spielen** (C) + Preis-Schätzer-Bühne (F2).
