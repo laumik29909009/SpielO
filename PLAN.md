@@ -7,6 +7,59 @@
 **Noch offen / nächste Ausbaustufe:** Casino-Pokertisch (Texas Hold'em), Feldzug-3D-Ansicht + weitere Karten (Welt, Europa, Schechingen),
 Hausregeln Feldzug (Nebel des Krieges, neutrale Armeen). **Freunde-Quartett bleibt in Planung (nicht umsetzen).**
 
+## 0k. Großes Design-Update: neue Farbwelt + Spielauswahl in der Lobby (Stand 30.11.2026) – noch NICHT umsetzen, erst auf Zuruf
+
+**Auslöser:** Die Spielauswahl in der Lobby sieht schlecht aus (Screenshot 30.11.): bunte Pillen der Schnellwahl wirken wie
+zufällige Tags, „Ihr spielt“ als Überschrift, zu viele Mini-Tags, der goldene „Spiel wechseln“-Knopf ist schwer und das
+Wechsel-Fenster ist ein anderes Kachelgitter als das neue Regal auf der Startseite. Dazu soll die ganze Seite eine eigene,
+weniger austauschbare Farbwelt bekommen (bisher: Lila-Verlauf + Pink + Gold, Schrift Outfit).
+
+**Idee, die alles verbindet: das Spieleregal überall.** Ein Spiel ist immer dieselbe Schachtel, auf der Startseite,
+in der Lobby und beim Wechseln. Das ist das Wiedererkennungsmerkmal; drumherum bleibt es ruhig.
+
+### Lobby-Kopf neu („Spielkiste“)
+```
+┌──────────────────────────────────────────────────────────────┐
+│ ┌──────┐  Preis-Schätzer                          ▌ ▌ ▌ ▌    │
+│ │ 💶   │  Was kostet ein Windrad? Schätzt …       B J Q F    │  ← Buchrücken: zuletzt gespielt
+│ │______│  [ Anderes Spiel aus dem Regal ]          (antippen = wechseln)
+│ └──────┘                                                      │
+└──────────────────────────────────────────────────────────────┘
+```
+- Links die Schachtel des gewählten Spiels (gleiche Optik wie im Regal), rechts Titel + ein Satz, ohne „Ihr spielt“ und ohne Tag-Wolke.
+- Statt der bunten Pillen: 3–4 **Buchrücken** der zuletzt gespielten Spiele (schmale Schachtel-Seiten mit senkrechtem Titel).
+  Am Handy werden sie zu kleinen waagerechten Rücken in einer Zeile.
+- „Anderes Spiel aus dem Regal“ öffnet ein **Regal von unten** (Bottom-Sheet am Handy, Fenster am PC) mit denselben Brettern wie die Startseite.
+  Schachtel antippen = gewählt, Sheet schließt, die neue Schachtel „rutscht“ in den Kopf (eine einzige Bewegung, nur als Antwort aufs Tippen).
+- Gäste sehen denselben Kopf ohne Knopf und ohne Buchrücken („Der Gastgeber wählt das Spiel“ als leise Zeile).
+
+### Drei Farbrichtungen (nur für Startseite, Lobby, Profil, Fenster – die Spiele behalten ihre eigenen Welten)
+Vorschau-Bild: `paletten.png` (im Chat geschickt am 30.11.).
+- **A · Spieltisch bei Nacht** (Weiterentwicklung): Aubergine `#1d1230`, Petrol-Filz `#12505e`, Würfelweiß `#f6f2ea`,
+  Figurenrot `#e5484d` (Hauptknöpfe), Siegergold `#f2b33d` (nur Schilder/Sieger). Schrift: **Bricolage Grotesque** (Titel) + **Figtree** (Text).
+- **B · Karton & Druckfarbe:** dunkler Karton `#2a1c12`, Karton `#a47148`, Papierweiß `#fbf5ea`, Kobalt `#2d5be3` (Knöpfe),
+  Zinnober `#e2462f` (Schilder), eckigere Formen. Schrift: **Archivo schmal** (Titel) + **Atkinson Hyperlegible** (Text, sehr gut lesbar).
+- **C · Brausepulver (hell):** Himmelblau `#eaf2ff`, Tinte `#1b1d3a`, Brausepink `#ff4f9a` (Knöpfe), Zitrone `#ffd23f`, Minze `#23b89a`,
+  runde Formen. Schrift: **Gabarito** (Titel) + **Figtree** (Text). Achtung: einziger heller Look – alle Fenster, Dialoge und
+  Lobby-Abschnitte brauchen dann helle Varianten (mehr Arbeit, eventuell Dunkel/Hell-Umschalter in den Einstellungen).
+
+### Umsetzung Schritt für Schritt (nach Wahl der Richtung)
+1. **Design-Tokens zentral** in `style.css` (`:root` + `body[data-spiel="hub"]`): Grund, Fläche, Text, Leise, Akzent, Schild, Linie,
+   Radien (Knopf/Karte/Fenster), Schriften. Alle Hub-Seiten (Startseite, Lobby, Raum-Fenster, Profil, Einstellungen, Neu-Fenster,
+   Podest-Rahmen) nur noch über diese Tokens; harte Farbwerte suchen und ersetzen.
+2. **Schriften**: Google-Fonts-Link in `index.html` tauschen (nur benötigte Schnitte, `display=swap`), Type-Scale festlegen
+   (Titel 1,6 / Abschnitt 1,15 / Text 1 / klein 0,82 rem), Logo-Schriftzug „SpielO“ bleibt als Marke unverändert.
+3. **Regal-Baustein wiederverwendbar** machen (`regalHtml`, `schachtel`, Schublade) – Startseite, Lobby-Sheet und Kopf nutzen ihn.
+4. **Lobby-Kopf** neu (Schachtel + Buchrücken + Knopf), `schnellwahl`-Pillen und `spielWahlFenster`-Kachelgitter ersetzen.
+5. **Regal-Sheet** für den Spielwechsel (Handy: von unten, wischbar zum Schließen; PC: Fenster), Tastatur bedienbar, Fokus-Rahmen.
+6. **Lobby-Abschnitte** (Einstellungen-Karten) im neuen Look: weniger Rahmen, klare Hierarchie (Titel, Wert, Auswahl).
+7. **Prüfen**: Kontrast WCAG AA für Text/Knöpfe, 320 px / iPhone / Desktop ohne seitliches Scrollen, alle Spiele aus dem Sheet
+   startbar, Gäste-Sicht, „Bewegung reduzieren“. Screenshots vorher/nachher.
+8. Patch-Notes, dann auf „push“ warten.
+
+**Offene Fragen:** Welche Richtung (A, B oder C)? Buchrücken in der Lobby gut, oder lieber gar keine Schnellwahl?
+Soll die Startseite die neue Farbe auch bekommen (ja, empfohlen) – und das Regal-Holz dann in der Farbe der Richtung?
+
 ## 0. Planungsliste – Ideen für später (Stand 24.11.2026)
 Noch nicht beauftragt, nur zum Merken:
 - **Freunde-Quartett:** eigenes Deck mit Fotos von euch, selbst ausgedachten Werten und Sprüchen.
