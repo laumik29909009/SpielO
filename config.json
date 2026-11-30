@@ -39,6 +39,7 @@
       "💰 Preis-Schätzer: neue Auflösung – alle Tipps werden nacheinander aufgedeckt, mit Abstand in € und %, der Beste landet oben",
       "📦 Siegerehrung, Knöpfe und Fenster in allen Spielen im Karton-Stil",
       "🏰 Feldzug: Phasenleiste, Siegchance vor jedem Angriff, Blitz mit Haltepunkt („Bis 4 übrig“) und Rückgängig beim Truppen-Setzen",
+      "🏰 Feldzug in 3D: die Karte als kleines Diorama mit Häusern, Türmen und Burgen in eurer Farbe – je mehr Truppen, desto größer das Gebäude (umschaltbar auf 2D)",
       "📦 Startseite und Lobby in neuen Farben: Karton, Papierweiß, Kobaltblau und Zinnoberrot, dazu besser lesbare Schriften",
       "🗄️ Alle Spiele stehen als Schachteln im Regal, sortiert nach Kartenspielen, Quiz, Würfel & Brett, Strategie und mehr",
       "📚 Lobby: Das gewählte Spiel steht als Schachtel oben, daneben die zuletzt gespielten Spiele als Buchrücken – antippen und wechseln",
@@ -55,8 +56,8 @@
     "punkte": [
       [
         "🏰",
-        "Feldzug fertig",
-        "Klarere Züge, Siegchance vor dem Angriff, danach 3D-Figuren"
+        "Feldzug-Feinschliff",
+        "Truppen als Figuren auf der Karte und mehr Animationen"
       ],
       [
         "🧑‍🎨",

@@ -10,6 +10,8 @@
   const R = 10, W = Math.sqrt(3) * R;
   const geo = {}; // Karten-Geometrie (einmal pro Karte berechnet)
   let sel = null, ziel = null, menge = 1, zoom = 1, mission = null, kampfNr = 0, meldNr = 0, letzteZugNr = 0;
+  let karte3d = null, mit3d = false; // 3D-Diorama (feldzug-3d.js), Rückfall: 2D-Karte
+  GN.feldzugKarte3d = () => karte3d; // für Tests
   const WUERFEL = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
 
   // ---------- Siegchance: exakt aus allen Würfelausgängen (wie der Server würfelt) ----------
@@ -161,11 +163,17 @@
   function aufbauen(z) {
     GN.ansicht = "fz-spiel";
     sel = ziel = null; kampfNr = z.kampf?.nr || 0; meldNr = z.meldung?.nr || 0;
+    karte3d?.entsorgen(); karte3d = null;
+    const kann3d = !!window.Feldzug3D?.moeglich();
+    mit3d = kann3d && GN.speicher("fzAnsicht") !== "2d";
+    const gm = geometrie(z.karte);
     app.innerHTML = `<div class="fz-buehne">
       <div class="timer" id="timer"><div class="timer-balken" id="timerBalken"></div></div><span class="timer-zahl versteckt" id="timerZahl"></span>
       <div class="fz-haupt">
-        <div class="fz-karte-box"><div class="fz-karte" id="fzKarte" style="--zoom:${zoom}">${kartenSvg(z.karte)}</div>
-          <div class="fz-zoom"><button class="icon-btn klein" id="fzPlus" aria-label="Vergrößern">＋</button><button class="icon-btn klein" id="fzMinus" aria-label="Verkleinern">－</button></div>
+        <div class="fz-karte-box ${mit3d ? "drei" : ""}"><div class="fz-karte" id="fzKarte" style="--zoom:${zoom}">${kartenSvg(z.karte)}</div>
+          ${mit3d ? `<div class="fz-3d" id="fz3d" style="aspect-ratio:${(gm.breite / gm.hoehe).toFixed(3)}"><div class="fz-laedt">Karte wird aufgebaut …</div></div>` : ""}
+          <div class="fz-zoom"><button class="icon-btn klein" id="fzPlus" aria-label="Vergrößern">＋</button><button class="icon-btn klein" id="fzMinus" aria-label="Verkleinern">－</button>
+            ${kann3d ? `<button class="icon-btn klein fz-ansicht" id="fzAnsicht" title="${mit3d ? "Flache Karte (2D)" : "3D-Karte"}" aria-label="${mit3d ? "Flache Karte zeigen" : "3D-Karte zeigen"}">${mit3d ? "2D" : "3D"}</button>` : ""}</div>
           <div class="fz-wuerfel" id="fzWuerfel" hidden></div></div>
         <aside class="fz-seite" id="fzSeite"></aside>
       </div>
@@ -173,8 +181,20 @@
     </div>`;
     $$(".fz-gebiet", app).forEach((p) => (p.onclick = () => tippen(p.dataset.g)));
     $$(".fz-marke", app).forEach((p) => (p.onclick = () => tippen(p.dataset.m)));
-    $("#fzPlus").onclick = () => { zoom = Math.min(3, zoom + 0.5); $("#fzKarte").style.setProperty("--zoom", zoom); };
-    $("#fzMinus").onclick = () => { zoom = Math.max(1, zoom - 0.5); $("#fzKarte").style.setProperty("--zoom", zoom); };
+    $("#fzPlus").onclick = () => { if (karte3d) return karte3d.zoomen(1.3); zoom = Math.min(3, zoom + 0.5); $("#fzKarte").style.setProperty("--zoom", zoom); };
+    $("#fzMinus").onclick = () => { if (karte3d) return karte3d.zoomen(1 / 1.3); zoom = Math.max(1, zoom - 0.5); $("#fzKarte").style.setProperty("--zoom", zoom); };
+    $("#fzAnsicht")?.addEventListener("click", () => { Ton.klick(); GN.speicher("fzAnsicht", mit3d ? "2d" : "3d"); aufbauen(GN.zustand); zeige(GN.zustand, null); });
+    if (mit3d) {
+      Feldzug3D.einhaengen($("#fz3d"), gm.k, { tippen }).then((k) => {
+        if (!$("#fz3d")) return k.entsorgen();
+        $(".fz-laedt", $("#fz3d"))?.remove();
+        karte3d = k;
+        karteAktualisieren(GN.zustand);
+      }).catch((err) => {
+        console.warn("Feldzug 3D nicht verfügbar:", err);
+        mit3d = false; $(".fz-karte-box")?.classList.remove("drei"); $("#fz3d")?.remove();
+      });
+    }
     if (z.ziel === "mission") GN.aktion("mission");
   }
   function erreichbarVon(z, von) {
@@ -188,6 +208,7 @@
     const angreifbar = new Set(), erreichbar = new Set();
     if (dran && sel && z.phase === "angriff" && z.gebiete[sel].t >= 2) for (const n of g.byId[sel].nachbarn) if (!meins(z, n)) angreifbar.add(n);
     if (dran && sel && (z.phase === "verschieben" || z.phase === "angriff")) for (const n of erreichbarVon(z, sel)) erreichbar.add(n);
+    const waehlbar = new Set();
     for (const p of $$(".fz-gebiet", app)) {
       const gid = p.dataset.g, x = z.gebiete[gid];
       p.style.setProperty("--besitzer", farbe(z, x.b));
@@ -196,8 +217,12 @@
       p.classList.toggle("angreifbar", angreifbar.has(gid));
       p.classList.toggle("erreichbar", z.phase === "verschieben" && erreichbar.has(gid));
       p.classList.toggle("meins", x.b === ich);
-      p.classList.toggle("waehlbar", dran && ((z.phase === "verstaerken" && x.b === ich) || (z.phase === "angriff" && x.b === ich && x.t >= 2) || (z.phase === "verschieben" && x.b === ich && x.t >= 2)));
+      const w = dran && ((z.phase === "verstaerken" && x.b === ich) || (z.phase === "angriff" && x.b === ich && x.t >= 2) || (z.phase === "verschieben" && x.b === ich && x.t >= 2));
+      p.classList.toggle("waehlbar", w);
+      if (w) waehlbar.add(gid);
     }
+    karte3d?.aktualisieren(z, { sel, ziel, angreifbar, erreichbar: z.phase === "verschieben" ? erreichbar : new Set(), waehlbar, farben: z.farben || {},
+      dimmen: dran && !sel && (z.phase === "angriff" || z.phase === "verschieben" || z.phase === "verstaerken") });
     for (const m of $$(".fz-marke", app)) {
       const gid = m.dataset.m, x = z.gebiete[gid];
       const zahl = $(".fz-zahl", m);
@@ -365,12 +390,13 @@
       if (m.typ === "zurueck") puls(m.g, `−${m.n}`);
       if (m.typ === "setzen" && m.id !== GN.ich) { puls(m.g, `+${m.n}`); }
       if (m.typ === "setzen" && m.id === GN.ich) puls(m.g, `+${m.n}`);
-      if (m.typ === "verschieben") { pfeil(m.von, m.nach, "verschieben"); GN.ansage?.(`🚚 ${esc(s.name)} verschiebt ${m.n} nach ${esc(n(m.nach))}`); }
+      if (m.typ === "verschieben") { pfeil(m.von, m.nach, "verschieben"); karte3d?.marsch(m.von, m.nach, farbe(z, m.id)); GN.ansage?.(`🚚 ${esc(s.name)} verschiebt ${m.n} nach ${esc(n(m.nach))}`); }
     }
     if (z.kampf && z.kampf.nr !== kampfNr) {
       const k = z.kampf; kampfNr = k.nr;
       const a = GN.spieler(k.angreifer), v = GN.spieler(k.verteidiger);
       pfeil(k.von, k.nach, "angriff");
+      karte3d?.kampf(k.von, k.nach, farbe(z, k.angreifer), k.runden[k.runden.length - 1]?.wa.length || 1, k.erobert);
       wuerfelZeigen(k, z);
       GN.ansage?.(`${a.avatar} ${esc(a.name)} greift ${esc(n(k.nach))} an${k.blitz ? " (Blitz)" : ""}: −${k.verlusteA} / −${k.verlusteV}${k.erobert ? " · 🚩 erobert!" : ""}`);
       if (k.erobert) { Ton.richtig?.(); puls(k.nach, "🚩"); }
@@ -385,6 +411,7 @@
     }
   }
   function puls(gid, text) {
+    karte3d?.puls(gid, text);
     const m = $(`.fz-marke[data-m="${gid}"]`);
     if (!m) return;
     const t = document.createElementNS("http://www.w3.org/2000/svg", "text");

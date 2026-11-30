@@ -18,6 +18,7 @@ node scripts/feldzug-karten-pruefen.js [--zeigen]   # Feldzug-Karten: Nachbarsch
 node scripts/fragen-pruefen.js [--kurz]             # Quizfragen auf Dubletten/zu lange/unklare Antworten prüfen
 node scripts/rundgang.js [URL] [--bilder]           # alle Spiele am Handy starten: Fehler, 404, seitliches Scrollen (Server muss laufen)
 python3 scripts/bilder_import.py                    # Quartett-Bilder aus bilder-eingang/ übernehmen
+python3 scripts/feldzug-modelle.py <KayKit-Ordner>  # Feldzug-3D-Modelle (KayKit Medieval Hexagon, CC0) → public/feldzug3d/
 ```
 
 Testen geschieht über zwei Wege (Skripte nicht im Repo, bei Bedarf neu schreiben):
@@ -38,7 +39,7 @@ Testen geschieht über zwei Wege (Skripte nicht im Repo, bei Bedarf neu schreibe
 - `public/spiele/<id>.js` registriert `GN.spiele.<id> = { icon, titel, kurz, beschreibung, tags, abschnitte(z, host), binde(el), zeige(z, vorher), startseite? }`. `abschnitte` liefert die Lobby-Einstellungen (Abschnitt `id: "regeln"` = Regeltext); `binde` wird nur für den Host aufgerufen; `zeige` rendert bei jedem Zustand (über `GN.ansicht` merken, was aufgebaut ist, und nur Teile neu zeichnen).
 - KI-Stärke (`einstellungen.stufe`) blendet die Lobby automatisch ein, sobald `einstellungen.bots > 0`.
 - Jede Spiel-Farbwelt: `body[data-spiel="<id>"]` setzt CSS-Variablen (`--bg`, `--flaeche`, `--gold` …) in `style.css` bzw. `public/<id>.css`.
-- 3D-Ansichten: `public/spiele/*-3d.js` (Three.js, mit 2D-Rückfall ohne WebGL).
+- 3D-Ansichten: `public/spiele/*-3d.js` (Three.js, mit 2D-Rückfall ohne WebGL). Feldzug-3D lädt eigene Kompakt-Modelle aus `public/feldzug3d/` (kein GLTFLoader nötig; Teamfarbe wird pro Spieler eingefärbt).
 - `public/ayris.js`: Spielgeld-Konto „Ayris“ (Д) fürs Casino, nur im Gerät (localStorage).
 
 **Daten:** `daten/quiz/` (Katalog für Wissensduell, Millionenfrage, Quizwand; `katalog.js` führt `fragen.js`, `fragen-neu.js`, `fragen-ue18.js` zusammen, Ü18 abschaltbar), `daten/slf/` (Wortlisten + Prüfregeln für den Stadt-Land-Fluss-Schiedsrichter über Wikipedia), `daten/kreuz/` (Raster, Prüfung über Wikidata ohne API-Schlüssel), `daten/feldzug/karten.js` (Karten als Sechseck-Text-Raster, ein Zeichen = ein Gebiet, Nachbarschaften werden berechnet).
