@@ -7,6 +7,113 @@
 **Noch offen / nächste Ausbaustufe:** Casino-Pokertisch (Texas Hold'em), Feldzug-3D-Ansicht + weitere Karten (Welt, Europa, Schechingen),
 Hausregeln Feldzug (Nebel des Krieges, neutrale Armeen). **Freunde-Quartett bleibt in Planung (nicht umsetzen).**
 
+## 0m. Großer Plan Dezember: PC-first-Layout, Lobby 2.0, Bibliothek, Avatare, Feldzug 3D, Daten (Stand 30.11.2026) – nur Plan, noch NICHTS umsetzen
+Grundlage: Rundgang + Bildschirmfotos auf PC (1440 px), iPad quer/hoch, iPhone; Design-Kritik (Skill design-critique);
+Recherche (Quellen unten); Skills: frontend-design, threejs-* (loaders, asset-pipeline, animation, performance), design:accessibility-review.
+**Priorität: PC zuerst, dann Tablet, zuletzt Handy.**
+
+### A. Befund Lobby (Design-Kritik)
+- 🔴 **PC ist nur eine breite Handyseite:** eine Spalte mit max. 980 px, links/rechts leerer Raum, alles untereinander → viel Scrollen.
+- 🔴 **Startleiste klebt mitten über den Einstellungen** (PC + iPad): verdeckt Inhalt, wirkt wie ein Fehler.
+- 🟡 Raum-Code klein in der Ecke – beim Spieleabend sitzen alle vor einem Bildschirm, der Code (und ein QR) gehört groß sichtbar (Prinzip von Jackbox & Co.: „Wie trete ich bei?“ ist das Wichtigste).
+- 🟡 Spieler nur als kleine Chips in einer Zeile; bei 6–10 Leuten unübersichtlich, kein Platz für Avatare.
+- 🟡 Einstellungs-Karten alle gleich groß (Spielmodus-Karten, Kategorien) → keine Hierarchie; „Kategorien“ ist sehr lang.
+- 🟢 **Bug aus dem Bild:** Das eigene Avatar-Emoji sitzt 2,5 px neben der Mitte, weil es ein Knopf mit Browser-Innenabstand ist (`button.avatar` → `padding:0`). Der ✕-Knopf zum Entfernen ist kleiner als 24 px (Tippziel zu klein).
+- 🟢 Kontrast: fast alles AA (Text 12,9:1, Nebentext 8,5:1, Knöpfe 5,65:1). **Weiß auf Zinnober nur 4,08:1** → Zinnober etwas dunkler (#c63a24).
+- ✅ Gut: Schachtel + Buchrücken sind eigenständig und wiedererkennbar, Karton-Look ruhig, Wechsel per Regal schlüssig.
+**Fazit:** Die Bausteine sind richtig, die **Anordnung** ist es nicht. Lösung = Layout nach Gerät, nicht neue Optik.
+
+### B. Lobby 2.0 – „Spieltisch“ (PC-first)
+```
+PC (≥1200 px)                                   Tablet quer (900–1199)        Tablet hoch / Handy
+┌──────────────┬──────────────────────────────┐ ┌──────────┬───────────────┐  ┌───────────────────┐
+│ RAUM  WZRG   │ [Schachtel] Preis-Schätzer   │ │ RAUM+QR  │ Schachtel+Text│  │ Code · Einladen   │
+│ ▣ QR-Code    │ Satz · [Anderes Spiel] ▌▌▌▌  │ │ Spieler  │ Einstellungen │  │ Spieler (Reihe)   │
+│ Spieler (8)  ├──────────────────────────────┤ │ (Liste)  │ (2 Spalten)   │  │ Schachtel + Rücken│
+│ 🦊 Adrian 👑 │ Einstellungen in 2–3 Spalten │ │          │               │  │ Einstellungen     │
+│ 🐝 Jules  ✕  │ (wichtige oben, Extras in    │ │ [START]  │               │  │ [START] unten fix │
+│ + Bots       │  aufklappbaren Gruppen)      │ └──────────┴───────────────┘  └───────────────────┘
+│ [▶ STARTEN]  │                              │
+└──────────────┴──────────────────────────────┘
+```
+- Linke Spalte **„Raum“** (klebt beim Scrollen): großer Code + QR + „Link kopieren“, Spielerliste senkrecht (Avatar groß, Name, Krone, Bot-Kennzeichen, ✕ mit 32 px Tippziel), darunter **Start-Knopf** – damit klebt nichts mehr über dem Inhalt.
+- Rechte Fläche: Spielkiste (Schachtel, Titel, ein Satz, Buchrücken) + Einstellungen als **Raster in 2–3 Spalten**; wichtige Abschnitte offen, Extras (Tempo, Hausregeln, Kategorien) als ruhige Gruppen.
+- Tablet quer = PC-Aufbau schmaler, Tablet hoch = einspaltig, Spieler als Reihe; Handy wie heute, nur aufgeräumt.
+- Technik: Breakpoints nach Inhalt (ca. 600 / 900 / 1200 px), **Container-Queries** für Bausteine (Schachtel, Spielkiste, Einstellungs-Karte), eigene Regeln für Hoch-/Querformat; Tippziele ≥ 44 px auf Touch, Hover-Effekte nur mit `@media (hover:hover)`.
+- Testgeräte (Playwright): PC 1440/1920, iPad Pro 11 quer + hoch, iPad Mini hoch, iPhone 13 / SE. `scripts/rundgang.js` um Tablet erweitern.
+
+### C. Karton-Stil „bedingt“ in die Spiele ziehen
+Spielfelder behalten ihre Welt (Filz, Studio, Meer …). Einheitlich im Karton-Stil wird nur der **Rahmen**:
+Kopfleiste, Knöpfe außerhalb des Spielfelds (Form: 6 px Radius + gedruckter Schatten, Farbe = Akzent des Spiels), Fenster/Dialoge,
+Ansage-Zeile, Timer-Balken, Spielerleisten, Siegerehrung/Podest (Karton-Sockel, Papier-Etiketten), Schriften Archivo/Atkinson.
+Umsetzung über **Rahmen-Tokens** (`--rahmen-*`), die jedes Spiel mit seiner Akzentfarbe füllt – keine Einzelanpassung pro Spiel nötig.
+
+### D. Spielbibliothek (Startseite) neu
+- PC: **5–6 Schachteln pro Brett**, größer; oben Brett „Zuletzt gespielt“ + „Passt zu eurer Gruppe“ (nach Spielerzahl im Raum/zuletzt).
+- **Filter-Leiste über dem Regal:** Spielerzahl (1 / 2 / 3–4 / 5+), Dauer (kurz / mittel / Abend), Art (Karten, Quiz, Würfel, Strategie, Action), Suchfeld.
+- Schachtel-Hover (PC): Deckel hebt sich leicht, Rückseite zeigt Spielerzahl, Dauer, Schwierigkeit. Antippen = Schublade wie heute, aber mit **echtem Vorschaubild** (Bildschirmfoto aus dem Rundgang) und „Mit Freunden“ / „Allein gegen Computer“.
+- Aufkleber: **🧪 Beta**, 🆕 Neu, 🔥 Beliebt. Hero oben kleiner, damit das Regal schon „above the fold“ beginnt.
+
+### E. Beta-Kennzeichnung + „Demnächst“ erneuern
+- `config.json` → `"beta": ["kreuz", "quizwand", "feldzug"]`: Aufkleber „🧪 Beta“ auf Schachtel, in der Lobby und klein oben im Spiel; dort Knopf **„Fehler melden“** (nutzt das vorhandene Melde-System, landet im Admin).
+- Verlauf: alle drei am 29./30.11. in je einem Tag gebaut, nur mit Bots simuliert → echte Runden mit Menschen fehlen.
+- Neuer Kasten „Demnächst“ (veraltet: Casino ist längst da): 🧑‍🎨 **Eigene Avatare – auch in 3D**, 🏰 **Feldzug in 3D**, 🏆 **Bestenlisten, die bleiben**, ♠️ **Poker-Tisch im Casino**, 🕵️ Deckname kommt zurück, 🏎️ Mehr Cars.
+
+### F. Fehler & Wünsche in den Spielen
+1. **Kreuz & Quiz verrät Lösungen:** Das Eingabefeld schlägt die ganze Namensliste vor (z. B. alle Länder bei „Land mit N“). → Vorschlagsliste entfernen; Tippfehler werden weiter beim Prüfen toleriert. Optional Einstellung „Hilfe für Kinder“ (Vorschläge erst ab 3 Buchstaben, max. 3).
+2. **Preis-Schätzer: große Auflösung:** Statt kleiner Marken auf der Zahlenleiste eine **Bühne**: alle Tipps als Karten mit Avatar, nacheinander aufgedeckt (vom weitesten zum nächsten), Abstand in € und %, Gewinner hebt sich, danach die Zahlenleiste als Zusammenfassung. PC: alle Karten nebeneinander, Handy: Liste.
+3. Beta-Spiele: 20 echte Testrunden mit 2–4 Menschen (Desktop + Handy), Fehlerliste abarbeiten, dann Beta-Schild weg.
+
+### G. Geräusche (Chips, Karten, Würfel)
+- Quelle: **Kenney „Casino Audio“** – 54 Geräusche (23 Karten, 19 Chips, 12 Würfel), **CC0** (keine Namensnennung nötig, „Kenney.nl“ als Dank im Impressum).
+- Einsatz: Casino (Chip setzen/stapeln, Karten geben, Roulette-Kugel), Jonkler/GoonO/Quartett (Austeilen, Ablegen, Mischen), Raus da!/Baulöwe/Kiffel/Feldzug (Würfeln), Quizwand (Feld umdrehen).
+- Technik: OGG → zusätzlich **MP3** wandeln (iPhone), als kleines Audio-Sprite, erst bei Bedarf laden, über den vorhandenen Effekte-Regler, 2–3 Varianten pro Geräusch zufällig, damit es nicht maschinell klingt. Erzeugte Töne bleiben für Knöpfe.
+
+### H. Feldzug in 3D
+- Modelle: **Kenney „Castle Kit“** (CC0, glTF, ~75 Teile, ~2 MB: Türme, Mauern, Tore, Fahnen, Belagerungsgeräte) + **Quaternius „Animated Knight“** (CC0, FBX → glTF umwandeln; Laufen/Angriff/Sterben).
+- Szene: Sechseck-Felder als Reliefplatte (Region = Höhe/Farbton), Burg/Turm je nach Truppenstärke, Fahne in Spielerfarbe, Ritter marschieren beim Verschieben, Angriff = Ritter laufen über die Grenze + 3D-Würfel, Eroberung = Fahne wird getauscht.
+- Mit 2D/3D-Umschalter wie Baulöwe; Grafikstufen aus dem Feinschliff; Modelle mit gltf-transform verkleinern (Skill threejs-asset-pipeline), Instancing für viele Figuren (threejs-performance).
+
+### I. Eigene Avatare (2D + 3D, im Profil gespeichert)
+- **Baukasten** im Profil: Körperform, Haut/Fell-Farbe, Augen, Mund, Frisur/Hut, Accessoire (Brille, Krone, Kopfhörer), Outfit-Farbe – alles als kleiner Code (~12 Felder), keine Fotos.
+- Darstellung: **2D als SVG** (Lobby, Chips, Podest, Ticker) und **3D aus Grundformen in Three.js** – baut auf den Toon-Figuren aus Quartett-3D auf (`avatar-3d.js` als gemeinsamer Baustein) für Quartett-Tisch, Millionen-Studio, Casino-Stühle, Feldzug-Feldherr, Raus da!-Figurenkopf.
+- Fertige Avatar-Dienste sind keine Option: Ready Player Me wurde Anfang 2026 eingestellt; Character Studio (MIT) ist schwer und passt nicht zum Stil.
+- Speicher: Profil im Gerät + Sync-Code, mit Supabase (J) dauerhaft am Konto. Server prüft den Avatar-Code (nur erlaubte Werte).
+
+### J. Supabase (dauerhafte Daten)
+Tabellen: `beliebtheit`, `meldungen`, `bestenliste` (Casino reichste, Wochen-Bestenliste), `profile` (Avatar, Level, Erfolge – über Sync-Schlüssel, keine E-Mail nötig).
+Zugriff nur vom **Server** mit dem geheimen Schlüssel über `fetch` (kein neues Paket), Zeilen-Schutz (RLS) an, Browser bekommt keinen Schlüssel.
+Hinweis: kostenlose Projekte pausieren nach längerer Inaktivität – Render-Server pingt die Datenbank einmal täglich.
+
+### K. Wikidata-Listen für Stadt Land Puss (deutlich größer)
+Heute: z. B. Städte ≈ 880, Flüsse 141, Tiere ≈ 380, Berufe ≈ 360, Länder 207. Ziel (einmal per Skript `scripts/wikidata-listen.js` holen, als Datei mitliefern, nur auf dem Server):
+| Kategorie | Quelle (Wikidata, CC0) | Ziel |
+|---|---|---|
+| Stadt | alle Gemeinden DE/AT/CH + Städte weltweit ab 50.000 Einw. (deutscher Name) | ~20.000 |
+| Land | Staaten + abhängige Gebiete + historische Staaten | ~400 |
+| Fluss | Flüsse mit deutschem Namen (Europa vollständig, weltweit > 200 km) | ~8.000 |
+| Tier | Tierarten/-gattungen mit deutschem Namen + Wikipedia-Artikel | ~15.000 |
+| Pflanze | Pflanzen mit deutschem Namen + Artikel | ~8.000 |
+| Beruf | Berufe mit deutschem Namen | ~6.000 |
+| Vorname | Vornamen (männlich/weiblich) mit deutschem Label | ~25.000 |
+| Gebirge/Berg, Insel, Instrument, Sportart, Marke, Krankheit, Gericht | je passende Klasse | 1.000–10.000 |
+Danach: Umlaute/Schreibweisen normalisieren, Mehrdeutiges (z. B. „Paris“ als Vorname) erlaubt, Größe ~1–2 MB (nur Server). Wikipedia-Prüfung bleibt als Rückfall.
+
+### L. Reihenfolge (Vorschlag)
+1. **Schnelle Fixes** (½ Tag): Avatar-Zentrierung, ✕-Tippziel, Zinnober-Kontrast, Kreuz-Vorschläge weg, Beta-Schilder + „Fehler melden“, Demnächst neu.
+2. **Layout PC → Tablet → Handy** für Startseite + Lobby 2.0 + Spielbibliothek (B, D) – mit Bildschirmfotos auf allen Geräten.
+3. **Rahmen-Stil in den Spielen** (C) + Preis-Schätzer-Bühne (F2).
+4. **Geräusche** (G).
+5. **Wikidata-Listen** (K).
+6. **Supabase** (J) – sobald Projekt + Schlüssel da sind.
+7. **Avatare 2D/3D** (I) – nutzt Supabase fürs Speichern.
+8. **Feldzug 3D** (H), danach Beta-Testrunden (F3).
+
+**Quellen der Recherche:** Kenney Casino Audio (kenney.nl/assets/casino-audio), Kenney Castle Kit (kenney.nl/assets/castle-kit),
+Quaternius Animated Knight (quaternius.itch.io/lowpoly-animated-knight), Express 5 (expressjs.com/2025/03/31/v5-1-latest-release),
+Supabase API-Schlüssel (supabase.com/docs/guides/getting-started/api-keys), Breakpoints/Container-Queries (web.dev/articles/responsive-web-design-basics),
+Ready-Player-Me-Ende (dev.to/usman_awan/…), Jackbox-Designprinzipien (builtin.com/articles/jackbox-games-design-party-pack).
+
 ## 0l. Prüfung mit den empfohlenen Werkzeugen (Stand 30.11.2026)
 **Ergebnis Rundgang (Playwright, iPhone 13):** alle 17 Spiele starten, keine Fehler, keine fehlenden Dateien, kein seitliches
 Scrollen in Lobby und Spiel. Neu im Projekt: `node scripts/rundgang.js` macht diesen Test mit einem Befehl.
