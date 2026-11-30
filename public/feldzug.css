@@ -1,0 +1,108 @@
+/* =============================================================
+   Feldzug: Kartentisch – Meer, Länder in Spielerfarben, Messing-Akzente
+   ============================================================= */
+body[data-spiel="feldzug"], [data-farbe="feldzug"] {
+  --bg: #0b1620; --flaeche: #15283a; --flaeche-2: #1d354b; --leise: #9db4c8; --text: #f1f6fb;
+  --gold: #e9c46a; --gold-2: #d4a24c; --gold-text: #2a1c05; --btn-schatten: #8a6420;
+  --glow-1: rgba(60, 140, 200, 0.18); --glow-2: rgba(233, 196, 106, 0.08); --glow-3: rgba(229, 72, 77, 0.07);
+  --konfetti: #e5484d, #3e8ef7, #30a46c, #f5c542;
+}
+.fz-buehne { max-width: 1200px; margin: 0 auto; display: grid; gap: 10px; padding-bottom: 120px; min-width: 0; }
+.fz-buehne .timer { visibility: hidden; margin: 0; }
+.fz-haupt { display: grid; grid-template-columns: 1fr 260px; gap: 12px; align-items: start; min-width: 0; }
+.fz-karte-box { position: relative; border-radius: 18px; overflow: hidden; background: radial-gradient(ellipse at 40% 30%, #1f5f86, #0f3a57 70%, #0a2a40); box-shadow: inset 0 0 0 3px #6b4a1e, inset 0 0 0 5px #c9a14a, 0 18px 40px rgba(0, 0, 0, 0.45); }
+.fz-karte { overflow: auto; max-height: 72vh; -webkit-overflow-scrolling: touch; }
+.fz-svg { display: block; width: calc(100% * var(--zoom, 1)); height: auto; touch-action: manipulation; }
+.fz-svg.klein { width: 100%; }
+.fz-gebiet { fill: color-mix(in srgb, var(--besitzer, var(--kont)) 78%, var(--kont)); stroke: color-mix(in srgb, var(--besitzer, var(--kont)) 78%, var(--kont)); stroke-width: 0.6; cursor: pointer; transition: fill 0.5s, filter 0.2s; }
+.fz-svg.klein .fz-gebiet { fill: var(--kont); stroke: var(--kont); cursor: inherit; }
+.fz-gebiet.meins { filter: saturate(1.15); }
+.fz-gebiet.waehlbar:hover, .fz-gebiet.sel { filter: brightness(1.35); }
+.fz-gebiet.angreifbar { animation: fz-blink 0.9s ease-in-out infinite alternate; }
+.fz-gebiet.erreichbar { filter: brightness(1.25); }
+.fz-gebiet.ziel { filter: brightness(1.5) drop-shadow(0 0 3px #fff); }
+@keyframes fz-blink { to { filter: brightness(1.5) saturate(0.6); } }
+.fz-grenze { fill: none; stroke: rgba(10, 20, 30, 0.55); stroke-width: 0.7; pointer-events: none; }
+.fz-kontgrenze { fill: none; stroke: rgba(10, 20, 30, 0.9); stroke-width: 1.5; stroke-dasharray: 2.5 1.2; pointer-events: none; }
+.fz-kueste { fill: none; stroke: #f1deb0; stroke-width: 1.4; stroke-linecap: round; pointer-events: none; opacity: 0.9; }
+.fz-seeweg { fill: none; stroke: rgba(255, 255, 255, 0.55); stroke-width: 1; stroke-dasharray: 2 2; pointer-events: none; }
+.fz-marke { cursor: pointer; }
+.fz-marke circle { stroke: #fff; stroke-width: 1.1; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)); transition: fill 0.5s; }
+.fz-marke.sel circle { stroke: var(--gold); stroke-width: 2; }
+.fz-zahl { fill: #fff; font-weight: 900; font-size: 7px; text-anchor: middle; pointer-events: none; text-shadow: 0 0 2px rgba(0, 0, 0, 0.8); }
+.fz-name { fill: #fff; font-size: 3.6px; font-weight: 700; text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: rgba(0, 0, 0, 0.65); stroke-width: 0.9px; }
+.fz-marke.zuck circle { animation: fz-zuck 0.45s ease-out; transform-box: fill-box; transform-origin: center; }
+@keyframes fz-zuck { 40% { transform: scale(1.35); } }
+.fz-puls { fill: var(--gold); font-weight: 900; font-size: 8px; text-anchor: middle; paint-order: stroke; stroke: #000; stroke-width: 1px; animation: fz-puls 1.6s ease-out forwards; pointer-events: none; }
+@keyframes fz-puls { to { transform: translateY(-14px); opacity: 0; } }
+.fz-pfeil { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 200; stroke-dashoffset: 200; animation: fz-zieh 0.7s ease-out forwards; pointer-events: none; }
+.fz-pfeil.angriff { stroke: #ff3b3b; filter: drop-shadow(0 0 2px #ff3b3b); }
+.fz-pfeil.verschieben { stroke: #fff; stroke-dasharray: 3 2; animation: none; }
+@keyframes fz-zieh { to { stroke-dashoffset: 0; } }
+.fz-zoom { position: absolute; right: 8px; top: 8px; display: grid; gap: 6px; }
+.fz-wuerfel { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: grid; gap: 6px; justify-items: center; padding: 10px 16px; border-radius: 16px; background: rgba(8, 16, 24, 0.86); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); pointer-events: none; }
+.fz-wuerfel.rein { animation: fz-rein 0.35s ease-out; }
+@keyframes fz-rein { from { transform: translate(-50%, 20px); opacity: 0; } }
+.fz-w-reihe { display: flex; gap: 6px; align-items: center; }
+.fz-w-reihe span { font-size: 1.3rem; }
+.fz-w-reihe b { font-size: 2.2rem; line-height: 1; color: var(--f); animation: fz-roll 0.5s ease-out backwards; animation-delay: calc(var(--i) * 0.08s); }
+.fz-w-reihe b.nied { opacity: 0.45; }
+.fz-w-reihe em { font-style: normal; font-weight: 900; color: #ff8a80; min-width: 2.4em; }
+@keyframes fz-roll { from { transform: rotate(-200deg) scale(0.4); opacity: 0; } }
+.fz-w-erobert { font-weight: 900; color: var(--gold); }
+.fz-seite { display: grid; gap: 10px; }
+.fz-runde { display: flex; align-items: center; justify-content: space-between; font-weight: 800; }
+#fzMission.erfuellt { box-shadow: 0 0 0 2px #30a46c; }
+.fz-spieler { display: grid; gap: 6px; }
+.fz-sp { display: grid; grid-template-columns: 6px 1fr; gap: 2px 10px; padding: 8px 10px; border-radius: 12px; background: var(--flaeche); }
+.fz-sp i { grid-row: span 2; border-radius: 3px; background: var(--f); }
+.fz-sp span { font-weight: 800; font-size: 0.9rem; }
+.fz-sp small { color: var(--leise); font-size: 0.74rem; }
+.fz-sp.dran { box-shadow: 0 0 0 2px var(--f); }
+.fz-sp.raus { opacity: 0.45; }
+.fz-konts { display: grid; gap: 4px; font-size: 0.8rem; }
+.fz-konts span { display: flex; align-items: center; gap: 6px; color: var(--leise); }
+.fz-konts i { width: 10px; height: 10px; border-radius: 2px; background: var(--kont); }
+.fz-konts b { color: var(--gold); }
+.fz-konts .komplett { color: var(--text); font-weight: 700; }
+.fz-leiste { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border-top: 1px solid var(--rand-stark); display: grid; gap: 8px; justify-items: center; text-align: center; }
+.fz-info { font-size: 0.95rem; }
+.fz-du { color: var(--gold); }
+.fz-punkt { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.fz-knoepfe { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.fz-knoepfe input[type="range"] { width: min(260px, 50vw); }
+.fz-knoepfe b { color: var(--gold); font-size: 1.2rem; min-width: 2ch; }
+.segment.klein button { padding: 6px 12px; }
+.fz-kartenwahl { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+.fz-kartenwahl button { all: unset; cursor: pointer; display: grid; gap: 4px; padding: 8px; border-radius: 14px; background: var(--flaeche-2); }
+.fz-kartenwahl button.aktiv { box-shadow: inset 0 0 0 3px var(--gold); }
+.fz-kartenwahl button:disabled { cursor: default; }
+.fz-kartenwahl .fz-svg { border-radius: 10px; background: #12456a; }
+.fz-kartenwahl small { color: var(--leise); }
+.fz-hand { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px 0 14px; }
+.fz-kartenblatt { all: unset; cursor: pointer; width: 72px; height: 100px; border-radius: 10px; display: grid; place-items: center; align-content: center; gap: 4px; background: linear-gradient(160deg, #fff8e6, #e9dcc0); color: #2a1c05; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35); transition: transform 0.15s; }
+.fz-kartenblatt span { font-size: 2rem; }
+.fz-kartenblatt small { font-weight: 800; font-size: 0.72rem; }
+.fz-kartenblatt.gewaehlt { transform: translateY(-8px); box-shadow: 0 0 0 3px var(--gold), 0 10px 18px rgba(0, 0, 0, 0.4); }
+@media (max-width: 860px) {
+  .fz-haupt { grid-template-columns: 1fr; }
+  .fz-seite { order: -1; }
+  .fz-spieler { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .fz-konts { grid-template-columns: repeat(2, 1fr); }
+  .fz-karte { max-height: 62vh; }
+}
+@media (max-width: 640px) {
+  .fz-name { display: none; }
+  .fz-karte-box { border-radius: 12px; }
+  .fz-w-reihe b { font-size: 1.8rem; }
+}
+@media (prefers-reduced-motion: reduce) { .fz-gebiet.angreifbar, .fz-pfeil, .fz-w-reihe b { animation: none; } }
+@media (max-width: 640px) {
+  .fz-spieler { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 4px; }
+  .fz-sp { padding: 5px 8px; gap: 0 8px; }
+  .fz-sp span { font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fz-sp small { font-size: 0.66rem; }
+  .fz-konts { font-size: 0.72rem; }
+  .fz-wuerfel { padding: 6px 10px; }
+}

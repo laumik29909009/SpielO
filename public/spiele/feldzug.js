@@ -1,0 +1,364 @@
+// =============================================================
+//  Feldzug – Browser-Teil (2D-Karte aus Sechsecken)
+//  Antippen: Verstärken = eigenes Gebiet antippen · Angriff = eigenes Gebiet, dann Nachbar ·
+//  Verschieben = eigenes Gebiet, dann verbundenes eigenes Gebiet.
+// =============================================================
+(() => {
+  const { $, $$, esc } = GN;
+  const app = GN.app;
+  const M = () => GN.meta.spiele.feldzug || {};
+  const R = 10, W = Math.sqrt(3) * R;
+  const geo = {}; // Karten-Geometrie (einmal pro Karte berechnet)
+  let sel = null, ziel = null, menge = 1, zoom = 1, mission = null, kampfNr = 0, meldNr = 0, letzteZugNr = 0;
+  const WUERFEL = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+
+  GN.socket.on("feldzug:mission", (m) => { mission = m; const b = $("#fzMission"); if (b) b.classList.toggle("erfuellt", !!m?.erfuellt); });
+
+  // ---------- Geometrie ----------
+  const mitte = (r, c) => [W * (c + 0.5 * (r & 1)) + W / 2, 1.5 * R * r + R];
+  const ecke = (x, y, i) => { const a = ((60 * i - 30) * Math.PI) / 180; return [x + R * Math.cos(a), y + R * Math.sin(a)]; };
+  const RICHTUNG = { gerade: [[0, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0]], ungerade: [[0, 1], [1, 1], [1, 0], [0, -1], [-1, 0], [-1, 1]] };
+  const f2 = (n) => n.toFixed(1);
+  function geometrie(id) {
+    if (geo[id]) return geo[id];
+    const k = (M().karten || []).find((x) => x.id === id);
+    if (!k) return null;
+    const zelle = {};
+    for (const g of k.gebiete) for (const [r, c] of g.felder) zelle[`${r},${c}`] = g;
+    const pfade = {}, grenzen = [], kontGrenzen = [], kueste = [];
+    for (const g of k.gebiete) {
+      let d = "";
+      for (const [r, c] of g.felder) {
+        const [x, y] = mitte(r, c);
+        d += "M" + [0, 1, 2, 3, 4, 5].map((i) => ecke(x, y, i).map(f2).join(" ")).join("L") + "Z";
+        RICHTUNG[r & 1 ? "ungerade" : "gerade"].forEach(([dr, dc], i) => {
+          const n = zelle[`${r + dr},${c + dc}`];
+          const [a, b] = [ecke(x, y, i), ecke(x, y, (i + 1) % 6)];
+          const seg = `M${f2(a[0])} ${f2(a[1])}L${f2(b[0])} ${f2(b[1])}`;
+          if (!n) kueste.push(seg);
+          else if (n.id !== g.id && n.id > g.id) (n.kontinent !== g.kontinent ? kontGrenzen : grenzen).push(seg);
+        });
+      }
+      pfade[g.id] = d;
+    }
+    const zentren = Object.fromEntries(k.gebiete.map((g) => { const [cx, ry] = g.mitte; return [g.id, [W * cx + W / 2, 1.5 * R * ry + R]]; }));
+    const seewege = k.seewege.map(([a, b]) => {
+      const [x1, y1] = zentren[a], [x2, y2] = zentren[b];
+      const mx = (x1 + x2) / 2 + (y2 - y1) * 0.15, my = (y1 + y2) / 2 - (x2 - x1) * 0.15;
+      return `M${f2(x1)} ${f2(y1)}Q${f2(mx)} ${f2(my)} ${f2(x2)} ${f2(y2)}`;
+    });
+    return (geo[id] = { k, pfade, grenzen: grenzen.join(""), kontGrenzen: kontGrenzen.join(""), kueste: kueste.join(""), zentren, seewege, breite: W * (k.breite + 0.5) + 4, hoehe: 1.5 * R * (k.hoehe - 1) + 2 * R + 4, byId: Object.fromEntries(k.gebiete.map((g) => [g.id, g])) });
+  }
+  function kartenSvg(id, klein = false) {
+    const g = geometrie(id);
+    if (!g) return "";
+    return `<svg viewBox="-2 -2 ${f2(g.breite)} ${f2(g.hoehe)}" class="fz-svg ${klein ? "klein" : ""}" preserveAspectRatio="xMidYMid meet">
+      <defs><pattern id="fzWellen" width="16" height="8" patternUnits="userSpaceOnUse"><path d="M0 4 Q4 1 8 4 T16 4" fill="none" stroke="rgba(255,255,255,.09)" stroke-width=".8"/></pattern>
+      <filter id="fzSchatten" x="-5%" y="-5%" width="110%" height="110%"><feDropShadow dx="0" dy="1.4" stdDeviation="1.2" flood-color="#00131f" flood-opacity=".55"/></filter></defs>
+      <rect x="-2" y="-2" width="${f2(g.breite)}" height="${f2(g.hoehe)}" fill="url(#fzWellen)"/>
+      ${g.seewege.map((d) => `<path d="${d}" class="fz-seeweg"/>`).join("")}
+      <g filter="url(#fzSchatten)">${Object.entries(g.pfade).map(([gid, d]) => `<path d="${d}" class="fz-gebiet" data-g="${gid}" data-kont="${g.byId[gid].kontinent}" style="--kont:${g.k.kontinente[g.byId[gid].kontinent].farbe}"/>`).join("")}</g>
+      <path d="${g.grenzen}" class="fz-grenze"/><path d="${g.kontGrenzen}" class="fz-kontgrenze"/><path d="${g.kueste}" class="fz-kueste"/>
+      ${klein ? "" : `<g class="fz-pfeile"></g>
+      ${Object.entries(g.zentren).map(([gid, [x, y]]) => `<g class="fz-marke" data-m="${gid}" transform="translate(${f2(x)} ${f2(y)})"><text class="fz-name" y="-9">${esc(g.byId[gid].name)}</text><circle r="6.6"/><text class="fz-zahl" dy="2.4">0</text></g>`).join("")}`}
+    </svg>`;
+  }
+
+  // ---------- Lobby ----------
+  function abschnitte(z, host) {
+    const e = z.einstellungen, dis = host ? "" : "disabled";
+    const k = (M().karten || []).find((x) => x.id === e.karte);
+    const seg = (key, werte) => `<div class="segment">${werte.map(([w, t]) => `<button data-fz="${key}" data-wert="${w}" class="${String(e[key]) === String(w) ? "aktiv" : ""}" ${dis}>${t}</button>`).join("")}</div>`;
+    return [
+      {
+        id: "karte", wichtig: true, icon: "🗺️", titel: "Karte", info: k ? `${k.name} · ${k.gebiete.length} Gebiete` : "",
+        html: `<div class="fz-kartenwahl">${(M().karten || []).map((x) => `<button data-fz="karte" data-wert="${x.id}" class="${x.id === e.karte ? "aktiv" : ""}" ${dis}>${kartenSvg(x.id, true)}<b>${esc(x.name)}</b><small>${esc(x.text)}</small></button>`).join("")}</div>`,
+      },
+      {
+        id: "regeln", wichtig: true, icon: "⚔️", titel: "Regeln", info: `${{ welt: "🌍 Welteroberung", mission: "🎯 Geheime Mission", runden: `⏳ ${e.runden} Runden` }[e.ziel]} · ${e.bots ? e.bots + " Computer" : "ohne Computer"}`,
+        html: `<div class="einstellungs-zeile">
+          <div><div class="unter-titel">Siegziel</div>${seg("ziel", [["welt", "🌍 Alles erobern"], ["mission", "🎯 Mission"], ["runden", "⏳ Runden"]])}</div>
+          ${e.ziel === "runden" ? `<div><div class="unter-titel">Runden</div>${seg("runden", [[6, "6"], [8, "8"], [12, "12"], [16, "16"], [20, "20"]])}</div>` : ""}
+          <div><div class="unter-titel">Computer-Gegner</div>${seg("bots", [[0, "Keine"], [1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"]])}</div>
+          <div><div class="unter-titel">Karten-Bonus</div>${seg("kartenBonus", [["steigend", "📈 Steigend"], ["fest", "📌 Fest"]])}</div>
+          <div><div class="unter-titel">Zeit pro Zug</div>${seg("sekunden", [[60, "1 min"], [120, "2 min"], [180, "3 min"], [0, "∞"]])}</div>
+        </div>
+        <p class="leise klein-text">Zug: Verstärken (Gebiete ÷ 3, mindestens 3, plus Bonus für ganze Regionen) → Angreifen (bis 3 gegen 2 Würfel, Gleichstand hält der Verteidiger) → einmal Truppen verschieben. Wer in einem Zug erobert, bekommt eine Karte; drei passende bringen Verstärkung.</p>`,
+      },
+    ];
+  }
+  function binde(el) {
+    $$("[data-fz]", el).forEach((b) => (b.onclick = () => {
+      const k = b.dataset.fz, w = b.dataset.wert;
+      GN.einstellungen({ [k]: ["bots", "runden", "sekunden"].includes(k) ? +w : w });
+    }));
+  }
+
+  // ---------- Spiel ----------
+  const meins = (z, gid) => z.gebiete[gid]?.b === GN.ich;
+  const farbe = (z, id) => z.farben?.[id] || "#888";
+  function zeige(z, vorher) {
+    if (z.phase === "ende") {
+      if (/podest/.test(GN.ansicht)) return;
+      if (GN.ansicht !== "fz-ende") {
+        if (GN.ansicht !== "fz-spiel" || !$(".fz-buehne")) aufbauen(z);
+        GN.ansicht = "fz-ende";
+        karteAktualisieren(z);
+        const s = GN.spieler(z.sieger);
+        GN.fx?.knall?.(`🏆 ${esc(z.sieger === GN.ich ? "Du hast" : s.name + " hat")} gewonnen!`, 3, { welt: "Die ganze Karte erobert", mission: "Mission erfüllt", runden: "Die meisten Punkte nach dem Rundenlimit", limit: "Die meisten Punkte" }[z.grund] || "");
+        if (z.missionenOffen) GN.ansage?.("🎯 " + Object.entries(z.missionenOffen).map(([id, t]) => `${esc(GN.spieler(id).name)}: ${esc(t)}`).join(" · "));
+        setTimeout(() => GN.zustand?.phase === "ende" && GN.ansicht === "fz-ende" && GN.podest("fz-podest", { einheit: "Punkte" }), GN.ms ? GN.ms(4500) : 4500);
+      }
+      return;
+    }
+    if (GN.ansicht !== "fz-spiel" || !$(".fz-buehne")) aufbauen(z);
+    if (z.dran !== vorher?.dran || z.phase !== vorher?.phase) { if (!(vorher && z.phase === "angriff" && vorher.phase === "nachruecken")) { sel = null; ziel = null; } }
+    if (z.phase === "angriff" && sel && (!meins(z, sel) || z.gebiete[sel].t < 2)) { sel = null; ziel = null; }
+    if (z.phase === "angriff" && ziel && meins(z, ziel)) ziel = null;
+    karteAktualisieren(z);
+    seite(z);
+    leiste(z);
+    effekte(z, vorher);
+    if (z.restMs > 0 && (z.dran !== vorher?.dran || z.meldung?.typ === "zug" && z.meldung.nr !== vorher?.meldung?.nr)) { $("#timer").style.visibility = "visible"; GN.starteTimer(z.restMs, z.restMs, { tickAb: 10000, tonAus: () => GN.zustand?.dran !== GN.ich }); }
+    else if (!z.restMs) { GN.stoppeTimer(); $("#timer").style.visibility = "hidden"; }
+  }
+  function aufbauen(z) {
+    GN.ansicht = "fz-spiel";
+    sel = ziel = null; kampfNr = z.kampf?.nr || 0; meldNr = z.meldung?.nr || 0;
+    app.innerHTML = `<div class="fz-buehne">
+      <div class="timer" id="timer"><div class="timer-balken" id="timerBalken"></div></div><span class="timer-zahl versteckt" id="timerZahl"></span>
+      <div class="fz-haupt">
+        <div class="fz-karte-box"><div class="fz-karte" id="fzKarte" style="--zoom:${zoom}">${kartenSvg(z.karte)}</div>
+          <div class="fz-zoom"><button class="icon-btn klein" id="fzPlus" aria-label="Vergrößern">＋</button><button class="icon-btn klein" id="fzMinus" aria-label="Verkleinern">－</button></div>
+          <div class="fz-wuerfel" id="fzWuerfel" hidden></div></div>
+        <aside class="fz-seite" id="fzSeite"></aside>
+      </div>
+      <div class="fz-leiste" id="fzLeiste"></div>
+    </div>`;
+    $$(".fz-gebiet", app).forEach((p) => (p.onclick = () => tippen(p.dataset.g)));
+    $$(".fz-marke", app).forEach((p) => (p.onclick = () => tippen(p.dataset.m)));
+    $("#fzPlus").onclick = () => { zoom = Math.min(3, zoom + 0.5); $("#fzKarte").style.setProperty("--zoom", zoom); };
+    $("#fzMinus").onclick = () => { zoom = Math.max(1, zoom - 0.5); $("#fzKarte").style.setProperty("--zoom", zoom); };
+    if (z.ziel === "mission") GN.aktion("mission");
+  }
+  function karteAktualisieren(z) {
+    const g = geometrie(z.karte);
+    const ich = GN.ich, dran = z.dran === ich;
+    const angreifbar = new Set(), erreichbar = new Set();
+    if (dran && sel && z.phase === "angriff" && z.gebiete[sel].t >= 2) for (const n of g.byId[sel].nachbarn) if (!meins(z, n)) angreifbar.add(n);
+    if (dran && sel && (z.phase === "verschieben" || z.phase === "angriff")) {
+      const offen = [sel], gesehen = new Set([sel]);
+      while (offen.length) { const x = offen.pop(); for (const n of g.byId[x].nachbarn) if (!gesehen.has(n) && meins(z, n)) { gesehen.add(n); offen.push(n); erreichbar.add(n); } }
+    }
+    for (const p of $$(".fz-gebiet", app)) {
+      const gid = p.dataset.g, x = z.gebiete[gid];
+      p.style.setProperty("--besitzer", farbe(z, x.b));
+      p.classList.toggle("sel", gid === sel);
+      p.classList.toggle("ziel", gid === ziel);
+      p.classList.toggle("angreifbar", angreifbar.has(gid));
+      p.classList.toggle("erreichbar", z.phase === "verschieben" && erreichbar.has(gid));
+      p.classList.toggle("meins", x.b === ich);
+      p.classList.toggle("waehlbar", dran && ((z.phase === "verstaerken" && x.b === ich) || (z.phase === "angriff" && x.b === ich && x.t >= 2) || (z.phase === "verschieben" && x.b === ich && x.t >= 2)));
+    }
+    for (const m of $$(".fz-marke", app)) {
+      const gid = m.dataset.m, x = z.gebiete[gid];
+      const zahl = $(".fz-zahl", m);
+      if (zahl.textContent !== String(x.t)) { zahl.textContent = x.t; m.classList.remove("zuck"); void m.getBBox; requestAnimationFrame(() => m.classList.add("zuck")); }
+      $("circle", m).style.fill = farbe(z, x.b);
+      m.classList.toggle("sel", gid === sel || gid === ziel);
+    }
+  }
+  function seite(z) {
+    const ich = GN.ich;
+    const reihen = z.reihenfolge.map((id) => {
+      const s = GN.spieler(id), raus = z.raus.includes(id);
+      const gebiete = Object.values(z.gebiete).filter((x) => x.b === id).length;
+      return `<div class="fz-sp ${id === z.dran ? "dran" : ""} ${raus ? "raus" : ""} ${id === ich ? "ich" : ""}" style="--f:${farbe(z, id)}">
+        <i></i><span>${s.avatar} ${esc(id === ich ? "Du" : s.name)}${z.vertreten?.includes(id) ? " 🤖" : ""}</span>
+        <small>${raus ? "💀 ausgeschieden" : `🗺️ ${gebiete} · 🪖 ${z.truppen[id]} · 🃏 ${z.kartenAnzahl[id]} · +${z.verstaerkung[id]}`}</small></div>`;
+    }).join("");
+    const k = geometrie(z.karte).k;
+    const konts = Object.entries(k.kontinente).map(([kid, kk]) => {
+      const alle = k.gebiete.filter((g) => g.kontinent === kid);
+      const besitzer = z.gebiete[alle[0].id].b;
+      const komplett = alle.every((g) => z.gebiete[g.id].b === besitzer);
+      return `<span style="--kont:${kk.farbe}" class="${komplett ? "komplett" : ""}" title="${komplett ? esc(GN.spieler(besitzer).name) : ""}"><i></i>${esc(kk.name)} <b>+${kk.bonus}</b>${komplett ? ` <em style="color:${farbe(z, besitzer)}">●</em>` : ""}</span>`;
+    }).join("");
+    const html = `<div class="fz-runde">Runde ${z.runde}${z.maxRunden ? ` / ${z.maxRunden}` : ""} ${z.ziel === "mission" ? `<button class="btn zweit klein" id="fzMission">🎯 Mission</button>` : ""}</div>
+      <div class="fz-spieler">${reihen}</div>
+      <div class="fz-konts">${konts}</div>`;
+    const box = $("#fzSeite");
+    if (box.dataset.html !== html) {
+      box.dataset.html = html; box.innerHTML = html;
+      $("#fzMission")?.addEventListener("click", () => { if (mission) GN.toast(`🎯 ${mission.text}${mission.erfuellt ? " ✓" : ""}`); else GN.aktion("mission"); });
+      if (mission?.erfuellt) $("#fzMission")?.classList.add("erfuellt");
+    }
+  }
+  function leiste(z) {
+    const ich = GN.ich, dran = z.dran === ich;
+    const g = geometrie(z.karte);
+    const n = (id) => esc(g.byId[id]?.name || "");
+    let html = "";
+    if (!dran) {
+      const s = GN.spieler(z.dran);
+      const was = { verstaerken: "verstärkt", angriff: "greift an", nachruecken: "rückt nach", verschieben: "verschiebt Truppen" }[z.phase] || "ist dran";
+      html = `<div class="fz-info"><span class="fz-punkt" style="background:${farbe(z, z.dran)}"></span>${s.avatar} <b>${esc(s.name)}</b> ${was}${GN.wartePunkte()}</div>`;
+    } else if (z.phase === "verstaerken") {
+      const hand = z.karten?.[ich] || [];
+      html = `<div class="fz-info"><b class="fz-du">Du bist dran:</b> Setze <b>${z.reserve}</b> ${z.reserve === 1 ? "Truppe" : "Truppen"} – tippe auf deine Gebiete.</div>
+        <div class="fz-knoepfe"><div class="segment klein">${[[1, "+1"], [3, "+3"], [99, "Alle"]].map(([w, t]) => `<button data-menge="${w}" class="${menge === w ? "aktiv" : ""}">${t}</button>`).join("")}</div>
+        ${hand.length ? `<button class="btn ${hand.length >= 5 ? "" : "zweit"} klein" id="fzKarten">🃏 Karten (${hand.length})${hand.length >= 5 ? " – tauschen!" : ""}</button>` : ""}</div>`;
+    } else if (z.phase === "angriff") {
+      if (sel && ziel) {
+        const a = z.gebiete[sel].t;
+        html = `<div class="fz-info">⚔️ <b>${n(sel)}</b> (${a}) greift <b>${n(ziel)}</b> (${z.gebiete[ziel].t}) an</div>
+          <div class="fz-knoepfe"><button class="btn" id="fzAngriff">🎲 Würfeln (${Math.min(3, a - 1)} gegen ${Math.min(2, z.gebiete[ziel].t)})</button><button class="btn zweit" id="fzBlitz">⚡ Blitz</button><button class="btn zweit klein" id="fzAbbruch">✕</button></div>`;
+      } else {
+        html = `<div class="fz-info">${sel ? `Ziel wählen: ein rot markiertes Nachbargebiet von <b>${n(sel)}</b>.` : "Angreifen: Tippe auf ein eigenes Gebiet mit mindestens 2 Truppen."}</div>
+          <div class="fz-knoepfe"><button class="btn zweit" id="fzWeiter">➡️ Weiter zum Verschieben</button></div>`;
+      }
+    } else if (z.phase === "nachruecken") {
+      const nr = z.nachruecken;
+      html = `<div class="fz-info">🚩 <b>${n(nr.nach)}</b> erobert! Wie viele Truppen rücken nach?</div>
+        <div class="fz-knoepfe"><input type="range" id="fzNach" min="${nr.min}" max="${nr.max}" value="${nr.max}"><b id="fzNachWert">${nr.max}</b><button class="btn" id="fzNachOk">Nachrücken</button></div>`;
+    } else if (z.phase === "verschieben") {
+      if (sel && ziel) {
+        const max = z.gebiete[sel].t - 1;
+        html = `<div class="fz-info">🚚 Von <b>${n(sel)}</b> nach <b>${n(ziel)}</b></div>
+          <div class="fz-knoepfe"><input type="range" id="fzVerMenge" min="1" max="${max}" value="${max}"><b id="fzVerWert">${max}</b><button class="btn" id="fzVerOk">Verschieben & Ende</button><button class="btn zweit klein" id="fzAbbruch">✕</button></div>`;
+      } else {
+        html = `<div class="fz-info">${sel ? `Wohin? Tippe auf ein verbundenes eigenes Gebiet.` : "Einmal Truppen verschieben (optional): eigenes Gebiet antippen."}</div>
+          <div class="fz-knoepfe"><button class="btn" id="fzEnde">✅ Zug beenden</button></div>`;
+      }
+    }
+    const box = $("#fzLeiste");
+    if (box.dataset.html === html) return;
+    box.dataset.html = html; box.innerHTML = html;
+    $$("[data-menge]", box).forEach((b) => (b.onclick = () => { menge = +b.dataset.menge; Ton.klick(); leiste(GN.zustand); }));
+    $("#fzKarten")?.addEventListener("click", () => kartenFenster(GN.zustand));
+    $("#fzAngriff")?.addEventListener("click", () => { Ton.wuerfeln?.() || Ton.abgeben?.(); GN.aktion("angriff", { von: sel, nach: ziel }); });
+    $("#fzBlitz")?.addEventListener("click", () => { Ton.wuerfeln?.() || Ton.abgeben?.(); GN.aktion("angriff", { von: sel, nach: ziel, blitz: true }); });
+    $("#fzAbbruch")?.addEventListener("click", () => { sel = ziel = null; karteAktualisieren(GN.zustand); leiste(GN.zustand); });
+    $("#fzWeiter")?.addEventListener("click", () => { sel = ziel = null; GN.aktion("weiter"); });
+    $("#fzEnde")?.addEventListener("click", () => { sel = ziel = null; Ton.abgeben?.(); GN.aktion("weiter"); });
+    const schieber = (id, wert) => { const r = $(id); if (r) { r.oninput = () => ($(wert).textContent = r.value); } };
+    schieber("#fzNach", "#fzNachWert"); schieber("#fzVerMenge", "#fzVerWert");
+    $("#fzNachOk")?.addEventListener("click", () => GN.aktion("nachruecken", +$("#fzNach").value));
+    $("#fzVerOk")?.addEventListener("click", () => { GN.aktion("verschieben", { von: sel, nach: ziel, n: +$("#fzVerMenge").value }); sel = ziel = null; });
+  }
+  function tippen(gid) {
+    const z = GN.zustand;
+    if (!z || z.dran !== GN.ich) { infoGebiet(z, gid); return; }
+    const g = geometrie(z.karte);
+    if (z.phase === "verstaerken") {
+      if (!meins(z, gid)) return infoGebiet(z, gid);
+      Ton.klick(); navigator.vibrate?.(10);
+      return GN.aktion("setzen", { g: gid, n: Math.min(menge, z.reserve) });
+    }
+    if (z.phase === "angriff") {
+      if (meins(z, gid)) { if (z.gebiete[gid].t < 2) return GN.toast("Zum Angreifen brauchst du mindestens 2 Truppen."); sel = gid; ziel = null; Ton.klick(); }
+      else if (sel && g.byId[sel].nachbarn.includes(gid)) { ziel = gid; Ton.klick(); }
+      else return infoGebiet(z, gid);
+    } else if (z.phase === "verschieben") {
+      if (!meins(z, gid)) return infoGebiet(z, gid);
+      if (!sel || gid === sel) { if (z.gebiete[gid].t < 2) return GN.toast("Hier steht nur eine Truppe."); sel = gid; ziel = null; }
+      else { ziel = gid; }
+      Ton.klick();
+    } else return;
+    karteAktualisieren(z); leiste(z);
+  }
+  function infoGebiet(z, gid) {
+    if (!z) return;
+    const g = geometrie(z.karte), x = z.gebiete[gid], s = GN.spieler(x.b);
+    GN.toast(`${g.byId[gid].name} (${g.k.kontinente[g.byId[gid].kontinent].name}) · ${s.avatar} ${s.name} · ${x.t} Truppen`);
+  }
+  function kartenFenster(z) {
+    const ich = GN.ich, hand = z.karten?.[ich] || [];
+    const sym = M().symbole || ["⚔️", "🐎", "💣", "⭐"];
+    let d = $("#fzKartenFenster");
+    if (!d) { d = document.createElement("dialog"); d.id = "fzKartenFenster"; d.className = "fenster"; document.body.appendChild(d); }
+    const wahl = new Set();
+    d.innerHTML = `<div class="fenster-kopf"><h2>🃏 Deine Karten</h2><button class="icon-btn klein" data-zu aria-label="Schließen">✕</button></div>
+      <div class="fenster-inhalt"><p class="leise">Wähle 3 gleiche oder 3 verschiedene (⭐ passt zu allem). Nächster Tausch bringt <b>${z.naechsterTausch}</b> Truppen.</p>
+      <div class="fz-hand">${hand.map((k, i) => `<button class="fz-kartenblatt" data-i="${i}"><span>${sym[k]}</span><small>${["Soldat", "Reiter", "Kanone", "Joker"][k]}</small></button>`).join("")}</div>
+      <button class="btn voll" id="fzTausch" disabled>Eintauschen</button></div>`;
+    $("[data-zu]", d).onclick = () => d.close();
+    $$("[data-i]", d).forEach((b) => (b.onclick = () => { const i = +b.dataset.i; wahl.has(i) ? wahl.delete(i) : wahl.size < 3 && wahl.add(i); b.classList.toggle("gewaehlt", wahl.has(i)); $("#fzTausch", d).disabled = wahl.size !== 3; }));
+    $("#fzTausch", d).onclick = () => { GN.aktion("tauschen", [...wahl]); d.close(); };
+    if (!d.open) d.showModal();
+  }
+
+  // ---------- Effekte: Kampf, Verstärkung, Zugwechsel ----------
+  function effekte(z, vorher) {
+    const g = geometrie(z.karte);
+    const n = (id) => g.byId[id]?.name || "";
+    if (z.meldung && z.meldung.nr !== meldNr) {
+      const m = z.meldung; meldNr = m.nr;
+      const s = GN.spieler(m.id);
+      if (m.typ === "zug" && m.nr !== letzteZugNr) {
+        letzteZugNr = m.nr;
+        if (m.id === GN.ich) { GN.fx?.knall?.("⚔️ Dein Zug!", 1, `+${m.reserve} Truppen${m.kontinente?.length ? " (mit Regionsbonus)" : ""}`); Ton.dran?.() || Ton.klick?.(); navigator.vibrate?.(80); }
+        else GN.ansage?.(`${s.avatar} ${esc(s.name)} ist am Zug (+${m.reserve})`);
+      }
+      if (m.typ === "tausch") GN.ansage?.(`🃏 ${esc(s.name)} tauscht Karten: +${m.wert} Truppen`);
+      if (m.typ === "setzen" && m.id !== GN.ich) { puls(m.g, `+${m.n}`); }
+      if (m.typ === "setzen" && m.id === GN.ich) puls(m.g, `+${m.n}`);
+      if (m.typ === "verschieben") { pfeil(m.von, m.nach, "verschieben"); GN.ansage?.(`🚚 ${esc(s.name)} verschiebt ${m.n} nach ${esc(n(m.nach))}`); }
+    }
+    if (z.kampf && z.kampf.nr !== kampfNr) {
+      const k = z.kampf; kampfNr = k.nr;
+      const a = GN.spieler(k.angreifer), v = GN.spieler(k.verteidiger);
+      pfeil(k.von, k.nach, "angriff");
+      wuerfelZeigen(k, z);
+      GN.ansage?.(`${a.avatar} ${esc(a.name)} greift ${esc(n(k.nach))} an${k.blitz ? " (Blitz)" : ""}: −${k.verlusteA} / −${k.verlusteV}${k.erobert ? " · 🚩 erobert!" : ""}`);
+      if (k.erobert) { Ton.richtig?.(); puls(k.nach, "🚩"); }
+      if (k.vernichtet) { GN.fx?.knall?.(`💀 ${esc(GN.spieler(k.vernichtet).name)} ist raus!`, 2, `ausgelöscht von ${esc(a.name)}`); }
+      // Region komplett?
+      if (k.erobert) {
+        const kont = g.byId[k.nach].kontinent;
+        const alle = g.k.gebiete.filter((x) => x.kontinent === kont);
+        if (alle.every((x) => z.gebiete[x.id].b === k.angreifer)) GN.ansage?.(`👑 ${esc(a.name)} hält ganz ${esc(g.k.kontinente[kont].name)} (+${g.k.kontinente[kont].bonus})`);
+      }
+    }
+  }
+  function puls(gid, text) {
+    const m = $(`.fz-marke[data-m="${gid}"]`);
+    if (!m) return;
+    const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    t.setAttribute("class", "fz-puls"); t.setAttribute("y", "-4"); t.textContent = text;
+    m.appendChild(t);
+    setTimeout(() => t.remove(), 1600);
+  }
+  function pfeil(von, nach, art) {
+    const g = geometrie(GN.zustand.karte), box = $(".fz-pfeile");
+    if (!box || !g.zentren[von] || !g.zentren[nach]) return;
+    const [x1, y1] = g.zentren[von], [x2, y2] = g.zentren[nach];
+    const mx = (x1 + x2) / 2 + (y2 - y1) * 0.2, my = (y1 + y2) / 2 - (x2 - x1) * 0.2;
+    box.innerHTML = `<path class="fz-pfeil ${art}" d="M${f2(x1)} ${f2(y1)}Q${f2(mx)} ${f2(my)} ${f2(x2)} ${f2(y2)}"/>`;
+    clearTimeout(pfeil.t); pfeil.t = setTimeout(() => { if (box) box.innerHTML = ""; }, (GN.ms ? GN.ms(2600) : 2600));
+  }
+  function wuerfelZeigen(k, z) {
+    const box = $("#fzWuerfel");
+    if (!box) return;
+    const r = k.runden[k.runden.length - 1];
+    const a = GN.spieler(k.angreifer), v = GN.spieler(k.verteidiger);
+    box.innerHTML = `<div class="fz-w-reihe angreifer" style="--f:${farbe(z, k.angreifer)}"><span>${a.avatar}</span>${r.wa.map((w, i) => `<b class="${i < r.wv.length ? (w > r.wv[i] ? "sieg" : "nied") : ""}" style="--i:${i}">${WUERFEL[w]}</b>`).join("")}<em>−${k.verlusteA}</em></div>
+      <div class="fz-w-reihe verteidiger" style="--f:${farbe(z, k.verteidiger)}"><span>${v.avatar}</span>${r.wv.map((w, i) => `<b class="${w >= r.wa[i] ? "sieg" : "nied"}" style="--i:${i}">${WUERFEL[w]}</b>`).join("")}<em>−${k.verlusteV}</em></div>
+      ${k.runden.length > 1 ? `<small>⚡ ${k.runden.length} Würfe</small>` : ""}${k.erobert ? `<div class="fz-w-erobert">🚩 Erobert!</div>` : ""}`;
+    box.hidden = false;
+    box.classList.remove("rein"); void box.offsetWidth; box.classList.add("rein");
+    clearTimeout(wuerfelZeigen.t);
+    wuerfelZeigen.t = setTimeout(() => (box.hidden = true), GN.ms ? GN.ms(2600) : 2600);
+  }
+
+  GN.spiele.feldzug = {
+    icon: "🏰",
+    titel: "Feldzug",
+    kurz: "Gebiete erobern, Truppen verteilen, mit Würfeln angreifen.",
+    beschreibung: "Das Strategiespiel für lange Abende: Verstärke deine Gebiete, greif mit Würfeln an, halte ganze Regionen für Bonus-Truppen und lösch deine Gegner aus – oder erfülle deine geheime Mission. Auf Deutschland, einer kleinen Inselgruppe oder im Fantasiereich.",
+    tags: ["🎲 Würfel", "🗺️ Strategie", "👥 2–6 Spieler"],
+    abschnitte,
+    binde,
+    zeige,
+  };
+})();
