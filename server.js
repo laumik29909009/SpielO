@@ -44,7 +44,7 @@ const server = http.createServer(app);
 const io = new Server(server, { pingInterval: 25000, pingTimeout: 20000 });
 // Wartungsmodus: in config.json "wartung": true setzen → alle sehen nur die Wartungsseite
 // Was auf der Wartungsseite steht, kommt aus config.json ("wartungInfo")
-const { wartung: WARTUNG, wartungInfo: INFO = {}, imAufbau: IM_AUFBAU = [], patch: PATCH = null, musikAus: MUSIK_AUS = [], spende: SPENDE = null, demnaechst: DEMNAECHST = null } = require("./config.json");
+const { wartung: WARTUNG, wartungInfo: INFO = {}, imAufbau: IM_AUFBAU = [], beta: BETA = [], patch: PATCH = null, musikAus: MUSIK_AUS = [], spende: SPENDE = null, demnaechst: DEMNAECHST = null } = require("./config.json");
 
 // Beliebtheit: Wie oft wurde jedes Spiel gestartet? (für die Reihenfolge auf der Startseite)
 // Gespeichert in einer Datei; auf dem kostenlosen Render-Server geht sie bei einem Neustart verloren.
@@ -399,6 +399,7 @@ io.on("connection", (socket) => {
     maxSpieler: MAX_SPIELER,
     version: VERSION,
     imAufbau: IM_AUFBAU,
+    beta: BETA,
     patch: PATCH,
     demnaechst: DEMNAECHST,
     beliebt: GESPIELT,

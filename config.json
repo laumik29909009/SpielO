@@ -1,6 +1,11 @@
 {
   "wartung": false,
   "imAufbau": [],
+  "beta": [
+    "kreuz",
+    "quizwand",
+    "feldzug"
+  ],
   "wartungInfo": {
     "punkte": [
       "Neue Spiele: Die Millionenfrage und das Wissensduell",
@@ -33,7 +38,8 @@
       "🗄️ Alle Spiele stehen als Schachteln im Regal, sortiert nach Kartenspielen, Quiz, Würfel & Brett, Strategie und mehr",
       "📚 Lobby: Das gewählte Spiel steht als Schachtel oben, daneben die zuletzt gespielten Spiele als Buchrücken – antippen und wechseln",
       "🔄 „Anderes Spiel“ öffnet dasselbe Regal wie auf der Startseite, am Handy von unten",
-      "🎰 Casino, 🟦 Quizwand, ⭕ Kreuz & Quiz und 🏰 Feldzug sind neu dabei – viel Spaß!"
+      "🎰 Casino, 🟦 Quizwand, ⭕ Kreuz & Quiz und 🏰 Feldzug sind neu dabei – viel Spaß!",
+      "🧪 Kreuz & Quiz, Quizwand und Feldzug tragen ein Beta-Schild – über „⚑ Fehler melden“ in der Lobby könnt ihr Probleme direkt schicken"
     ]
   },
   "musikAus": [
@@ -43,19 +49,24 @@
     "titel": "Demnächst auf SpielO",
     "punkte": [
       [
-        "🕵️",
-        "Deckname",
-        "Das Team-Wortspiel kommt zurück – ein Wort, eine Zahl, findet eure Agenten"
+        "🏰",
+        "Feldzug fertig",
+        "Klarere Züge, Siegchance vor dem Angriff, danach 3D-Figuren"
       ],
       [
-        "🏎️",
-        "Mehr Cars",
-        "Shu Todoroki, Raoul ÇaRoule, Carla Veloso, Smokey und Rod Redline folgen"
+        "🧑‍🎨",
+        "Eigene Avatare",
+        "Bastel dir deine Figur in 3D – sie bleibt in deinem Profil"
       ],
       [
-        "🎰",
-        "Casino",
-        "Mit Anmeldung und Münzen"
+        "🔊",
+        "Echte Casino-Geräusche",
+        "Chips, Karten und Roulette klingen bald wie am Tisch"
+      ],
+      [
+        "🗂️",
+        "Neue Lobby",
+        "Am PC und Tablet alles auf einen Blick, Spiele mit Suche und Filter"
       ]
     ]
   }

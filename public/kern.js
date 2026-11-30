@@ -234,6 +234,8 @@ GN.logo = (klasse = "") => `
 // außer im Vorschau-Raum (Link mit ?vorschau=1)
 GN.imAufbau = [];
 const imAufbau = (id) => (GN.meta.imAufbau || []).includes(id);
+const istBeta = (id) => (GN.meta.beta || []).includes(id);
+GN.istBeta = istBeta;
 try { if (new URLSearchParams(location.search).get("vorschau") === "1") sessionStorage.setItem("vorschau", "1"); } catch {}
 const vorschauModus = () => { try { return sessionStorage.getItem("vorschau") === "1"; } catch { return false; } };
 function aufbauKarte(s, klein = false) {
@@ -306,7 +308,7 @@ function schachtel(id, s, aufbau, { wahl = false, aktiv = false, tag = "button" 
   const meist = !aufbau && !wahl && beliebtheit(id) > 0 && nachBeliebtheit()[0]?.[0] === id;
   const attr = tag !== "button" ? "" : wahl ? `data-wahl="${id}" aria-pressed="${aktiv}"` : `data-schachtel="${id}" aria-expanded="false"`;
   return `<${tag} class="schachtel ${aufbau ? "im-aufbau" : ""} ${aktiv ? "aktiv" : ""}" data-farbe="${id}" ${attr} ${aufbau ? 'aria-disabled="true"' : ""}>
-      <span class="schachtel-deckel spiel-bild">${coverHtml(id, s)}${aufbau ? '<span class="schachtel-sticker">🚧 Bald</span>' : aktiv ? '<span class="schachtel-sticker">✓ Gewählt</span>' : meist ? '<span class="schachtel-sticker">🔥 Beliebt</span>' : ""}</span>
+      <span class="schachtel-deckel spiel-bild">${coverHtml(id, s)}${aufbau ? '<span class="schachtel-sticker">🚧 Bald</span>' : aktiv ? '<span class="schachtel-sticker">✓ Gewählt</span>' : istBeta(id) ? '<span class="schachtel-sticker beta">🧪 Beta</span>' : meist ? '<span class="schachtel-sticker">🔥 Beliebt</span>' : ""}</span>
       <span class="schachtel-etikett"><b>${esc(s.titel)}</b><small>${esc(spielerZahl(s))}</small></span>
     </${tag}>`;
 }
@@ -611,6 +613,31 @@ GN.frageMelden = (spiel, f) => {
   d.showModal();
 };
 
+// Fehler in einem Beta-Spiel melden (landet bei den Meldungen im Admin-Bereich)
+GN.fehlerMelden = (spiel) => {
+  let d = $("#meldeFenster");
+  if (!d) { d = document.createElement("dialog"); d.id = "meldeFenster"; d.className = "fenster"; document.body.appendChild(d); d.addEventListener("click", (ev) => ev.target === d && d.close()); }
+  const titel = GN.spiele[spiel]?.titel || spiel;
+  const gruende = [["fehler", "🐞 Etwas funktioniert nicht"], ["anzeige", "📱 Sieht falsch aus"], ["regel", "📜 Regel stimmt nicht"], ["idee", "💡 Idee / Wunsch"]];
+  d.innerHTML = `<div class="fenster-kopf"><h2>⚑ Fehler melden</h2><button class="icon-btn klein" data-zu aria-label="Schließen">✕</button></div>
+    <div class="fenster-inhalt">
+      <p class="melde-frage">Spiel: <b>${esc(titel)}</b></p>
+      <div class="melde-gruende">${gruende.map(([id, t], i) => `<label><input type="radio" name="grund" value="${id}" ${i ? "" : "checked"}> ${t}</label>`).join("")}</div>
+      <textarea class="feld" id="meldeText" maxlength="500" rows="4" placeholder="Was ist passiert? Was hast du davor gemacht?"></textarea>
+      <button class="btn voll" id="meldeSenden" style="margin-top:10px">Meldung senden</button>
+    </div>`;
+  $("[data-zu]", d).onclick = () => d.close();
+  $("#meldeSenden", d).onclick = () => {
+    const text = $("#meldeText", d).value.trim();
+    if (!text) return toast("Schreib kurz, was passiert ist.");
+    const geraet = `${innerWidth}×${innerHeight}, ${/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? "Handy/Tablet" : "PC"}`;
+    socket.emit("frageMelden", { spiel, id: "beta", frage: `Fehlerbericht ${titel} (${geraet})`, antworten: [], richtig: "", grund: $("input[name=grund]:checked", d).value, kommentar: text });
+    d.close();
+    toast("Danke! Wir schauen uns das an. ⚑");
+  };
+  d.showModal();
+};
+
 // Einmaliges Fenster „Was ist neu?“ beim ersten Besuch nach einem Update
 // (gemerkt pro Update: Datum + Titel aus config.json → "patch")
 function neuigkeitenZeigen() {
@@ -725,6 +752,7 @@ function zeigeLobby() {
       <div class="spielkiste-text">
         <h2>${esc(spiel.titel)}</h2>
         <p>${esc(spiel.kurz || spiel.beschreibung || "")}</p>
+        ${istBeta(z.spiel) ? `<p class="beta-hinweis"><span>🧪 <b>Beta</b><span class="lang">: Dieses Spiel ist neu und kann noch Fehler haben.</span></span><button class="btn zweit klein" id="fehlerMeldenBtn">⚑ Fehler<span class="lang"> melden</span></button></p>` : ""}
         ${host ? `<button class="btn" id="wechselnBtn">Anderes Spiel<span class="lang"> aus dem Regal</span></button>` : `<p class="leise klein-text">Der Gastgeber wählt das Spiel.</p>`}
       </div>
       ${host ? `<div class="buchruecken" aria-label="Zuletzt gespielt">
@@ -771,6 +799,7 @@ function zeigeLobby() {
   if (host) spiel.binde?.($("#spielEinstellungen"), z);
   spiel.bindePersoenlich?.($("#spielEinstellungen"), z); // z. B. eigener Look/eigene Figur: jeder wählt selbst
   $("#wechselnBtn")?.addEventListener("click", () => { Ton.klick(); spielWahlFenster(z); });
+  $("#fehlerMeldenBtn")?.addEventListener("click", () => GN.fehlerMelden(z.spiel));
   $("#abendBtn")?.addEventListener("click", () => { Ton.klick(); abendPlaner(); });
   if (host) for (const b of document.querySelectorAll("[data-ki-stufe]")) b.onclick = () => GN.einstellungen({ stufe: b.dataset.kiStufe });
   if (host) for (const b of document.querySelectorAll("[data-tempo]")) b.onclick = () => GN.einstellungen({ tempo: b.dataset.tempo });
@@ -843,11 +872,13 @@ function oeffneRaumFenster() {
       </div>
       <div class="abschnitt-titel" id="raumSpielerTitel"></div>
       <div class="raum-spieler-liste" id="raumSpieler"></div>
+      ${istBeta(z.spiel) ? `<button class="btn zweit voll" id="raumFehlerMelden" style="margin-top:12px">🧪 ${esc(GN.spiele[z.spiel]?.titel || "")} ist Beta – ⚑ Fehler melden</button>` : ""}
     </div>`;
   $("[data-schliessen]", f).onclick = () => f.close();
   f.onclick = (ev) => { if (ev.target === f) f.close(); };
   $("#linkKopieren").onclick = kopieren;
   $("#linkTeilen")?.addEventListener("click", teilen);
+  $("#raumFehlerMelden")?.addEventListener("click", () => { f.close(); GN.fehlerMelden(z.spiel); });
   $(".link-zeile input", f).onfocus = (ev) => ev.target.select();
   zeichneRaumSpieler();
   if (!f.open) f.showModal();

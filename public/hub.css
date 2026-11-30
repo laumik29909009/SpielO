@@ -10,7 +10,7 @@ html[data-bereich="hub"] body {
   --papier: #fbf5ea;
   --kobalt: #2d5be3;
   --kobalt-tief: #18388f;
-  --zinnober: #e2462f;
+  --zinnober: #c63a24;
 
   --bg: var(--karton-dunkel);
   --flaeche: #3a2819;
@@ -137,3 +137,10 @@ html[data-bereich="hub"] .schublade-text h3 { color: var(--gold); }
 
 html[data-bereich="hub"] .eingang-knoepfe #sofortBtn { flex-direction: column; gap: 0; }
 @media (max-width: 420px) { .spielkiste-text .btn .lang { display: none; } .spielkiste-text h2 { font-size: 1.5rem; } }
+
+/* Beta-Schilder und Hinweis in der Lobby */
+html[data-bereich="hub"] .schachtel-sticker.beta { background: #2f5bd3; color: #fff; }
+.beta-hinweis { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 10px; padding: 8px 10px; border-radius: 8px; background: rgba(47, 91, 211, 0.1); border: 1px dashed rgba(47, 91, 211, 0.5); font-size: 0.9rem; }
+.beta-hinweis > span { flex: 1 1 auto; }
+@media (max-width: 600px) { .beta-hinweis > span .lang { display: none; } .beta-hinweis .btn .lang { display: inline; } .beta-hinweis { padding: 4px 4px 4px 10px; } .beta-hinweis .btn { min-height: 36px; padding: 4px 12px; } }
+.beta-hinweis .btn { min-height: 40px; }

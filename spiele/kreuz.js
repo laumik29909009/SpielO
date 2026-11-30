@@ -238,7 +238,7 @@ function eigenesPruefen(r) {
 }
 
 module.exports = {
-  meta: () => ({ raster: RASTER.map((r) => ({ id: r.id, titel: r.titel, thema: r.thema })), pools: POOLS }),
+  meta: () => ({ raster: RASTER.map((r) => ({ id: r.id, titel: r.titel, thema: r.thema })) }),
   standardEinstellungen: () => ({ modus: "raster", raster: "zufall", sekunden: 45, klauen: false, bots: 1 }),
   einstellungenSetzen(alt, e) {
     const neu = { ...alt };

@@ -238,8 +238,7 @@
       const zeile = gewaehltesFeld != null ? r.zeilen[Math.floor(gewaehltesFeld / 3)] : null, spalte = gewaehltesFeld != null ? r.spalten[gewaehltesFeld % 3] : null;
       html = gewaehltesFeld == null ? `<div class="kq-hinweis">Wähle ein Feld · oder <button class="btn link" id="kqPassen">passen</button></div>`
         : `<form class="kq-form" id="kqForm"><div class="kq-frage"><span>${esc(zeile)}</span> × <span>${esc(spalte)}</span></div>
-          <div class="kq-eingabe-zeile"><input class="feld" id="kqText" autocomplete="off" maxlength="60" placeholder="Antwort tippen …" list="kqVorschlaege"><button class="btn">OK</button></div>
-          <datalist id="kqVorschlaege">${(M().pools?.[r.pool] || []).filter((n) => !z.benutzt.includes(n)).map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
+          <div class="kq-eingabe-zeile"><input class="feld" id="kqText" autocomplete="off" maxlength="60" placeholder="Antwort tippen …"><button class="btn">OK</button></div>
           <button type="button" class="btn link" id="kqPassen">Passen</button></form>`;
     }
     if (box.dataset.html === html) return;

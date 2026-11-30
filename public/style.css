@@ -151,7 +151,7 @@ input.feld:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 4
   width: 52px; height: 52px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 1.8rem;
   background: var(--flaeche-2); border: 2px solid var(--rand-stark);
 }
-button.avatar { cursor: pointer; }
+button.avatar { cursor: pointer; padding: 0; line-height: 1; }
 button.avatar:hover { border-color: var(--gold); }
 @keyframes reinploppen { from { transform: scale(0.6); opacity: 0; } }
 
@@ -1132,7 +1132,7 @@ dialog.fenster::backdrop { background: rgba(8, 6, 20, 0.6); backdrop-filter: blu
 .raum-spieler-zeile .marke.gold { border-color: var(--gold); color: var(--gold); }
 .raum-spieler-zeile .marke.grau { color: var(--leise); }
 .btn.klein { padding: 7px 12px; font-size: 0.85rem; min-height: 0; box-shadow: none; }
-.chip-weg { border: 0; background: transparent; color: var(--leise); font-size: 0.8rem; padding: 2px 4px; margin-left: -4px; cursor: pointer; border-radius: 50%; line-height: 1; }
+.chip-weg { border: 0; background: transparent; color: var(--leise); font-size: 0.85rem; min-width: 32px; min-height: 32px; padding: 0; margin: -6px -8px -6px -4px; display: inline-grid; place-items: center; cursor: pointer; border-radius: 50%; line-height: 1; }
 .chip-weg:hover { color: var(--rot); }
 @media (max-width: 700px) {
   .einladen { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
