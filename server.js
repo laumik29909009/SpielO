@@ -44,7 +44,7 @@ const server = http.createServer(app);
 const io = new Server(server, { pingInterval: 25000, pingTimeout: 20000 });
 // Wartungsmodus: in config.json "wartung": true setzen → alle sehen nur die Wartungsseite
 // Was auf der Wartungsseite steht, kommt aus config.json ("wartungInfo")
-const { wartung: WARTUNG, wartungInfo: INFO = {}, imAufbau: IM_AUFBAU = [], beta: BETA = [], patch: PATCH = null, musikAus: MUSIK_AUS = [], spende: SPENDE = null, demnaechst: DEMNAECHST = null } = require("./config.json");
+const { wartung: WARTUNG, wartungInfo: INFO = {}, imAufbau: IM_AUFBAU = [], beta: BETA = [], patch: PATCH = null, musikAus: MUSIK_AUS = [], spende: SPENDE = null, demnaechst: DEMNAECHST = null, profilReset: PROFIL_RESET = null } = require("./config.json");
 
 // Beliebtheit: Wie oft wurde jedes Spiel gestartet? (für die Reihenfolge auf der Startseite)
 // Gespeichert in einer Datei; auf dem kostenlosen Render-Server geht sie bei einem Neustart verloren.
@@ -71,6 +71,8 @@ function gespielt(spiel) {
 }
 // Dauerhafte Daten aus Supabase holen (falls eingerichtet); die Dateien bleiben als Rückfall
 const DB = require("./datenbank");
+const { tokenPruefen } = require("./google-anmeldung");
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "";
 if (DB.aktiv) {
   console.log("Supabase verbunden: Beliebtheit, Meldungen und Casino-Bestenliste werden dauerhaft gespeichert.");
   DB.beliebtheitLaden().then((b) => { if (b) for (const [k, v] of Object.entries(b)) GESPIELT[k] = Math.max(GESPIELT[k] || 0, v); });
@@ -86,15 +88,25 @@ try { SPIELSTAENDE = JSON.parse(require("fs").readFileSync(SPIELSTAND_DATEI, "ut
 let spielstandTimer = null;
 const spielstandHash = (code) => require("crypto").createHash("sha256").update("spielo:" + code).digest("hex");
 const gueltigerCode = (c) => typeof c === "string" && /^[A-Z2-9]{12}$/.test(c);
-async function spielstandLaden(code) {
-  const h = spielstandHash(code);
+async function rohLaden(h) {
   if (DB.aktiv) { const z = await DB.spielstandLaden(h); if (z) return z.daten; if (z === false) return SPIELSTAENDE[h]?.daten || null; }
   return SPIELSTAENDE[h]?.daten || null;
 }
+// config.json "profilReset": Spielstände von vor dem Zurücksetzen gelten als nicht vorhanden
+const aktuell = (daten) => !PROFIL_RESET || daten?.reset === PROFIL_RESET;
+async function spielstandLaden(code) {
+  const daten = await rohLaden(spielstandHash(code));
+  return daten && aktuell(daten) ? daten : null;
+}
 async function spielstandSpeichern(code, daten) {
-  const h = spielstandHash(code);
   const alt = await spielstandLaden(code);
   if (alt && (alt.profil?.xp || 0) > (daten.profil?.xp || 0)) return { ok: false, veraltet: true };
+  await rohSpeichern(spielstandHash(code), daten);
+  return { ok: true };
+}
+// Google-Konto → Spielstand-Code (Schlüssel = Hash der Google-Konto-Nummer, keine E-Mail)
+const kontoHash = (sub) => require("crypto").createHash("sha256").update("spielo-google:" + sub).digest("hex");
+async function rohSpeichern(h, daten) {
   SPIELSTAENDE[h] = { daten, t: Date.now() };
   // Datei klein halten: höchstens 2000 Spielstände
   const keys = Object.keys(SPIELSTAENDE);
@@ -102,7 +114,6 @@ async function spielstandSpeichern(code, daten) {
   clearTimeout(spielstandTimer);
   spielstandTimer = setTimeout(() => require("fs").writeFile(SPIELSTAND_DATEI, JSON.stringify(SPIELSTAENDE), () => {}), 3000);
   if (DB.aktiv) await DB.spielstandSpeichern(h, daten);
-  return { ok: true };
 }
 
 // Casino-Bestenliste: höchstens alle 30 s frisch aus der Datenbank
@@ -439,6 +450,8 @@ io.on("connection", (socket) => {
     demnaechst: DEMNAECHST,
     beliebt: GESPIELT,
     spende: SPENDE ? { text: SPENDE.text } : null,
+    profilReset: PROFIL_RESET,
+    google: GOOGLE_CLIENT_ID || null, // öffentliche Client-ID für den Google-Knopf
   });
 
   // Spam-Schutz: höchstens 40 Nachrichten pro Sekunde (kurze Bursts sind erlaubt)
@@ -508,12 +521,26 @@ io.on("connection", (socket) => {
   auf("spielstandSpeichern", (x) => {
     const code = x?.code, daten = x?.daten;
     if (!gueltigerCode(code) || !daten || typeof daten !== "object") return;
+    if (!aktuell(daten)) return socket.emit("spielstand", { ok: false, grund: "alt" }); // Seite von vor dem Zurücksetzen
     if (Date.now() - spielstandZeit < 4000) return socket.emit("spielstand", { ok: false, grund: "zu schnell" });
     spielstandZeit = Date.now();
     let text = "";
     try { text = JSON.stringify(daten); } catch { return; }
     if (text.length > 120000) return socket.emit("spielstand", { ok: false, grund: "zu groß" });
     spielstandSpeichern(code, JSON.parse(text)).then((r) => socket.emit("spielstand", r)).catch(() => socket.emit("spielstand", { ok: false }));
+  });
+  // „Mit Google anmelden“: Google-Konto verknüpft genau einen Spielstand-Code
+  let googleVersuche = 0;
+  auf("googleAnmelden", (x) => {
+    if (++googleVersuche > 10) return socket.emit("googleAngemeldet", { ok: false, grund: "Zu viele Versuche. Bitte Seite neu laden." });
+    tokenPruefen(x?.token, GOOGLE_CLIENT_ID).then(async ({ sub, name }) => {
+      const h = kontoHash(sub);
+      const konto = await rohLaden(h);
+      if (konto && gueltigerCode(konto.code)) return socket.emit("googleAngemeldet", { ok: true, code: konto.code, neu: false, name });
+      if (!gueltigerCode(x?.code)) return socket.emit("googleAngemeldet", { ok: false, grund: "Ungültiger Spielstand." });
+      await rohSpeichern(h, { konto: "google", code: x.code, seit: new Date().toISOString() });
+      socket.emit("googleAngemeldet", { ok: true, code: x.code, neu: true, name });
+    }).catch((e) => socket.emit("googleAngemeldet", { ok: false, grund: /erreichbar|fetch/i.test(e.message) ? "Google ist gerade nicht erreichbar." : "Anmeldung hat nicht geklappt." }));
   });
   auf("spielstandLaden", (x) => {
     const code = x?.code;

@@ -1,5 +1,5 @@
 // =============================================================
-//  Profil = Spielstand (ohne Anmeldung)
+//  Profil = Spielstand (ohne Anmeldung, optional mit Google-Konto)
 //  Wird zentral bei jeder Siegerehrung erfasst (GN.podest ruft GN.profilErfassen auf).
 //  Gespeichert im Gerät (localStorage "profil") und – über einen Spielstand-Code – auf dem Server,
 //  damit man ihn auf jedem Gerät weiterspielen kann. Rangpfad, Erfolge, Statistiken, Wochen-Aufgaben.
@@ -271,7 +271,7 @@
     if (!/^[A-Z2-9]{12}$/.test(c || "")) { c = codeNeu(); GN.speicher("spielstandCode", c); }
     return c;
   }
-  const paket = () => { const p = laden(); return { v: 2, name: GN.speicher("name") || "", profil: { ...p, letzte: p.letzte.slice(0, 40) }, ayris: ayrisDaten() }; };
+  const paket = () => { const p = laden(); return { v: 2, reset: GN.meta?.profilReset || null, name: GN.speicher("name") || "", profil: { ...p, letzte: p.letzte.slice(0, 40) }, ayris: ayrisDaten() }; };
   let sicherTimer = null, gesichertUm = +(GN.speicher("spielstandGesichert") || 0), sicherStatus = "";
   function sichernSpaeter() { clearTimeout(sicherTimer); sicherTimer = setTimeout(sichern, 2500); }
   function sichern() {
@@ -281,6 +281,7 @@
   GN.socket.on("spielstand", (r) => {
     if (r?.ok) { gesichertUm = Date.now(); GN.speicher("spielstandGesichert", String(gesichertUm)); sicherStatus = ""; }
     else if (r?.veraltet) sicherStatus = "veraltet";
+    else if (r?.grund === "zu schnell") { clearTimeout(sicherTimer); sicherTimer = setTimeout(sichern, 4500); } // gleich nochmal
     const st = $("#ssStatus"); if (st) st.innerHTML = statusText();
   });
   const statusText = () => sicherStatus === "veraltet"
@@ -289,8 +290,11 @@
   // Ayris-Änderungen sichern (Casino)
   setInterval(() => { const a = ayrisDaten(); const k = a ? `${a.konto}|${a.runden}` : ""; if (k && k !== sichernSpaeter.letzt) { sichernSpaeter.letzt = k; if (gesichertUm) sichernSpaeter(); } }, 30000);
   GN.socket.on("connect", () => { if (!gesichertUm && laden().gesamt.gespielt) sichernSpaeter(); });
+  GN.profilZurueckgesetzt = () => { gesichertUm = 0; sicherStatus = ""; };
+  const ausAlterZeit = (o) => !!GN.meta?.profilReset && o?.reset !== GN.meta.profilReset;
   function spielstandUebernehmen(o) {
     if (!o?.profil?.spiele) return false;
+    if (ausAlterZeit(o)) { GN.toast("Dieser Spielstand ist von vor dem Neustart aller Profile und gilt nicht mehr."); return null; }
     GN.speicher(SCHLUESSEL, JSON.stringify({ ...leer(), ...o.profil }));
     if (o.ayris) GN.ayris?.uebernehmen(o.ayris);
     if (o.name) GN.speicher("name", o.name);
@@ -302,11 +306,69 @@
     GN.socket.once("spielstandGeladen", (r) => {
       if (!r?.ok) return GN.toast(r?.grund || "Laden hat nicht geklappt.");
       if (!confirm("Spielstand auf diesem Gerät durch den geladenen ersetzen?")) return;
-      if (!spielstandUebernehmen(r.daten)) return GN.toast("Der Spielstand ist beschädigt.");
+      const ok = spielstandUebernehmen(r.daten);
+      if (ok === null) return;
+      if (!ok) return GN.toast("Der Spielstand ist beschädigt.");
       GN.speicher("spielstandCode", c); sicherStatus = ""; gesichertUm = Date.now(); GN.speicher("spielstandGesichert", String(gesichertUm));
       GN.toast("✅ Spielstand geladen!"); fertig?.();
     });
     GN.socket.emit("spielstandLaden", { code: c });
+  }
+
+  // ---------- Mit Google anmelden ----------
+  // Das Google-Konto ist mit genau einem Spielstand-Code verknüpft. Nach der Anmeldung
+  // nutzt das Gerät diesen Code – damit läuft alles Speichern/Laden wie gewohnt.
+  const konto = () => { try { return JSON.parse(GN.speicher("konto") || "null"); } catch { return null; } };
+  let gsiLaden = null;
+  function googleKnopf(el) {
+    const id = GN.meta?.google;
+    if (!id || !el) return;
+    gsiLaden ||= new Promise((ok, fehler) => {
+      const sc = document.createElement("script");
+      sc.src = "https://accounts.google.com/gsi/client"; sc.async = true;
+      sc.onload = ok; sc.onerror = () => { gsiLaden = null; fehler(); };
+      document.head.appendChild(sc);
+    });
+    gsiLaden.then(() => {
+      if (!el.isConnected) return;
+      google.accounts.id.initialize({ client_id: id, callback: (r) => { GN.toast("⏳ Anmelden …"); GN.socket.emit("googleAnmelden", { token: r.credential, code: spielstandCode() }); }, ux_mode: "popup", itp_support: true });
+      el.innerHTML = "";
+      google.accounts.id.renderButton(el, { theme: "filled_black", size: "large", text: "signin_with", shape: "pill", locale: "de", width: Math.min(320, el.clientWidth || 280) });
+    }, () => { el.innerHTML = `<p class="leise klein-text">Google-Anmeldung konnte nicht geladen werden (Werbeblocker?).</p>`; });
+  }
+  function angemeldet(r, code) {
+    GN.speicher("spielstandCode", code);
+    GN.speicher("konto", JSON.stringify({ art: "google", name: r.name || "", seit: Date.now() }));
+    sicherStatus = "";
+    GN.toast(`✅ Angemeldet${r.name ? ` als ${r.name}` : ""} – dein Spielstand ist jetzt mit deinem Google-Konto verbunden.`);
+    if ($("#profilFenster")?.open) fenster();
+  }
+  GN.socket.on("googleAngemeldet", (r) => {
+    if (!r?.ok) return GN.toast(r?.grund || "Anmeldung hat nicht geklappt.");
+    if (r.neu || r.code === spielstandCode()) { angemeldet(r, r.code); return sichern(); }
+    // Konto hat schon einen Spielstand: laden und mit dem Gerät vergleichen
+    GN.socket.once("spielstandGeladen", (s) => {
+      const hier = laden(), dort = s?.ok ? s.daten : null;
+      if (dort && !ausAlterZeit(dort) && dort.profil?.spiele) {
+        const lvHier = level(hier.xp).lv, lvDort = level(dort.profil.xp || 0).lv;
+        if ((hier.xp || 0) > (dort.profil.xp || 0) && confirm(`Auf diesem Gerät hast du mehr Fortschritt (Level ${lvHier}) als in deinem Konto (Level ${lvDort}).\n\nOK = Gerätestand ins Konto übernehmen\nAbbrechen = Konto-Stand auf dieses Gerät laden`)) {
+          angemeldet(r, r.code); return sichern();
+        }
+        spielstandUebernehmen(dort); gesichertUm = Date.now(); GN.speicher("spielstandGesichert", String(gesichertUm));
+        return angemeldet(r, r.code);
+      }
+      angemeldet(r, r.code); sichern(); // Konto noch leer (z. B. nach dem Neustart): Gerätestand hochladen
+    });
+    GN.socket.emit("spielstandLaden", { code: r.code });
+  });
+  function abmelden() {
+    if (!confirm("Abmelden? Dein Spielstand bleibt in deinem Google-Konto gesichert. Auf diesem Gerät beginnt danach ein neuer, leerer Spielstand.")) return;
+    sichern();
+    GN.speicher("konto", null);
+    GN.speicher("spielstandCode", codeNeu()); GN.speicher("spielstandGesichert", null); gesichertUm = 0;
+    GN.speicher(SCHLUESSEL, JSON.stringify(leer()));
+    try { google.accounts.id.disableAutoSelect(); } catch {}
+    GN.toast("👋 Abgemeldet"); fenster();
   }
 
   // Alter Mitnehm-Code (vor Dezember 2026) bleibt lesbar
@@ -406,8 +468,13 @@
           <div class="profil-erfolge">${sichtbar.map(([id, icon, t, text, , stufe, , titelFrei]) => `<div class="profil-erfolg ${p.erfolge[id] ? "frei" : ""} ${stufe || ""}" title="${esc(text)}${titelFrei ? ` · schaltet den Titel „${esc(titelFrei)}“ frei` : ""}"><span>${p.erfolge[id] ? icon : "🔒"}</span><b>${esc(t)}</b><small>${esc(text)}${p.erfolge[id] ? ` · ${new Date(p.erfolge[id]).toLocaleDateString("de-DE")}` : ""}</small></div>`).join("")}${geheim ? `<div class="profil-erfolg geheim"><span>❔</span><b>${geheim} geheime${geheim > 1 ? "" : "r"} Erfolg${geheim > 1 ? "e" : ""}</b><small>Spiel weiter, um sie zu entdecken</small></div>` : ""}</div>`;
       }).join("");
     } else {
-      const code = spielstandCode();
-      inhalt = `
+      const code = spielstandCode(), k = konto();
+      const googleTeil = k
+        ? `<div class="ss-konto an"><span aria-hidden="true">✅</span><div><b>Angemeldet mit Google${k.name ? ` als ${esc(k.name)}` : ""}</b><small>Melde dich auf jedem Gerät mit demselben Google-Konto an – dein Spielstand kommt mit.</small></div><button class="link-knopf" id="ssAbmelden">Abmelden</button></div>`
+        : GN.meta?.google
+          ? `<div class="ss-konto"><div><b>🔑 Konto auf allen Geräten</b><small>Mit Google anmelden – dann ist dein Spielstand auf Handy, Tablet und PC derselbe. Wir speichern keine E-Mail, nur eine verschlüsselte Konto-Nummer.</small></div><div class="ss-google" id="ssGoogle"><p class="leise klein-text">Wird geladen …</p></div></div>`
+          : "";
+      inhalt = `${googleTeil}
         <div class="ss-karte">
           <p>Dein <b>Spielstand</b> (Level, Erfolge, Statistik, Ayris) wird automatisch gesichert. Mit diesem Code spielst du auf jedem Gerät weiter:</p>
           <div class="ss-code" id="ssCode">${codeLesbar(code)}</div>
@@ -415,9 +482,9 @@
           <p class="ss-status" id="ssStatus">${statusText()}</p>
           <p class="leise klein-text">🔐 Wer den Code kennt, kann deinen Spielstand laden – gib ihn nur weiter, wenn du willst. Gespeichert werden nur Spielstände und dein Name, keine weiteren Daten.</p>
         </div>
-        <h3>📥 Spielstand von einem anderen Gerät laden</h3>
+        ${k ? "" : `<h3>📥 Spielstand von einem anderen Gerät laden</h3>
         <div class="ss-laden"><input class="feld" id="ssEingabe" maxlength="40" placeholder="z. B. K7QM-4TZP-9XWD" autocomplete="off" autocapitalize="characters"><button class="btn" id="ssLaden">Laden</button></div>
-        <p class="leise klein-text">Ersetzt den Spielstand auf diesem Gerät. Auch der alte lange Mitnehm-Code funktioniert hier noch.</p>
+        <p class="leise klein-text">Ersetzt den Spielstand auf diesem Gerät. Auch der alte lange Mitnehm-Code funktioniert hier noch.</p>`}
         <div class="profil-fuss"><button class="link-knopf" id="profilReset">Statistik zurücksetzen</button></div>`;
     }
     d.innerHTML = `
@@ -431,13 +498,16 @@
     $("#profilFilter", d)?.addEventListener("change", (ev) => { filter = ev.target.value; fenster(); });
     $("#ssKopieren", d)?.addEventListener("click", () => navigator.clipboard?.writeText(codeLesbar(spielstandCode())).then(() => GN.toast("📋 Code kopiert!"), () => GN.toast(codeLesbar(spielstandCode()))));
     $("#ssJetzt", d)?.addEventListener("click", () => { sichern(); GN.toast("💾 Wird gesichert …"); });
+    $("#ssAbmelden", d)?.addEventListener("click", abmelden);
+    googleKnopf($("#ssGoogle", d));
     $("#ssLaden", d)?.addEventListener("click", () => {
       const roh = $("#ssEingabe", d).value.trim();
       if (roh.length > 40) { // alter langer Code
         const o = dekodieren(roh);
         if (!o?.profil?.spiele) return GN.toast("Der Code passt nicht.");
         if (!confirm("Profil und Ayris auf diesem Gerät durch den Code ersetzen?")) return;
-        spielstandUebernehmen(o); GN.toast("✅ Profil übernommen!"); sichern(); return fenster();
+        if (!spielstandUebernehmen(o)) return;
+        GN.toast("✅ Profil übernommen!"); sichern(); return fenster();
       }
       codeLaden(roh, () => fenster());
     });

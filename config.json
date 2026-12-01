@@ -34,6 +34,8 @@
     "datum": "01.12.2026",
     "titel": "Feldzug wie das Original, Quizwand wie am Spieltisch",
     "punkte": [
+      "🔑 Neu: Mit Google anmelden – dein Spielstand ist dann auf Handy, Tablet und PC derselbe (im Profil unter „💾 Spielstand“)",
+      "🔄 Neustart: Alle Profile wurden einmal zurückgesetzt – alle starten wieder bei 🐣 Level 1. Ayris bleiben erhalten.",
       "🌍 Feldzug: neue Weltkarte mit 46 Gebieten auf 6 Kontinenten – in 3D als Spielbrett mit Länderformen, dicken Grenzen und Truppen-Scheiben",
       "🏰 Feldzug spielt sich jetzt wie das klassische Brettspiel: Gebiete werden verteilt, Starttruppen reihum setzen, Gebietskarten mit +2-Bonus, Pflichttausch ab 5 Karten, Karten des Besiegten übernehmen, zu zweit mit neutraler Armee",
       "🎯 Feldzug: klassische Geheimaufträge (z. B. 24 Gebiete, zwei Kontinente, einen Gegner auslöschen); deine Handkarten sind jetzt geheim",
@@ -77,5 +79,6 @@
         "Am PC und Tablet alles auf einen Blick, Spiele mit Suche und Filter"
       ]
     ]
-  }
+  },
+  "profilReset": "2026-12-02"
 }

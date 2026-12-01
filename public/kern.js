@@ -61,6 +61,13 @@ socket.on("meta", (m) => {
     try { if (sessionStorage.getItem("neuGeladen") !== m.version) { sessionStorage.setItem("neuGeladen", m.version); return location.reload(); } } catch {}
   }
   GN.meta = m;
+  // Einmaliges Zurücksetzen aller Profile (config.json "profilReset"): altes Profil im Gerät löschen
+  if (m.profilReset && speicher("profilReset") !== m.profilReset) {
+    const hatteProfil = !!speicher("profil");
+    speicher("profil", null); speicher("spielstandGesichert", null); speicher("profilReset", m.profilReset);
+    GN.profilZurueckgesetzt?.();
+    if (hatteProfil) setTimeout(() => GN.toast?.("🔄 Neustart: Alle Profile wurden zurückgesetzt – alle starten wieder bei Level 1!"), 1500);
+  }
   if (!GN.zustand) zeigeStart();
 });
 
