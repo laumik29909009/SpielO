@@ -183,3 +183,6 @@ body[data-spiel="feldzug"] .reaktion-box { bottom: calc(var(--fz-leiste-h, 120px
 
 @media (max-width: 860px) { .fz-buehne.welt .fz-seite { order: 1; } }
 .fz-wuerfel[hidden] { display: none !important; }
+
+/* Fehlermeldungen oben statt über den Knöpfen */
+body[data-spiel="feldzug"] .toast { bottom: auto; top: 70px; }

@@ -35,13 +35,18 @@ function aehnlich(a, b) {
 function wandAusKatalog(e) {
   const kats = Q.ALLE_KATEGORIEN.filter((k) => (e.ue18 !== false || !k.ue18) && !["flaggen", "umrisse", "hauptstaedte", "emoji"].includes(k.id));
   let gewaehlt = e.thema && e.thema !== "zufall" ? kats.filter((k) => k.id === e.thema) : [];
-  gewaehlt = [...gewaehlt, ...mischen(kats.filter((k) => !gewaehlt.includes(k)))].slice(0, 6);
+  const hart = (k) => Q.ziehen(k.id, 999).filter((f) => f.s >= 4).length; // Kategorien mit zu wenig schweren Fragen geben kein 500er-Feld her
+  const rest = kats.filter((k) => !gewaehlt.includes(k)), gut = rest.filter((k) => hart(k) >= 3);
+  gewaehlt = [...gewaehlt, ...mischen(gut.length >= 6 ? gut : rest)].slice(0, 6);
   const gesehen = new Set();
   return {
     titel: "Quizwand", eigen: false,
     spalten: gewaehlt.map((k) => {
+      // je höher das Feld, desto schwerer: nächstliegende Stufe, bei Gleichstand die schwerere (500 = das Schwerste der Kategorie)
+      const alle = Q.ziehen(k.id, 999);
       const fragen = WERTE.map((_, i) => {
-        const f = Q.ziehen(k.id, 1, { gesehen, sMin: i + 1, sMax: i + 1 })[0] || Q.ziehen(k.id, 1, { gesehen })[0];
+        const ziel = i + 1;
+        const f = alle.filter((x) => !gesehen.has(x.id)).sort((x, y) => Math.abs(x.s - ziel) - Math.abs(y.s - ziel) || y.s - x.s)[0];
         if (f) gesehen.add(f.id);
         return f ? { text: f.text, richtig: f.richtig, falsch: f.falsch, bild: f.bild || null } : null;
       });

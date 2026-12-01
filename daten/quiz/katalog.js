@@ -10,6 +10,7 @@ const LAENDER = require("./laender.json");
 const mischen = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 const SCHWER = require("./schwer");
+for (const [k, l] of Object.entries(require("./schwer-abi"))) SCHWER[k] = [...(SCHWER[k] || []), ...l]; // Abitur-/Studiumsniveau
 const HAND = [];
 for (const k of KATEGORIEN) [...k.fragen, ...(SCHWER[k.id] || [])].forEach((f, i) => {
   const [text, richtig, f1, f2, f3, s, emoji] = f;

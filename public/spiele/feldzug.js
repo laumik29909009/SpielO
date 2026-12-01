@@ -10,6 +10,7 @@
   const R = 10, W = Math.sqrt(3) * R;
   const geo = {}; // Karten-Geometrie (einmal pro Karte berechnet)
   let sel = null, ziel = null, menge = 1, zoom = 1, mission = null, kampfNr = 0, meldNr = 0, letzteZugNr = 0;
+  let zeitEnde = 0, phaseSeit = 0, phaseKey = ""; // Zeitbalken nur bei neuer Frist neu starten · Schutz vor Doppelklick beim Phasenwechsel
   let karte3d = null, mit3d = false; // 3D-Diorama (feldzug-3d.js), Rückfall: 2D-Karte
   GN.feldzugKarte3d = () => karte3d; // für Tests
 
@@ -200,8 +201,12 @@
     seite(z);
     leiste(z);
     effekte(z, vorher);
-    if (z.restMs > 0 && (z.dran !== vorher?.dran || z.meldung?.typ === "zug" && z.meldung.nr !== vorher?.meldung?.nr)) { $("#timer").style.visibility = "visible"; GN.starteTimer(z.restMs, z.restMs, { tickAb: 10000, tonAus: () => GN.zustand?.dran !== GN.ich }); }
-    else if (!z.restMs) { GN.stoppeTimer(); $("#timer").style.visibility = "hidden"; }
+    const pk = z.phase + "|" + z.dran;
+    if (pk !== phaseKey) { phaseKey = pk; phaseSeit = Date.now(); if (z.phase === "angriff" && z.dran === GN.ich && vorher?.phase === "verstaerken") GN.ansage?.("⚔️ <b>Angriffsphase</b> – tippe ein eigenes Gebiet, dann das Ziel"); }
+    if (z.restMs > 0) {
+      const ende = Date.now() + z.restMs;
+      if (Math.abs(ende - zeitEnde) > 1500) { zeitEnde = ende; $("#timer").style.visibility = "visible"; GN.starteTimer(z.restMs, z.restMs, { tickAb: 10000, tonAus: () => GN.zustand?.dran !== GN.ich }); }
+    } else { zeitEnde = 0; GN.stoppeTimer(); $("#timer").style.visibility = "hidden"; }
   }
   function aufbauen(z) {
     GN.ansicht = "fz-spiel";
@@ -382,8 +387,9 @@
     $("#fzBlitzHalb")?.addEventListener("click", () => { Ton.wuerfeln?.() || Ton.abgeben?.(); GN.aktion("angriff", { von: sel, nach: ziel, blitz: true, halt: Math.ceil(GN.zustand.gebiete[sel].t / 2) }); });
     $("#fzZurueck")?.addEventListener("click", () => { Ton.klick(); sel = ziel = null; GN.aktion("zurueck"); });
     $("#fzAbbruch")?.addEventListener("click", () => { sel = ziel = null; karteAktualisieren(GN.zustand); leiste(GN.zustand); });
-    $("#fzWeiter")?.addEventListener("click", () => { sel = ziel = null; GN.aktion("weiter"); });
-    $("#fzEnde")?.addEventListener("click", () => { sel = ziel = null; Ton.abgeben?.(); GN.aktion("weiter"); });
+    const frisch = () => Date.now() - phaseSeit < 700; // ein zu schneller zweiter Klick überspringt sonst die nächste Phase
+    $("#fzWeiter")?.addEventListener("click", () => { if (frisch()) return; sel = ziel = null; GN.aktion("weiter"); });
+    $("#fzEnde")?.addEventListener("click", () => { if (frisch()) return; sel = ziel = null; Ton.abgeben?.(); GN.aktion("weiter"); });
     const schieber = (id, wert) => { const r = $(id); if (r) { r.oninput = () => ($(wert).textContent = r.value); } };
     schieber("#fzNach", "#fzNachWert"); schieber("#fzVerMenge", "#fzVerWert");
     $("#fzNachOk")?.addEventListener("click", () => GN.aktion("nachruecken", +$("#fzNach").value));
