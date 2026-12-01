@@ -8,7 +8,7 @@
 // =============================================================
 window.SeeSchlacht3D = (() => {
   let THREE = null, laden = null;
-  const webglDa = () => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; } };
+  const webglDa = () => GN.webglDa();
   const FARBEN = [0xff5a52, 0x3ba3ff, 0x39c46b, 0xffc533];
   const BUCH = "ABCDEFGHIJKL";
 

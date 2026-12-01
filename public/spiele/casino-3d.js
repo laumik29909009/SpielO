@@ -7,7 +7,7 @@
 // =============================================================
 window.Roulette3D = (() => {
   let THREE = null, laden = null;
-  const webglDa = () => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; } };
+  const webglDa = () => GN.webglDa();
   const ruhig = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.animationen === "aus";
   const R_AUSSEN = 1.0, R_INNEN = 0.64, R_RAND = 1.18;
 

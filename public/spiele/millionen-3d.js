@@ -8,7 +8,7 @@
 // =============================================================
 window.MiStudio3D = (() => {
   let THREE = null, laden = null;
-  const webglDa = () => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; } };
+  const webglDa = () => GN.webglDa();
 
   // Farben je Stimmung: [Licht, Kranz, Boden-Glühen]
   const STIMMUNG = {
@@ -328,10 +328,38 @@ window.MiStudio3D = (() => {
     }
 
     // ---------- öffentliche Befehle ----------
+    // Mitspieler (ohne Kandidat) stehen als Figürle vor der ersten Zuschauerreihe
+    zuschauer(liste) {
+      if (!GN.figur?.THREE?.()) return;
+      this.zuschauerFiguren ||= new Map();
+      const ids = new Set(liste.map((x) => x.id));
+      for (const [id, u] of this.zuschauerFiguren) if (!ids.has(id)) { this.szene.remove(u.fig.gruppe); u.fig.entsorgen(); this.zuschauerFiguren.delete(id); }
+      liste.slice(0, 9).forEach(({ id, figur }, i, alle) => {
+        const k = JSON.stringify(figur); let u = this.zuschauerFiguren.get(id);
+        if (u && u.k !== k) { this.szene.remove(u.fig.gruppe); u.fig.entsorgen(); u = null; }
+        if (!u) { const fig = GN.figur.bauenSync(figur, { stufe: 2 }); fig.gruppe.scale.setScalar(0.85); this.szene.add(fig.gruppe); u = { fig, k, geste: null }; this.zuschauerFiguren.set(id, u); }
+        const w = Math.PI + (i - (alle.length - 1) / 2) * 0.22, r = 6.7;
+        u.fig.gruppe.position.set(Math.sin(w) * r, 0, Math.cos(w) * r);
+        u.fig.gruppe.lookAt(0, 0, 0);
+      });
+    }
     kandidat(k) {
-      if (this.kandidatFigur) { this.platzKand.remove(this.kandidatFigur); this.kandidatFigur = null; }
+      if (this.kandidatFigur) { this.platzKand.remove(this.kandidatFigur); this.kandidatFigur.userData.fig?.entsorgen(); this.kandidatFigur = null; }
       this.kandidatId = k?.id || null;
       if (!k) { this.schild(this.platzKand, "❓", "Wer kommt?", "Auswahlrunde"); return; }
+      if (k.figur && GN.figur?.THREE?.()) { // eigenes Figürle (oder Tier-Figürle) sitzt auf dem Hocker
+        const fig = GN.figur.bauenSync(k.figur, { stufe: Math.min(3, GN.figurQualitaet?.() || 2) });
+        fig.sitzt = true; fig.gruppe.scale.setScalar(0.92); fig.gruppe.position.y = 0.1;
+        fig.gruppe.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+        fig.gruppe.userData = { fig, pose: "sitzen", geste: null };
+        this.kandidatFigur = fig.gruppe; this.platzKand.add(fig.gruppe);
+        this.schild(this.platzKand, k.avatar, k.name, k.unter || "");
+        if (GN.figur?.bild) GN.figur.bild(k.figur).then((url) => {
+          if (!url || this.kandidatId !== k.id) return;
+          const bild = new Image(); bild.onload = () => this.kandidatId === k.id && this.schild(this.platzKand, k.avatar, k.name, k.unter || "", bild); bild.src = url;
+        });
+        return;
+      }
       const h = hash(k.id);
       this.kandidatFigur = figur({ anzug: [0x2b3245, 0x3a2a1e, 0x1f3a2c, 0x45263a][h % 4], hemd: HEMDEN[h % HEMDEN.length], krawatte: null,
         haut: [0xf0c09a, 0xd9a27a, 0xa8734d, 0x7a4f32, 0xf5d0b0][(h >> 3) % 5], haar: [0x2b1a10, 0x6b4a2a, 0xd8b060, 0x111111, 0x8a3a1a][(h >> 5) % 5], frau: (h >> 7) % 2 === 1 });
@@ -421,7 +449,13 @@ window.MiStudio3D = (() => {
       const kf = this.kandidatFigur;
       this.moderator.userData.ziel.kopfY = this.stimmungName === "publikum" ? -0.9 : 0.05;
       figurBewegen(this.moderator, t, dt);
-      if (kf) { kf.userData.ziel.kopfY = this.stimmungName === "spannung" ? -0.35 : 0; figurBewegen(kf, t, dt); }
+      const GESTE = { denken: "nachdenken", jubel: "jubeln", traurig: "enttaeuscht", sitzen: "stehen" };
+      const bewege = (u, wunsch) => { if (u.geste !== wunsch) { u.geste = wunsch; u.fig.geste(wunsch, { wiederholen: wunsch === "jubeln" }); } u.fig.update(dt); };
+      if (kf?.userData.fig) bewege(kf.userData, GESTE[kf.userData.pose] || "stehen");
+      else if (kf) { kf.userData.ziel.kopfY = this.stimmungName === "spannung" ? -0.35 : 0; figurBewegen(kf, t, dt); }
+      // Mitspieler als Figürle in der ersten Reihe: jubeln bei Gewinn, schlagen die Hände vors Gesicht bei Rot
+      const zw = { gold: "jubeln", million: "jubeln", rot: "facepalm", spannung: "nachdenken" }[this.stimmungName] || "stehen";
+      for (const u of this.zuschauerFiguren?.values() || []) bewege(u, zw);
       // Kamera
       const w = this.weit || 1, seit = t - (this.modusSeit || 0);
       let pos, blick;
@@ -456,6 +490,7 @@ window.MiStudio3D = (() => {
     moeglich: webglDa,
     async einhaengen(host) {
       if (!THREE) { laden ||= import("/vendor/three.module.min.js").then((m) => { THREE = m; }); await laden; }
+      if (GN.figurAn?.() && GN.figur?.webglDa()) await GN.figur.bereit(); // Figürle nutzen dieselbe three.js-Instanz
       try { await Promise.race([document.fonts?.load?.("900 40px Outfit"), new Promise((ok) => setTimeout(ok, 1200))]); } catch {}
       return new Studio(host);
     },

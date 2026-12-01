@@ -76,7 +76,7 @@
     const fig = F.bauenSync(f, { stufe });
     fig.fest = gefuehl; fig.update(0.016);
     sz.add(fig.gruppe);
-    const kopf = art === "kopf", W = kopf ? 192 : 160, H = kopf ? 192 : 240;
+    const kopf = art === "kopf", W = kopf ? 256 : 240, H = kopf ? 256 : 360; // scharf auch auf Retina
     r.setSize(W, H, false); kamera.aspect = W / H; kamera.fov = 24;
     const hy = 0.7 + 0.52 + 0.55 - 0.52 + fig.hr[1] * 0.95 * 0.86;
     if (kopf) { kamera.position.set(0.1, hy + 0.2, 3.7); kamera.lookAt(0, hy + 0.1, 0); } else { kamera.position.set(0.5, 1.5, 6.6); kamera.lookAt(0, 1.12, 0); }
@@ -92,7 +92,7 @@
     while (warteschlange.length) {
       const a = warteschlange.shift();
       if (cache.has(a.key)) continue;
-      try { cache.set(a.key, await rendern(a.f, a.art, a.gefuehl)); } catch (e) { console.warn("Figur-Vorschau:", e.message); continue; }
+      try { cache.set(a.key, await rendern(a.f, a.art, a.gefuehl, Math.min(3, GN.figurQualitaet()))); } catch (e) { console.warn("Figur-Vorschau:", e.message); continue; }
       document.querySelectorAll(`img[data-fk="${a.key}"]`).forEach((i) => (i.src = cache.get(a.key)));
       await new Promise((ok) => setTimeout(ok, 0)); // zwischendurch atmen
     }
@@ -130,7 +130,7 @@
     if (stufe >= 3) { r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; }
     r.domElement.className = "figur-3d"; el.appendChild(r.domElement);
     const { sz, key } = szene(THREE, r);
-    if (stufe >= 3) { key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.camera.left = -2; key.shadow.camera.right = 2; key.shadow.camera.top = 3; key.shadow.camera.bottom = -0.5; key.shadow.bias = -0.0008; }
+    if (stufe >= 3) { key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.camera.left = -2; key.shadow.camera.right = 2; key.shadow.camera.top = 3; key.shadow.camera.bottom = -0.5; key.shadow.bias = -0.0008; }
     if (boden) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.0, 0.06, 48), new THREE.MeshStandardMaterial({ color: "#e9dcc8", roughness: 0.8 })); b.position.y = -0.03; b.receiveShadow = true; sz.add(b); }
     const kamera = new THREE.PerspectiveCamera(24, 1, 0.5, 40);
     let aktuelle = null, rot = 0.25, drehV = 0, fokus = ausschnitt, kz = { y: 0, d: 0 };
@@ -148,7 +148,7 @@
       gefuehl(g) { this.gefuehlFest = g; if (aktuelle) aktuelle.fest = g; },
       fokus(f) { fokus = f; },
       drehen(w) { rot = w; if (aktuelle) aktuelle.gruppe.rotation.y = w; },
-      entsorgen() { cancelAnimationFrame(raf); ro.disconnect(); aktuelle?.entsorgen(); r.dispose(); r.domElement.remove(); },
+      entsorgen() { cancelAnimationFrame(raf); ro.disconnect(); aktuelle?.entsorgen(); r.dispose(); r.forceContextLoss(); r.domElement.remove(); },
     };
     bau(figur);
     if (drehbar) {
@@ -201,7 +201,7 @@
         if (!boden.parent) sz.add(boden);
       },
       geste(id, name) { figuren.get(id)?.fig.geste(name); },
-      entsorgen() { cancelAnimationFrame(raf); ro.disconnect(); for (const e of figuren.values()) e.fig.entsorgen(); figuren.clear(); r.dispose(); r.domElement.remove(); },
+      entsorgen() { cancelAnimationFrame(raf); ro.disconnect(); for (const e of figuren.values()) e.fig.entsorgen(); figuren.clear(); r.dispose(); r.forceContextLoss(); r.domElement.remove(); },
     };
     let letzte = performance.now();
     const schleife = (jetzt) => {

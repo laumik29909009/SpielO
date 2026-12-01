@@ -111,6 +111,16 @@
   for (const a of LADEN) if (TEILE[a.kat]) TEILE[a.kat].push({ id: a.id, name: a.name, laden: true, selten: a.selten, preis: a.preis });
   const TITEL = { wichtel: "Wichtel", lebkuchenprofi: "Lebkuchen-Profi", christkindhelfer: "Christkind-Helfer", ...Object.fromEntries(LADEN.filter((a) => a.kat === "titel").map((a) => [a.id, a.name])) };
 
+  // Datum in Deutschland (JJJJ-MM-TT) – Server und Browser rechnen gleich
+  const berlinTag = (d = new Date()) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(d);
+  // Tagesangebot: 3 Teile mit 20 % Rabatt, nach Datum gemischt (für alle gleich), nur was man noch nicht hat, nie Legendäres
+  function angebote(tag, besitz) {
+    let h = [...String(tag)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 17);
+    const pool = LADEN.filter((a) => a.selten !== "legendaer").map((a) => { h = (h * 1103515245 + 12345) >>> 0; return [h, a]; }).sort((x, y) => x[0] - y[0]).map(([, a]) => a);
+    return pool.filter((a) => !besitz?.has?.(a.kat + ":" + a.id)).slice(0, 3).map((a) => ({ ...a, alt: a.preis, preis: Math.round((a.preis * 0.8) / 10) * 10 }));
+  }
+  const preisHeute = (kat, id, besitz, tag = berlinTag()) => { const a = LADEN.find((x) => x.kat === kat && x.id === id); if (!a) return null; return angebote(tag, besitz).find((x) => x.kat === kat && x.id === id)?.preis ?? a.preis; };
+
   const STANDARD = {
     haut: "2", kopf: "rund", statur: "normal", augen: "gross", augenfarbe: "1", brauen: "bogen", nase: "knopf", mund: "laecheln",
     frisur: "kurz", haarfarbe: "2", bart: "x", oberteil: "tshirt", oberteilfarbe: "5", hose: "lang", hosenfarbe: "6",
@@ -158,5 +168,5 @@
     if (f.hosenfarbe === f.oberteilfarbe) f.hosenfarbe = String((+f.hosenfarbe + 5) % FARBEN.kleid.length);
     return f;
   };
-  return { FARBEN, KATEGORIEN, GRUPPEN, TEILE, STANDARD, START, TIERE, ADVENT, LADEN, PREIS, TITEL, finde, frei, pruefen, schluessel, zufall };
+  return { FARBEN, KATEGORIEN, GRUPPEN, TEILE, STANDARD, START, TIERE, ADVENT, LADEN, PREIS, TITEL, berlinTag, angebote, preisHeute, finde, frei, pruefen, schluessel, zufall };
 });

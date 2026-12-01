@@ -117,15 +117,32 @@ dialog.advent-fenster { width: min(760px, calc(100% - 16px)); max-height: min(94
 #schnee i { position: absolute; top: -10px; width: var(--g); height: var(--g); border-radius: 50%; background: rgba(255,255,255,.8); animation: schneefall var(--d) linear var(--v) infinite; }
 @keyframes schneefall { to { transform: translate(var(--x), 105vh); } }
 
-/* SpielO-Laden */
-dialog.laden-fenster { width: min(760px, calc(100% - 16px)); max-height: min(92vh, 860px); }
-.ld-kopf { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 4px; font-size: 1.1rem; }
-.ld-kopf span { font-size: 0.85rem; opacity: .8; }
-.ld-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; margin-bottom: 8px; }
-.ld-karte { display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; padding: 8px 6px; border-radius: 14px; background: var(--flaeche-2, rgba(255,255,255,.06)); border: 2px solid transparent; }
-.ld-karte.selten { border-color: #4a74d4; } .ld-karte.episch { border-color: #a259e6; } .ld-karte.legendaer { border-color: #e5c04a; }
-.ld-karte small { opacity: .7; font-size: .72rem; }
-.ld-bild { min-height: 90px; display: grid; place-items: center; }
-.ld-titel { font-weight: 800; font-size: .9rem; }
-.ld-hat { color: #5fd18a; font-weight: 800; font-size: .85rem; }
-.ld-karte .btn { margin-top: auto; }
+/* SpielO-Laden (Reiter im Figürle-Editor) */
+.ld-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 2px 0 6px; }
+.ld-kopf b { font-size: 1.15rem; color: var(--gold, #ffcf3f); }
+.ld-kopf span { font-size: 0.82rem; opacity: .8; }
+.ld-reiter { display: flex; gap: 4px; flex-wrap: wrap; }
+.ld-reiter button { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--rand, rgba(255,255,255,.15)); background: transparent; color: inherit; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; }
+.ld-reiter button.aktiv { background: var(--gold, #ffcf3f); color: #1b1310; border-color: transparent; }
+.fe-kacheln.ld { display: block; }
+.ld-held { border-radius: 16px; padding: 10px; margin-bottom: 8px; background: linear-gradient(135deg, rgba(255,150,60,.22), rgba(230,60,120,.18)); border: 1px solid rgba(255,170,80,.4); }
+.ld-held-kopf { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.ld-held-kopf small { opacity: .8; font-size: .78rem; }
+.ld-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.ld-raster.gross { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.ld-karte { --sel: #9aa3ad; position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; padding: 8px 6px 8px; border-radius: 14px; cursor: pointer;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sel) 22%, transparent), rgba(255,255,255,.03)); border: 2px solid color-mix(in srgb, var(--sel) 55%, transparent); transition: transform .12s, box-shadow .12s; }
+.ld-karte:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.ld-karte.selten { --sel: #4a8ff0; } .ld-karte.episch { --sel: #a259e6; } .ld-karte.legendaer { --sel: #e5c04a; }
+.ld-karte.probe { box-shadow: 0 0 0 3px var(--gold, #ffcf3f); }
+.ld-karte .ld-sel { color: var(--sel); font-weight: 800; font-size: .7rem; text-transform: uppercase; letter-spacing: .04em; }
+.ld-karte b { font-size: .86rem; line-height: 1.15; }
+.ld-bild { min-height: 84px; display: grid; place-items: center; }
+.ld-titel { font-weight: 800; font-size: .9rem; padding: 18px 4px; }
+.ld-hat { color: #5fd18a; font-weight: 800; font-size: .8rem; margin-top: auto; }
+.ld-karte .ld-kauf { margin-top: auto; white-space: nowrap; }
+.ld-kauf s { opacity: .6; font-weight: 600; }
+.ld-rabatt { position: absolute; top: 6px; right: 6px; background: #e8467c; color: #fff; font-style: normal; font-weight: 900; font-size: .7rem; padding: 2px 6px; border-radius: 999px; }
+.ld-probe { position: absolute; top: 6px; left: 6px; font-style: normal; font-size: .66rem; font-weight: 800; background: var(--gold, #ffcf3f); color: #1b1310; padding: 2px 6px; border-radius: 999px; }
+.cs-pleite { font-size: .78rem; opacity: .85; }
+.fe-kategorien:has(.ld-kopf) { display: block; }

@@ -9,7 +9,7 @@
 // =============================================================
 window.Feldzug3D = (() => {
   let THREE = null, laden = null, roh = null;
-  const webglDa = () => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; } };
+  const webglDa = () => GN.webglDa();
   const ruhig = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.animationen === "aus";
   const S3 = Math.sqrt(3);
   const zelleXZ = (r, c) => [S3 * (c + 0.5 * (r & 1)), 1.5 * r];

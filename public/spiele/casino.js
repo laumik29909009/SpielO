@@ -37,8 +37,9 @@
       </div>
       <p class="ce-hinweis">Spielgeld „Ayris“ (Д): kein Echtgeld, nichts kaufbar, nichts auszahlbar.</p>
     </section>`);
-    $("#ceBonus")?.addEventListener("click", (ev) => {
-      const b = A().bonusHolen();
+    $("#ceBonus")?.addEventListener("click", async (ev) => {
+      ev.target.disabled = true;
+      const b = await A().bonusHolen();
       if (b) { Ton.fanfare?.(); GN.fx?.knall?.(`🎁 +${D(b)}`, 2, "Tagesbonus"); ev.target.outerHTML = `<span class="ce-bonus-da">✓ +${D(b)} gutgeschrieben</span>`; }
     });
     $("#ceRein")?.addEventListener("click", () => {
@@ -57,7 +58,7 @@
     return [{
       id: "tisch", wichtig: true, icon: "🎲", titel: "Tisch", info: TISCHE[e.tisch]?.name || "",
       html: `<div class="cs-tischwahl">${Object.entries(TISCHE).map(([id, t]) => `<button data-cs-tisch="${id}" class="${e.tisch === id ? "aktiv" : ""}" ${dis}><span>${t.icon}</span><b>${t.name}</b><small>${t.text}</small></button>`).join("")}</div>
-        <p class="leise klein-text">Jeder spielt mit seinem eigenen Guthaben (${D(A().konto())} auf diesem Gerät). Der Tisch lässt sich auch während des Spiels wechseln. Spielgeld, kein Echtgeld.</p>`,
+        <p class="leise klein-text">Jeder spielt mit seinem eigenen Guthaben (${D(A().konto())} auf deinem Konto). Der Tisch lässt sich auch während des Spiels wechseln. Spielgeld, kein Echtgeld.</p>`,
     }];
   }
   function binde(el) {
@@ -69,7 +70,8 @@
     if (GN.ansicht !== "casino" || !$(".cs-buehne")) aufbauen(z);
     const ich = GN.ich;
     // Guthaben einmalig melden, danach dem Server folgen
-    if (z.konto[ich] == null) { if (!gemeldet) { gemeldet = true; GN.aktion("konto", A().konto()); } }
+    // Guthaben kommt vom Ayris-Konto auf dem Server; so lange nachfragen, bis es da ist
+    if (z.konto[ich] == null) { if (!gemeldet || Date.now() - gemeldet > 2500) { gemeldet = Date.now(); A().holen(); GN.aktion("konto"); } }
     else if (!slotLaeuft) A().setzen(z.konto[ich]);
     // Bilanz (Deltas) ins Profil
     const b = z.bilanz?.[ich];
@@ -100,14 +102,13 @@
     const konto = z.konto[ich];
     const anzeige = konto == null ? "…" : D(konto - (slotLaeuft ? slotZurueckgehalten : 0));
     const andere = z.spieler.filter((s) => s.id !== ich && z.konto[s.id] != null);
-    const html = `<div class="cs-konto"><small>Guthaben</small><b>${anzeige}</b>${konto != null && konto < 10 ? `<button class="btn klein" id="csNachschub">🆘 +200 Д</button>` : ""}${M().bestenliste ? `<button class="icon-btn klein" id="csBeste" title="Reichste Spieler" aria-label="Bestenliste der reichsten Spieler">🏆</button>` : ""}</div>
+    const html = `<div class="cs-konto"><small>Guthaben</small><b>${anzeige}</b>${konto != null && konto < 10 ? `<span class="cs-pleite">Pleite? Spiel eine Partie oder hol dir morgen den Tagesbonus.</span>` : ""}${M().bestenliste ? `<button class="icon-btn klein" id="csBeste" title="Reichste Spieler" aria-label="Bestenliste der reichsten Spieler">🏆</button>` : ""}</div>
       <div class="cs-tabs">${Object.entries(TISCHE).map(([id, t]) => `<button data-tab="${id}" class="${z.tisch === id ? "aktiv" : ""}" ${host ? "" : "disabled"} title="${host ? "Tisch wechseln" : "Nur der Gastgeber wechselt den Tisch"}">${t.icon}<span> ${t.name}</span></button>`).join("")}</div>
       ${andere.length ? `<div class="cs-andere">${andere.map((s) => `<span>${GN.av(s)} ${esc(s.name)} <b>${D(z.konto[s.id])}</b></span>`).join("")}</div>` : ""}`;
     const box = $("#csKopf");
     if (box.dataset.html === html) return;
     box.dataset.html = html; box.innerHTML = html;
     $$("[data-tab]", box).forEach((b) => (b.onclick = () => { Ton.klick(); GN.aktion("tisch", b.dataset.tab); }));
-    $("#csNachschub", box)?.addEventListener("click", () => GN.aktion("nachschub"));
     $("#csBeste", box)?.addEventListener("click", () => { Ton.klick(); bestenliste(); });
   }
   // Bestenliste der reichsten Spieler (aus Supabase, nur wenn verbunden)

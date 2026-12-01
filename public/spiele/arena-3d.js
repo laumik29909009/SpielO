@@ -8,7 +8,7 @@
 // =============================================================
 window.ArenaBuehne3D = (() => {
   let THREE = null, laden = null, buehne = null;
-  const webglDa = () => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; } };
+  const webglDa = () => GN.webglDa();
   const ruhig = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.animationen === "aus";
   const handy = () => Math.min(innerWidth, innerHeight) < 700;
   const STUFEN_FARBE = { 0: 0x6b6478, 10: 0xc0844f, 30: 0x3fc47d, 60: 0x4d8eff, 85: 0xb363ff, 100: 0xffcf3f };

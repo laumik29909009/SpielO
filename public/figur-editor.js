@@ -31,14 +31,14 @@
   const KAT_ART = { kopf: "kopf", statur: "ganz", augen: "kopf", brauen: "kopf", nase: "kopf", mund: "kopf", frisur: "kopf", bart: "kopf", brille: "kopf", hut: "kopf", extra: "ganz", oberteil: "ganz", hose: "ganz", schuhe: "ganz" };
   const KAT_FOKUS = { haut: "ganz", kopf: "kopf", statur: "ganz", augen: "kopf", augenfarbe: "kopf", brauen: "kopf", nase: "kopf", mund: "kopf", frisur: "kopf", haarfarbe: "kopf", bart: "kopf", brille: "kopf", hut: "kopf", hutfarbe: "kopf" };
 
-  GN.figurEditor = async () => {
+  GN.figurEditor = async (opt = {}) => {
     if (!F.webglDa()) return GN.toast("Dein Gerät kann die 3D-Figur leider nicht zeigen.");
     let d = $("#figurFenster");
     if (!d) { d = document.createElement("dialog"); d.id = "figurFenster"; d.className = "fenster figur-fenster"; document.body.appendChild(d); }
-    const besitz = GN.figurBesitz();
+    let besitz = GN.figurBesitz();
     let f = GN.eigeneFigur() || T.zufall(besitz);
     const verlauf = [];
-    let gruppe = "koerper", kat = "haut", ctl = null;
+    let gruppe = opt.laden ? "laden" : "koerper", kat = "haut", ctl = null, ladenKat = GN.speicher("ladenKat") || "heute";
     d.innerHTML = `
       <div class="fenster-kopf"><h2>🧍 Dein Figürle</h2><button class="icon-btn klein" data-zu aria-label="Schließen">✕</button></div>
       <div class="fe-inhalt">
@@ -57,12 +57,17 @@
       <div class="fe-fuss"><button class="btn" id="feFertig">✅ Fertig</button><button class="btn zweit" id="feAbbruch">Abbrechen</button></div>`;
     const aendern = (k, id) => { verlauf.push(JSON.stringify(f)); if (verlauf.length > 40) verlauf.shift(); f = { ...f, [k]: id }; ctl?.setze(f); ctl?.fokus(KAT_FOKUS[k] || "ganz"); kacheln(); };
     function gruppenZeichnen() {
-      $("#feGruppen", d).innerHTML = T.GRUPPEN.map(([id, t]) => `<button role="tab" data-g="${id}" aria-selected="${id === gruppe}" class="${id === gruppe ? "aktiv" : ""}">${t}</button>`).join("");
-      $$("[data-g]", d).forEach((b) => (b.onclick = () => { Ton.klick(); gruppe = b.dataset.g; kat = T.KATEGORIEN.find((k) => k.gruppe === gruppe).id; ctl?.fokus(KAT_FOKUS[kat] || "ganz"); gruppenZeichnen(); kacheln(); }));
+      $("#feGruppen", d).innerHTML = [...T.GRUPPEN, ["laden", "🛍️ Laden"]].map(([id, t]) => `<button role="tab" data-g="${id}" aria-selected="${id === gruppe}" class="${id === gruppe ? "aktiv" : ""}">${t}</button>`).join("");
+      $$("[data-g]", d).forEach((b) => (b.onclick = () => { Ton.klick(); gruppe = b.dataset.g; kat = T.KATEGORIEN.find((k) => k.gruppe === gruppe)?.id || kat; ctl?.fokus(gruppe === "laden" ? "ganz" : KAT_FOKUS[kat] || "ganz"); gruppenZeichnen(); kacheln(); }));
+      if (gruppe === "laden") return GN.laden.kopf($("#feKategorien", d), ladenKat, (lk) => { ladenKat = lk; gruppenZeichnen(); kacheln(); });
       $("#feKategorien", d).innerHTML = T.KATEGORIEN.filter((k) => k.gruppe === gruppe).map((k) => `<button data-k="${k.id}" class="${k.id === kat ? "aktiv" : ""}">${k.icon} ${k.titel}</button>`).join("");
       $$("[data-k]", d).forEach((b) => (b.onclick = () => { Ton.klick(); kat = b.dataset.k; ctl?.fokus(KAT_FOKUS[kat] || "ganz"); gruppenZeichnen(); kacheln(); }));
     }
     function kacheln() {
+      if (gruppe === "laden") return GN.laden.raster($("#feKacheln", d), ladenKat, {
+        f, anprobe: (k, id) => { aendern(k, id); ctl?.fokus(["hut", "brille"].includes(k) ? "kopf" : "ganz"); ctl?.geste("winken"); },
+        gekauft: () => { besitz = GN.figurBesitz(); ctl?.geste("jubeln"); gruppenZeichnen(); kacheln(); },
+      });
       const k = T.KATEGORIEN.find((x) => x.id === kat), box = $("#feKacheln", d);
       if (k.typ === "farbe") {
         box.className = "fe-kacheln farben";
@@ -77,7 +82,7 @@
         }).join("");
       }
       $$("[data-id]", box).forEach((b) => (b.onclick = () => {
-        if (b.dataset.laden) { Ton.klick(); return GN.ladenFenster?.(); }
+        if (b.dataset.laden) { Ton.klick(); gruppe = "laden"; ladenKat = k.id; gruppenZeichnen(); return kacheln(); }
         if (b.dataset.tuer !== undefined) { Ton.falsch?.(); return GN.toast(`🎄 Das gibt es nur im Adventskalender (Tür ${b.dataset.tuer})`); }
         Ton.klick(); aendern(k.id, b.dataset.id);
       }));
@@ -99,7 +104,9 @@
     $("#feDrehen", d).onclick = () => { Ton.klick(); ctl?.geste("tanzen", { fertig: null }); setTimeout(() => ctl?.geste("stehen"), 1800); };
     $("[data-zu]", d).onclick = () => d.close();
     $("#feAbbruch", d).onclick = () => d.close();
-    $("#feFertig", d).onclick = () => { GN.figurSpeichern(f); Ton.fanfare?.(); GN.fx?.funken?.($("#feFertig", d), { anzahl: 14 }); GN.toast("✅ Dein Figürle ist gespeichert!"); d.close(); if ($("#profilFenster")?.open) GN.profilOeffnen?.(); GN.startSeiteNeu?.(); };
+    $("#feFertig", d).onclick = () => {
+      if (T.schluessel(T.pruefen(f, besitz)) !== T.schluessel(T.pruefen(f, { has: () => true }))) GN.toast("Nur Anprobiertes: nicht gekaufte Teile werden nicht übernommen.");
+      GN.figurSpeichern(f); Ton.fanfare?.(); GN.fx?.funken?.($("#feFertig", d), { anzahl: 14 }); GN.toast("✅ Dein Figürle ist gespeichert!"); d.close(); if ($("#profilFenster")?.open) GN.profilOeffnen?.(); GN.startSeiteNeu?.(); };
     d.addEventListener("close", () => { ctl?.entsorgen(); ctl = null; }, { once: true });
     d.showModal();
     ctl = await F.ansicht($("#feBuehne", d), { figur: f, ausschnitt: KAT_FOKUS[kat] || "ganz" });

@@ -75,10 +75,12 @@ function slotFaktor(w) {
 // ---------- Hilfen ----------
 const einst = (raum) => raum.einstellungen.casino;
 const menschen = (raum) => Object.values(raum.spieler).filter((s) => s.online && !s.zuschauer);
+let CTX = null; // Server-Hilfen (Konto); wird bei starten/aktion gesetzt
 function buchen(raum, id, betrag) {
-  const d = raum.daten;
-  d.konto[id] = Math.max(0, Math.min(MAX_KONTO, Math.round((d.konto[id] || 0) + betrag)));
+  const d = raum.daten, vor = d.konto[id] || 0;
+  d.konto[id] = Math.max(0, Math.min(MAX_KONTO, Math.round(vor + betrag)));
   if (raum.spieler[id]) raum.spieler[id].punkte = d.konto[id];
+  CTX?.kontoBuchen(raum, id, d.konto[id] - vor); // jede Buchung sofort aufs Ayris-Konto des Spielers
 }
 const bestenTimer = new Map();
 function bestenlisteMerken(raum, id) {
@@ -98,6 +100,7 @@ function gewinnMelden(raum, id, einsatz, rueck, tisch) {
   b.gesetzt += einsatz; b.zurueck += rueck; b.runden++;
   const netto = rueck - einsatz;
   if (netto > b.groesster) b.groesster = netto;
+  CTX?.kontoBuchen(raum, id, 0, { gesetzt: einsatz, zurueck: rueck, runden: 1, groesster: Math.max(0, netto), tisch });
   if (netto >= GROSS) d.ticker = [{ id, name: raum.spieler[id]?.name || "Jemand", netto, tisch, t: Date.now() }, ...d.ticker].slice(0, 8);
 }
 const uhr = (raum, schluessel, ms, fn) => {
@@ -382,6 +385,7 @@ module.exports = {
     return n;
   },
   starten(raum, ctx) {
+    CTX = ctx;
     raum.daten = { tisch: einst(raum).tisch || "roulette", konto: {}, bilanz: {}, slots: {}, ticker: [], timer: {}, endetUm: {}, nachschub: {} };
     for (const s of Object.values(raum.spieler)) { s.zuschauer = false; s.punkte = 0; }
     rNeu(raum); bNeu(raum);
@@ -393,24 +397,23 @@ module.exports = {
   },
   istVorbei: () => false,
   aktion(raum, { spielerId: id, istHost }, typ, x, ctx) {
+    CTX = ctx;
     const d = raum.daten;
     if (!d) return;
     if (typ === "konto") {
-      // Das Gerät meldet sein Guthaben einmal zu Beginn; danach rechnet der Server
-      if (d.konto[id] != null) return;
-      d.konto[id] = Math.max(0, Math.min(MAX_KONTO, Math.floor(+x || 0)));
-      if (raum.spieler[id]) raum.spieler[id].punkte = d.konto[id];
-      return ctx.sende(raum);
+      // Guthaben kommt vom Ayris-Konto auf dem Server (nie vom Gerät); danach bucht jede Runde direkt dorthin
+      if (d.konto[id] != null || d.laedt?.[id]) return;
+      (d.laedt ||= {})[id] = true;
+      ctx.kontoLaden(raum, id).then((k) => {
+        d.laedt[id] = false;
+        if (raum.daten !== d || d.konto[id] != null || k == null) return;
+        d.konto[id] = Math.max(0, Math.min(MAX_KONTO, Math.floor(k)));
+        if (raum.spieler[id]) raum.spieler[id].punkte = d.konto[id];
+        ctx.sende(raum);
+      }).catch(() => { d.laedt[id] = false; });
+      return;
     }
     if (d.konto[id] == null) return "Dein Guthaben wird noch geladen …";
-    if (typ === "nachschub") {
-      // Wer pleite ist, bekommt etwas Nachschub (höchstens alle 10 Minuten)
-      if (d.konto[id] >= 10) return;
-      if (Date.now() - (d.nachschub[id] || 0) < 10 * 60 * 1000) return "Nachschub gibt es wieder in ein paar Minuten.";
-      d.nachschub[id] = Date.now();
-      buchen(raum, id, 200);
-      return ctx.sende(raum);
-    }
     if (typ === "tisch") {
       if (!istHost || !TISCHE.includes(x) || x === d.tisch) return;
       if (tischBesetzt(d)) return "Warte, bis die laufende Runde vorbei ist.";

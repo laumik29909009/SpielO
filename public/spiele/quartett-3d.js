@@ -11,9 +11,7 @@ const QuartettTisch3D = (() => {
   let laden = null;
   const aus = () => { try { return localStorage.getItem("q3d") === "aus"; } catch { return false; } };
 
-  function webglDa() {
-    try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; }
-  }
+  const webglDa = () => GN.webglDa();
 
   // ---------- Baupläne der Figuren (pro Avatar) ----------
   // fell, bauch, ohren, schnauze, extra
@@ -392,9 +390,16 @@ const QuartettTisch3D = (() => {
           fach.clear();
           for (let i = 0; i < anzahl; i++) {
             const m = new THREE_.Mesh(new THREE_.BoxGeometry(0.26, 0.38, 0.008), [0, 0, 0, 0, this.kartenMat[2], this.kartenMat[2]].map((x) => x || this.kartenMat[0]));
-            const w = (i - (anzahl - 1) / 2) * 0.16;
-            m.position.set(Math.sin(w) * 0.5, 1.25 + Math.cos(w) * 0.12, 0.35);
-            m.rotation.set(-0.25, 0, -w);
+            if (f.fig) { // Figürle: kleiner, enger Fächer direkt vor den Händen
+              const w = (i - (anzahl - 1) / 2) * 0.11;
+              m.scale.setScalar(0.78);
+              m.position.set(Math.sin(w) * 0.26, 1.3 + Math.cos(w) * 0.05, 0.5 + i * 0.004);
+              m.rotation.set(-0.5, 0, -w);
+            } else {
+              const w = (i - (anzahl - 1) / 2) * 0.16;
+              m.position.set(Math.sin(w) * 0.5, 1.25 + Math.cos(w) * 0.12, 0.35);
+              m.rotation.set(-0.25, 0, -w);
+            }
             fach.add(m);
           }
           fach.userData.n = anzahl;
@@ -469,7 +474,7 @@ const QuartettTisch3D = (() => {
         const { g, teile } = f;
         if (f.fig) { // Figürle: Gesten statt Teile-Animation
           const r = f.reaktion && t - f.reaktion.t0 < 1.8 ? f.reaktion.art : null;
-          const wunsch = f.raus ? "schlafen" : r === "jubelt" ? "jubeln" : r === "traurig" ? "enttaeuscht" : r === "staunt" ? "erschrecken" : f.denkt ? "nachdenken" : "stehen";
+          const wunsch = f.raus ? "schlafen" : r === "jubelt" ? "jubeln" : r === "traurig" ? "enttaeuscht" : r === "staunt" ? "erschrecken" : this.fr && f.karten ? "halten" : f.denkt ? "nachdenken" : "stehen";
           if (wunsch !== f.geste) { f.geste = wunsch; f.fig.geste(wunsch, { wiederholen: wunsch === "jubeln" }); }
           f.fig.update(Math.min(0.05, t - (this._tl ?? t))); // dt (pro Figur gleich; _tl wird nach der Schleife gesetzt)
           g.lookAt(0, 0, 0.8); f.ring.material.opacity = f.dran ? 0.55 + Math.sin(t * 5) * 0.3 : 0;

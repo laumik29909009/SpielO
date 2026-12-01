@@ -9,7 +9,7 @@
 (() => {
   const T = window.FigurTeile;
   let THREE = null, laden = null;
-  const webglDa = () => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; } };
+  const webglDa = () => GN.webglDa();
   const ruhig = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.animationen === "aus";
   const farbe = (kat, id) => { const k = T.KATEGORIEN.find((x) => x.id === kat); return T.FARBEN[k.farben][+id]?.[1] || "#888888"; };
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -23,10 +23,10 @@
   const mal = (a, b) => new THREE.Matrix4().multiplyMatrices(a, b);
   const geoCache = new Map();
   const geo = (schluessel, fabrik) => { let g = geoCache.get(schluessel); if (!g) geoCache.set(schluessel, (g = fabrik())); return g; };
-  const SPH = () => geo("sph", () => new THREE.SphereGeometry(1, 28, 20));
-  const KAPSEL = (r, l) => geo(`kap${r}|${l}`, () => new THREE.CapsuleGeometry(r, l, 5, 14));
+  const SPH = () => geo("sph", () => new THREE.SphereGeometry(1, 44, 32));
+  const KAPSEL = (r, l) => geo(`kap${r}|${l}`, () => new THREE.CapsuleGeometry(r, l, 8, 22));
   const ZYL = (ro, ru, h, seg = 22) => geo(`zyl${ro}|${ru}|${h}|${seg}`, () => new THREE.CylinderGeometry(ro, ru, h, seg));
-  const TORUS = (r, t, bogen = Math.PI * 2) => geo(`tor${r}|${t}|${bogen}`, () => new THREE.TorusGeometry(r, t, 10, 36, bogen));
+  const TORUS = (r, t, bogen = Math.PI * 2) => geo(`tor${r}|${t}|${bogen}`, () => new THREE.TorusGeometry(r, t, 14, 52, bogen));
 
   // Sammelt Teile mit Vertexfarben zu einem einzigen Netz (ein Zeichenaufruf)
   class Sammler {
@@ -59,7 +59,7 @@
       const kurve = new THREE.SplineCurve(RUMPF.map(([r, y]) => new THREE.Vector2(r, y)));
       const pts = kurve.getPoints(60).filter((p) => p.y > y0 + 0.004 && p.y < y1 - 0.004).map((p) => new THREE.Vector2(p.x + aussen, p.y));
       pts.unshift(new THREE.Vector2(rumpfR(y0) + aussen, y0)); pts.push(new THREE.Vector2(rumpfR(y1) + aussen, y1));
-      return new THREE.LatheGeometry(pts, 30, p0, pL);
+      return new THREE.LatheGeometry(pts, 48, p0, pL);
     });
   }
 
@@ -162,7 +162,9 @@
         s.add(SPH(), dunkler(hex, 0.78), mat(0, 0.4 * ry, 1.0 * rz, 0.56 * rx, 0.05, 0.5 * rz, 0.22, 0, 0)); return;
       case "weihnacht": kappe(s, rot, hr, { dicke: 1.1, theta: 0.5, kipp: 0.3 }); s.add(TORUS(1, 0.12), weiss, mat(0, 0.28 * ry, -0.02, rx * 1.1, rz * 1.1, 1, Math.PI / 2 - 0.3, 0, 0));
         s.add(ZYL(0.02, 0.82 * rx, 0.95, 24), rot, mat(0, 1.4 * ry, -0.3 * rz, 1, 1, 1, -0.55, 0, 0)); kugel(s, weiss, 0, 1.52 * ry, -0.95 * rz, 0.13); return;
-      case "koch": s.add(ZYL(0.4 * rx, 0.36 * rx, 0.3, 24), weiss, mat(0, 0.98 * ry, 0)); kugel(s, weiss, 0, 1.28 * ry, 0, 0.5 * rx, 0.3, 0.5 * rz); return;
+      case "koch": s.add(ZYL(0.42 * rx, 0.38 * rx, 0.32, 28), weiss, mat(0, 0.98 * ry, 0));
+        for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; kugel(s, weiss, Math.sin(a) * 0.34 * rx, 1.3 * ry, Math.cos(a) * 0.34 * rz, 0.24, 0.2, 0.24); }
+        kugel(s, weiss, 0, 1.38 * ry, 0, 0.36, 0.22, 0.36); return;
       case "propeller": kappe(s, hex, hr, { dicke: 1.08, theta: 0.47, kipp: 0.18 }); kugel(s, dunkler(hex, 0.8), 0, 1.07 * ry, 0, 0.05); kaps(s, "#8a8a92", 0.012, 0.08, 0, 1.17 * ry, 0);
         for (const w of [0, Math.PI / 2]) s.add(new THREE.BoxGeometry(0.5, 0.018, 0.07), w ? "#4a74d4" : "#d8423a", mat(0, 1.24 * ry, 0, 1, 1, 1, 0, w + 0.4, 0)); return;
       case "cowboy": kappe(s, hex, hr, { dicke: 1.06, theta: 0.45, kipp: 0.1 }); s.add(SPH(), dunkler(hex, 0.9), mat(0, 0.46 * ry, 0, 1.28 * rx, 0.05, 1.28 * rz, 0.05, 0, 0)); s.add(TORUS(1, 0.03), "#5a3a22", mat(0, 0.56 * ry, 0, rx * 1.05, rz * 1.05, 1, Math.PI / 2 - 0.1, 0, 0)); return;
@@ -287,14 +289,16 @@
   // ---------- Baukasten: Figur → Gerüst ----------
   function material(stufe) {
     return geo("material" + stufe, () => {
-      const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: stufe >= 3 ? 0.5 : 0.62, metalness: 0.0, envMapIntensity: stufe >= 3 ? 0.7 : 0.5 });
+      const m = stufe >= 3
+        ? new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, envMapIntensity: 0.8, clearcoat: 0.35, clearcoatRoughness: 0.32 })
+        : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.0, envMapIntensity: 0.55 });
       // feine Knet-Oberfläche: weiches Rauschen als Bump
-      const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"), id = x.createImageData(128, 128);
+      const N = stufe >= 3 ? 256 : 128, c = document.createElement("canvas"); c.width = c.height = N; const x = c.getContext("2d"), id = x.createImageData(N, N);
       let sd = 7; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
       for (let k = 0; k < id.data.length; k += 4) { const v = 120 + r() * 40; id.data[k] = id.data[k + 1] = id.data[k + 2] = v; id.data[k + 3] = 255; }
       x.putImageData(id, 0, 0); x.filter = "blur(1.5px)"; x.drawImage(c, 0, 0);
-      const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3);
-      m.bumpMap = t; m.bumpScale = stufe >= 2 ? 0.9 : 0.4;
+      const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); t.anisotropy = 4;
+      m.bumpMap = t; m.bumpScale = stufe >= 3 ? 0.6 : stufe >= 2 ? 0.8 : 0.4;
       return m;
     });
   }
@@ -479,11 +483,11 @@
     const kopf = gelenk(oben, 0, HALS_Y, 0, netz(kopfS));
     kopf.scale.setScalar(KS);
     // Gesicht
-    const GS = stufe >= 2 ? 512 : 256;
+    const GS = stufe >= 3 ? 2048 : stufe >= 2 ? 1024 : 512; // Gesichtsbild: 2k bei „Sehr hoch“
     const fc = document.createElement("canvas"); fc.width = fc.height = GS; const fx = fc.getContext("2d");
     const ftex = new THREE.CanvasTexture(fc); ftex.anisotropy = 4; ftex.colorSpace = THREE.SRGBColorSpace;
     const fm = new THREE.MeshStandardMaterial({ map: ftex, transparent: true, roughness: 0.35, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false });
-    const fg = new THREE.SphereGeometry(1, 30, 22, Math.PI / 2 - GESICHT_PHI / 2, GESICHT_PHI, GESICHT_THETA[0], GESICHT_THETA[1]);
+    const fg = new THREE.SphereGeometry(1, 48, 34, Math.PI / 2 - GESICHT_PHI / 2, GESICHT_PHI, GESICHT_THETA[0], GESICHT_THETA[1]);
     const gesicht = new THREE.Mesh(fg, fm); gesicht.position.set(0, hy, 0); gesicht.scale.set(hr[0] * 1.003, hr[1] * 1.003, hr[2] * 1.003); kopf.add(gesicht); gesicht.renderOrder = 2;
     const schatten = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), new THREE.MeshBasicMaterial({ map: blob(), transparent: true, depthWrite: false }));
     schatten.rotation.x = -Math.PI / 2; schatten.position.y = 0.004; root.add(schatten);
@@ -498,7 +502,7 @@
     const pose = leerePose(), ziel = leerePose();
     let geste = "stehen", gesteT = 0, gesteStart = 0, uhr = 0, naechsterBlink = 1.5 + Math.random() * 3, blinkEnde = 0;
     const figur = {
-      gruppe: root, daten: f, hr, gelenke: J, fest: null,
+      gruppe: root, daten: f, hr, gelenke: J, fest: null, sitzt: false,
       get gefuehl() { return gef; },
       gesicht(g) { gesichtSetzen(g, blink); },
       geste(name, optionen = {}) { if (!GESTEN[name]) return; geste = name; gesteT = 0; gesteStart = uhr; this._ende = optionen.fertig || null; this._wiederholen = !!optionen.wiederholen; },
@@ -510,6 +514,7 @@
         ziel.aL[2] = -0.1; ziel.aR[2] = 0.1; ziel.eL[0] = ziel.eR[0] = -0.2; ziel.g = "neutral"; ziel.dry = null;
         const ru = ruhig();
         if (g) { if (ru && g.loop === false) { /* keine Bewegung bei „Animationen aus“: nur Gesicht */ } else g.f(gesteT, ziel, uhr); }
+        if (this.sitzt) { if (!ziel.bL[0]) ziel.bL[0] = -1.45; if (!ziel.bR[0]) ziel.bR[0] = -1.45; ziel.y = Math.min(ziel.y, 0.06); } // sitzend: Oberschenkel waagrecht
         if (!g?.loop && gesteT > (g?.dauer || 1)) { const fertig = this._ende; this._ende = null; if (this._wiederholen) gesteT = 0; else if (geste !== "stehen") { geste = "stehen"; gesteT = 0; } if (fertig) fertig(); }
         const k = 1 - Math.exp(-dt * 16);
         for (const key in pose) { if (Array.isArray(pose[key])) for (let i = 0; i < pose[key].length; i++) pose[key][i] += (ziel[key][i] - pose[key][i]) * k; else if (typeof pose[key] === "number") pose[key] += (ziel[key] - pose[key]) * k; }
@@ -531,6 +536,8 @@
   // ---------- Gesten: f(t, p, uhr) schreibt Zielwerte in p ----------
   const sin = Math.sin, cos = Math.cos, ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
   const GESTEN = {
+    // Karten vor der Brust halten (Kartentisch): Arme nach vorn, Ellbogen gebeugt, ab und zu ein Blick in die Karten
+    halten: { loop: true, f: (t, p, u) => { p.aL[0] = p.aR[0] = -0.85; p.aL[2] = 0.12; p.aR[2] = -0.12; p.eL[0] = p.eR[0] = -1.05; p.k[0] = 0.16 + 0.05 * sin(u * 0.7); p.k[1] = 0.1 * sin(u * 0.4); p.sy = 1 + 0.012 * sin(u * 2); } },
     stehen: { loop: true, f: (t, p, u) => { p.sy = 1 + 0.018 * sin(u * 2.1); p.k[2] = 0.04 * sin(u * 0.9); p.k[1] = 0.12 * sin(u * 0.55); p.aL[2] = -0.14 - 0.03 * sin(u * 2.1); p.aR[2] = 0.14 + 0.03 * sin(u * 2.1); } },
     winken: { dauer: 2.3, f: (t, p) => { const a = ease(t / 0.35) * (t > 1.9 ? Math.max(0, 1 - (t - 1.9) / 0.4) : 1); p.eR[0] = -1.0 * a + 0.3 * a * sin(t * 12); p.aR[2] = 0.14 + 2.4 * a; p.aR[0] = -0.2 * a; p.aR[2] += 0.28 * a * sin(t * 12); p.k[2] = -0.12 * a; p.k[1] = -0.2 * a; p.g = "froh"; p.sy = 1 + 0.02 * sin(t * 3); } },
     jubeln: { dauer: 2.0, f: (t, p) => { const a = ease(t / 0.2); p.aL[2] = -0.14 - 2.6 * a + 0.2 * sin(t * 14); p.aR[2] = 0.14 + 2.6 * a - 0.2 * sin(t * 14); p.y = Math.abs(sin(t * 8)) * 0.16 * a; p.sy = 1 + 0.05 * sin(t * 16); p.k[0] = -0.12 * a; p.g = "jubel"; } },

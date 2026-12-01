@@ -56,6 +56,14 @@ GN.tempo = () => ({ gemuetlich: 1.5, normal: 1.2, flott: 0.85, turbo: 0.2 })[GN.
 GN.ms = (ms) => Math.round(ms * GN.tempo());
 GN.alle = (z = GN.zustand) => [...(z?.spieler || []), ...(z?.bots || [])];
 // Kleiner Kopf (Figürle/Tier) oder Emoji für Fließtext in HTML-Vorlagen
+// WebGL nur EINMAL prüfen: jede Prüfung öffnet sonst ein eigenes WebGL-Fenster, und ab ~16 (iOS weniger) gehen 3D-Tische verloren
+let webglStand;
+GN.webglDa = () => {
+  if (webglStand === undefined) {
+    try { const c = document.createElement("canvas"), g = c.getContext("webgl2"), g1 = g || c.getContext("webgl"); webglStand = g ? 2 : g1 ? 1 : 0; (g || g1)?.getExtension("WEBGL_lose_context")?.loseContext(); } catch { webglStand = 0; }
+  }
+  return webglStand;
+};
 GN.av = (s) => (GN.avatarHtml ? GN.avatarHtml(s, { px: 26, klasse: "em" }) : esc(s?.avatar || ""));
 GN.spieler = (id) => GN.alle().find((s) => s.id === id) || { name: "?", avatar: "👤" };
 
@@ -71,7 +79,7 @@ socket.on("meta", (m) => {
   // Einmaliges Zurücksetzen aller Profile (config.json "profilReset"): altes Profil im Gerät löschen
   if (m.profilReset && speicher("profilReset") !== m.profilReset) {
     const hatteProfil = !!speicher("profil");
-    speicher("profil", null); speicher("spielstandGesichert", null); speicher("profilReset", m.profilReset);
+    speicher("profil", null); speicher("spielstandGesichert", null); speicher("ayris", null); speicher("figurBesitz", null); speicher("profilReset", m.profilReset);
     GN.profilZurueckgesetzt?.();
     if (hatteProfil) setTimeout(() => GN.toast?.("🔄 Neustart: Alle Profile wurden zurückgesetzt – alle starten wieder bei Level 1!"), 1500);
   }

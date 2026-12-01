@@ -7,7 +7,7 @@
 // =============================================================
 window.LudoBrett3D = (() => {
   let THREE = null, laden = null;
-  const webglDa = () => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; } };
+  const webglDa = () => GN.webglDa();
   const ruhig = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.animationen === "aus";
   const FARBE = { rot: [0xff5a52, 0xc62828], blau: [0x5aa8ff, 0x1565c0], gruen: [0x5fd36a, 0x2e7d32], gelb: [0xffe45c, 0xf9a825] };
   // Rasterfeld (Spalte, Reihe) → Weltkoordinaten; Brett von -5.85 bis 5.85
@@ -306,7 +306,7 @@ window.LudoBrett3D = (() => {
     async einhaengen(host, svgInnen) {
       if (!THREE) { laden ||= import("/vendor/three.module.min.js").then((m) => { THREE = m; }); await laden; }
       try { await Promise.race([document.fonts?.load?.("900 40px Outfit"), new Promise((ok) => setTimeout(ok, 1500))]); } catch {}
-      const probe = document.createElement("canvas").getContext("webgl2") ? 4096 : 2048;
+      const probe = GN.webglDa() === 2 ? 4096 : 2048;
       const textur = await svgTextur(svgInnen, probe, 8);
       if (!textur) throw new Error("Brett-Textur fehlt");
       return new Brett(host, textur, 8);

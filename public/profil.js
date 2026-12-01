@@ -525,9 +525,7 @@
       const q = laden(), k = b.dataset.abholen, wq = woche(q);
       if (wq.abgeholt.includes(k) || (wq.stand[k] || 0) < AUFGABEN[k].ziel) return;
       wq.abgeholt.push(k); speichern(q);
-      GN.ayris?.plus(AUFGABEN[k].lohn);
-      Ton.fanfare?.(); GN.fx?.knall?.(`🎁 +${zahl(AUFGABEN[k].lohn)} Д`, 2, "Wochen-Aufgabe");
-      fenster();
+      GN.ayris?.aufgabeLohn(wq.id, k).then((lohn) => { if (lohn) { Ton.fanfare?.(); GN.fx?.knall?.(`🎁 +${zahl(lohn)} Д`, 2, "Wochen-Aufgabe"); } fenster(); });
     }));
     if (!d.open) d.showModal();
   }

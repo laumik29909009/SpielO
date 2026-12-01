@@ -7,7 +7,7 @@
 // =============================================================
 window.BauloweBrett3D = (() => {
   let THREE = null, laden = null;
-  const webglDa = () => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; } };
+  const webglDa = () => GN.webglDa();
   const ruhig = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.animationen === "aus";
   const B = 12; // Brettbreite in Welt-Einheiten
   const N = B / 12.1, C = N * 1.55; // normales Feld und Eckfeld

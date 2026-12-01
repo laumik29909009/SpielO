@@ -81,6 +81,7 @@
     const k = z.kandidat ? person(z.kandidat) : null;
     const kSchluessel = ["auswahl"].includes(z.phase) ? "" : z.kandidat || "";
     if (studio3d.kandidatId !== (kSchluessel || null)) studio3d.kandidat(kSchluessel && k ? { id: z.kandidat, avatar: k.avatar, figur: GN.figurAn?.() ? GN.figurVon?.(k) || GN.tierFigur?.(k) : null, name: z.kandidat === GN.ich ? "Du" : k.name, unter: "Kandidat" } : null);
+    if (GN.figurAn?.()) studio3d.zuschauer?.(GN.alle(z).filter((s) => s.id !== kSchluessel && !s.zuschauer).map((s) => ({ id: s.id, figur: GN.figurVon?.(s) || GN.tierFigur?.(s) })).filter((x) => x.figur));
     const bild = z.phase === "auswahl" ? ["AUSWAHLRUNDE", "Wer ist am schnellsten?"]
       : z.phase === "zwischen" ? [z.zwischen?.grund === "million" ? "MILLIONÄR!" : "GEWINN", euro(z.zwischen?.gewinn)]
       : z.phase === "vorstellung" ? ["AUF DEM STUHL", k?.name || ""]

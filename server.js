@@ -105,11 +105,49 @@ async function spielstandLaden(code) {
 }
 // Besitz eines Spielers: Menge aus "kategorie:id" (Adventskalender, später Laden) – nur der Server trägt hier ein
 const besitzVon = (d) => new Set(d?.inventar || []);
-async function spielstandSpeichern(code, daten) {
+// Änderungen an einem Spielstand nacheinander ausführen (sonst überschreiben sich Casino, Laden und Upload gegenseitig)
+const sperren = new Map();
+function sperre(h, fn) { const p = (sperren.get(h) || Promise.resolve()).then(fn); sperren.set(h, p.catch(() => {})); return p; }
+const neuerStand = () => ({ v: 2, reset: PROFIL_RESET, name: "", profil: { seit: Date.now(), spiele: {}, gesamt: { gespielt: 0, siege: 0, podest: 0 }, xp: 0, erfolge: {}, letzte: [] } });
+// ---------- Ayris: das Konto liegt im Spielstand auf dem Server; das Gerät zeigt es nur an ----------
+const AYRIS_START = 1000, AYRIS_MAX = 100000000, PARTIE_MAX_TAG = 150;
+const AUFGABE_LOHN = { spiele5: 200, siege2: 250, verschieden3: 200, quiz: 250, freunde: 250, podest3: 200, casino: 150 };
+const ayrisLeer = () => ({ konto: AYRIS_START, bonusTag: null, serie: 0, gesetzt: 0, zurueck: 0, runden: 0, groesster: 0, rekord: AYRIS_START, tische: {}, verdient: { tag: null, betrag: 0 }, aufgaben: {} });
+// Spielstand eines Kontos laden (neu anlegen, wenn keiner da), fn ändert ihn, danach wird gespeichert
+function amKonto(h, fn) {
+  return sperre(h, async () => {
+    let d = await rohLaden(h);
+    if (d && (!aktuell(d) || d.konto)) d = null;
+    d ||= neuerStand();
+    d.ayris = { ...ayrisLeer(), ...(d.ayris || {}) };
+    const r = await fn(d);
+    d.ayris.konto = Math.max(0, Math.min(AYRIS_MAX, Math.floor(d.ayris.konto)));
+    d.ayris.rekord = Math.max(d.ayris.rekord || 0, d.ayris.konto);
+    await rohSpeichern(h, d);
+    return r;
+  });
+}
+async function ayrisLesen(h) { let d = await rohLaden(h); if (d && (!aktuell(d) || d.konto)) d = null; return { ...ayrisLeer(), ...(d?.ayris || {}) }; }
+const ayrisBuchen = (h, delta, stat) => amKonto(h, (d) => {
+  const a = d.ayris; a.konto += delta;
+  if (stat) { a.gesetzt += stat.gesetzt || 0; a.zurueck += stat.zurueck || 0; a.runden += stat.runden || 0; a.groesster = Math.max(a.groesster || 0, stat.groesster || 0);
+    if (stat.tisch) { const t = (a.tische[stat.tisch] ||= { runden: 0, netto: 0 }); t.runden += stat.runden || 0; t.netto += (stat.zurueck || 0) - (stat.gesetzt || 0); } }
+  return a;
+});
+// Verdienst aus normalen Partien (höchstens PARTIE_MAX_TAG pro Tag)
+const ayrisVerdienen = (h, betrag) => amKonto(h, (d) => {
+  const a = d.ayris, tag = FT.berlinTag();
+  if (a.verdient?.tag !== tag) a.verdient = { tag, betrag: 0 };
+  const plus = Math.max(0, Math.min(betrag, PARTIE_MAX_TAG - a.verdient.betrag));
+  a.verdient.betrag += plus; a.konto += plus;
+  return { plus, ayris: a };
+});
+async function spielstandSpeichern(code, daten) { return sperre(spielstandHash(code), () => spielstandSpeichernJetzt(code, daten)); }
+async function spielstandSpeichernJetzt(code, daten) {
   const alt = await spielstandLaden(code);
   if (alt && (alt.profil?.xp || 0) > (daten.profil?.xp || 0)) return { ok: false, veraltet: true };
   // Besitz und Kalender kommen nie vom Gerät, sonst könnte sich jeder alles „schenken“
-  daten.inventar = alt?.inventar || []; daten.advent = alt?.advent || {}; daten.laden = alt?.laden;
+  daten.inventar = alt?.inventar || []; daten.advent = alt?.advent || {}; daten.laden = alt?.laden; daten.ayris = alt?.ayris || ayrisLeer();
   if (daten.figur) daten.figur = FT.pruefen(daten.figur, besitzVon(alt)); else delete daten.figur;
   await rohSpeichern(spielstandHash(code), daten);
   return { ok: true, inventar: daten.inventar, advent: daten.advent };
@@ -127,33 +165,25 @@ async function adventOeffnen(code, tag, datumTest) {
   const eintrag = FT.ADVENT.find((a) => a.tag === tag);
   if (!eintrag) return { ok: false, grund: "Dieses Türchen gibt es nicht." };
   if (tag > heute) return { ok: false, grund: heute ? "Dieses Türchen ist noch zu – geduldig sein! 🎄" : "Der Adventskalender ist gerade nicht offen." };
-  const h = spielstandHash(code);
-  let d = await rohLaden(h);
-  if (d && !aktuell(d)) d = null;
-  d ||= { v: 2, reset: PROFIL_RESET, name: "", profil: { seit: Date.now(), spiele: {}, gesamt: { gespielt: 0, siege: 0, podest: 0 }, xp: 0, erfolge: {}, letzte: [] } };
+  return amKonto(spielstandHash(code), (d) => {
   d.advent ||= {}; d.inventar ||= [];
   const neu = !d.advent[tag];
-  if (neu) { d.advent[tag] = Date.now(); const k = eintrag.kat + ":" + eintrag.id; if (!d.inventar.includes(k)) d.inventar.push(k); await rohSpeichern(h, d); }
+  if (neu) { d.advent[tag] = Date.now(); const k = eintrag.kat + ":" + eintrag.id; if (!d.inventar.includes(k)) d.inventar.push(k); }
   return { ok: true, tag, neu, eintrag: { kat: eintrag.kat, id: eintrag.id, name: eintrag.name, selten: eintrag.selten || "selten" }, advent: d.advent, inventar: d.inventar, heute };
+  });
 }
-// SpielO-Laden: feste Preise aus dem Katalog, Besitz schreibt nur der Server.
-// shortcut: Der Ayris-Kontostand kommt noch vom Gerät (Ayris liegt im localStorage), ein manipuliertes Gerät könnte also „genug“ melden – nur Kosmetik, kein Echtgeld.
-// Upgrade: Ayris-Konto und Verdienst auf den Server verlegen (Plan 0p, Schritt 2).
-async function ladenKaufen(code, kat, id, konto) {
-  const eintrag = FT.LADEN.find((a) => a.kat === kat && a.id === id);
-  if (!eintrag) return { ok: false, grund: "Diesen Gegenstand gibt es nicht." };
-  const h = spielstandHash(code);
-  let d = await rohLaden(h);
-  if (d && !aktuell(d)) d = null;
-  d ||= { v: 2, reset: PROFIL_RESET, name: "", profil: { seit: Date.now(), spiele: {}, gesamt: { gespielt: 0, siege: 0, podest: 0 }, xp: 0, erfolge: {}, letzte: [] } };
-  d.inventar ||= [];
-  const key = kat + ":" + id;
-  if (d.inventar.includes(key)) return { ok: false, grund: "Das hast du schon.", inventar: d.inventar };
-  if (!(Number.isFinite(konto) && konto >= eintrag.preis)) return { ok: false, grund: "Dafür reicht dein Ayris-Guthaben noch nicht." };
-  d.inventar.push(key);
-  d.laden = { ausgegeben: (d.laden?.ausgegeben || 0) + eintrag.preis };
-  await rohSpeichern(h, d);
-  return { ok: true, kat, id, name: eintrag.name, preis: eintrag.preis, inventar: d.inventar };
+// SpielO-Laden: Preis (inkl. Tagesangebot) und Abbuchung rechnet nur der Server
+function ladenKaufen(code, kat, id) {
+  return amKonto(spielstandHash(code), (d) => {
+    d.inventar ||= [];
+    const besitz = new Set(d.inventar), preis = FT.preisHeute(kat, id, besitz), eintrag = FT.LADEN.find((x) => x.kat === kat && x.id === id);
+    if (preis == null) return { ok: false, grund: "Diesen Gegenstand gibt es nicht." };
+    if (besitz.has(kat + ":" + id)) return { ok: false, grund: "Das hast du schon.", inventar: d.inventar, ayris: d.ayris };
+    if (d.ayris.konto < preis) return { ok: false, grund: "Dafür reicht dein Ayris-Guthaben noch nicht.", ayris: d.ayris };
+    d.ayris.konto -= preis; d.inventar.push(kat + ":" + id);
+    d.laden = { ausgegeben: (d.laden?.ausgegeben || 0) + preis };
+    return { ok: true, kat, id, name: eintrag.name, preis, inventar: d.inventar, ayris: d.ayris };
+  });
 }
 // Google-Konto → Spielstand-Code (Schlüssel = Hash der Google-Konto-Nummer, keine E-Mail)
 const kontoHash = (sub) => require("crypto").createHash("sha256").update("spielo-google:" + sub).digest("hex");
@@ -302,6 +332,9 @@ function modul(raum) {
 // Diese Funktionen bekommen die Spiel-Module, um mit dem Raum zu arbeiten
 const ctx = {
   sende: (raum) => sendeZustand(raum),
+  // Ayris-Konto eines Spielers im Raum (null = kein Konto gemeldet)
+  kontoLaden: (raum, id) => (raum.spieler[id]?.konto ? ayrisLesen(raum.spieler[id].konto).then((a) => a.konto) : Promise.resolve(null)),
+  kontoBuchen: (raum, id, delta, stat) => { const h = raum.spieler[id]?.konto; if (h && (delta || stat)) ayrisBuchen(h, delta, stat).catch(() => {}); },
   privat: (raum, spielerId, ereignis, daten) => {
     const s = raum.spieler[spielerId];
     if (s && s.online) io.to(s.socketId).emit(ereignis, daten);
@@ -333,6 +366,21 @@ const ctx = {
 
 // Spieleabend: Nach jedem Spiel gibt es Abendpunkte nach Platz (10, 7, 5, 3, sonst 1), Gleichstand = gleicher Platz
 const ABEND_PUNKTE = [10, 7, 5, 3];
+// Ayris für normale Partien: Sieg 25, Podest 15, sonst 10 (Casino ausgenommen); Platz zählt auch gegen Computer
+const verdientFuer = new WeakSet();
+function verdienstErfassen(raum) {
+  if (raum.phase !== "spiel" || raum.spiel === "casino" || !raum.daten || verdientFuer.has(raum.daten) || !modul(raum).istVorbei?.(raum)) return;
+  verdientFuer.add(raum.daten);
+  const menschen = Object.values(raum.spieler).filter((s) => !s.zuschauer);
+  let bots = []; try { bots = modul(raum).ansicht?.(raum)?.bots || []; } catch {}
+  const alle = [...menschen, ...bots], n = alle.length;
+  for (const s of menschen) {
+    if (!s.konto) continue;
+    const platz = alle.filter((o) => (o.punkte || 0) > (s.punkte || 0)).length;
+    const betrag = platz === 0 && n > 1 ? 25 : platz < 3 && n > 2 ? 15 : 10;
+    ayrisVerdienen(s.konto, betrag).then((r) => { if (r.plus && s.online) io.to(s.socketId).emit("ayris", { ...r.ayris, verdient: r.plus }); }).catch(() => {});
+  }
+}
 function abendErfassen(raum) {
   const a = raum.abend;
   if (!a || a.fertig || a.erfasst === a.index || raum.phase !== "spiel" || !modul(raum).istVorbei?.(raum)) return;
@@ -359,6 +407,7 @@ function abendAnsicht(raum) {
 function sendeZustand(raum) {
   const m = modul(raum);
   abendErfassen(raum);
+  verdienstErfassen(raum);
   const imSpiel = raum.phase === "spiel";
   io.to(raum.code).emit("zustand", {
     code: raum.code,
@@ -674,11 +723,41 @@ io.on("connection", (socket) => {
     }
     if (meinRaum) io.to(meinRaum.code).emit("figurGeste", { id: meineId, name: x.name });
   });
+  // Ayris-Konto dieses Spielers (Hash des Spielstand-Codes; der Code selbst bleibt auf dem Gerät)
+  let meinKonto = null, ayrisZeit = 0;
+  auf("kontoMelden", (x) => {
+    if (!gueltigerCode(x?.code)) return;
+    meinKonto = spielstandHash(x.code);
+    if (meinRaum?.spieler[meineId]) meinRaum.spieler[meineId].konto = meinKonto;
+  });
+  auf("ayrisStand", (x) => { if (gueltigerCode(x?.code)) ayrisLesen(spielstandHash(x.code)).then((a) => socket.emit("ayris", a)).catch(() => {}); });
+  auf("ayrisBonus", (x) => {
+    if (!gueltigerCode(x?.code) || Date.now() - ayrisZeit < 800) return; ayrisZeit = Date.now();
+    amKonto(spielstandHash(x.code), (d) => {
+      const a = d.ayris, tag = FT.berlinTag();
+      if (a.bonusTag === tag) return 0;
+      const betrag = 200 + 50 * Math.min(6, a.serie);
+      a.serie = Math.min(99, a.serie + 1); a.bonusTag = tag; a.konto += betrag;
+      return betrag;
+    }).then((betrag) => ayrisLesen(spielstandHash(x.code)).then((a) => socket.emit("ayris", { ...a, bonus: betrag }))).catch(() => {});
+  });
+  // Wochen-Aufgaben: fester Lohn je Aufgabe, jede höchstens einmal pro Woche, höchstens 3 pro Woche
+  // shortcut: ob die Aufgabe erfüllt ist, prüft noch das Gerät (Statistik liegt dort) – Lohn ist dadurch gedeckelt; später Statistik auf den Server
+  auf("ayrisAufgabe", (x) => {
+    if (!gueltigerCode(x?.code) || !AUFGABE_LOHN[x.aufgabe] || typeof x.woche !== "string" || x.woche.length > 12 || Date.now() - ayrisZeit < 800) return; ayrisZeit = Date.now();
+    amKonto(spielstandHash(x.code), (d) => {
+      const a = d.ayris, l = (a.aufgaben[x.woche] ||= []);
+      for (const w of Object.keys(a.aufgaben)) if (w !== x.woche) delete a.aufgaben[w];
+      if (l.includes(x.aufgabe) || l.length >= 3) return 0;
+      l.push(x.aufgabe); a.konto += AUFGABE_LOHN[x.aufgabe];
+      return AUFGABE_LOHN[x.aufgabe];
+    }).then((lohn) => ayrisLesen(spielstandHash(x.code)).then((a) => socket.emit("ayris", { ...a, lohn }))).catch(() => {});
+  });
   let kaufZeit = 0;
   auf("kaufen", (x) => {
     if (!gueltigerCode(x?.code) || typeof x.kat !== "string" || typeof x.id !== "string") return;
     if (Date.now() - kaufZeit < 500) return; kaufZeit = Date.now();
-    ladenKaufen(x.code, x.kat, x.id, Math.floor(Number(x.konto))).then((r) => socket.emit("kaufErgebnis", r)).catch(() => socket.emit("kaufErgebnis", { ok: false, grund: "Gerade nicht erreichbar." }));
+    ladenKaufen(x.code, x.kat, x.id).then((r) => socket.emit("kaufErgebnis", r)).catch(() => socket.emit("kaufErgebnis", { ok: false, grund: "Gerade nicht erreichbar." }));
   });
   auf("adventStand", (x) => {
     if (!gueltigerCode(x?.code)) return;
