@@ -90,7 +90,7 @@
   hilfe.onclick = () => { Ton.klick(); hilfeFenster(); };
 
   // ---------- 3D-Grafikstufen ----------
-  const STUFEN = { hoch: { pr: 2, schatten: true }, mittel: { pr: 1.25, schatten: true }, niedrig: { pr: 1, schatten: false } };
+  const STUFEN = { sehrhoch: { pr: 3, schatten: true }, hoch: { pr: 2, schatten: true }, mittel: { pr: 1.25, schatten: true }, niedrig: { pr: 1, schatten: false } };
   GN.grafikStufe = () => GN.speicher("grafik") || "auto";
   GN.grafikAnwenden = (r) => {
     if (!r || r._grafik) return r;

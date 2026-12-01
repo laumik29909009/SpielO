@@ -833,6 +833,7 @@ function zeigeLobby() {
       <button class="raum-qr" id="qrBtn" title="QR-Code groß zeigen" aria-label="QR-Code groß zeigen"><img src="/qr/${z.code}.svg" alt="" width="132" height="132" loading="lazy"><span>Mit der Kamera scannen</span></button>
       <div class="raum-spieler">
         <span class="leise klein-text">Spieler ${z.spieler.length}/${GN.meta.maxSpieler} · tippe auf deinen Avatar, um ihn zu wechseln</span>
+        <div id="figBuehnePlatz" hidden></div>
         <div class="spieler-reihe">
           ${z.spieler.map((s) => `
             <span class="spieler-chip ${s.id === spielerId ? "ich" : ""} ${s.online ? "" : "offline"}">
@@ -922,6 +923,7 @@ function zeigeLobby() {
   $$("[data-weg]").forEach((b) => (b.onclick = () => rauswerfen(b.dataset.weg)));
   $("#avatarBtn")?.addEventListener("click", () => { Ton.klick(); if (GN.figurAn?.()) GN.figurEditor?.(); else socket.emit("avatarWechseln"); });
   $("#verlassenBtn").onclick = verlassen;
+  GN.figurBuehneZeigen?.(z);
   if (host) {
     $("#startBtn").onclick = () => { Ton.entsperren(); socket.emit("spielStarten"); };
     $$("[data-spiel-wahl]").forEach((b) => (b.onclick = () => { Ton.klick(); socket.emit("spielWaehlen", b.dataset.spielWahl); }));

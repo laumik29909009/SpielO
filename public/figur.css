@@ -97,3 +97,12 @@ dialog.advent-fenster { width: min(760px, calc(100% - 16px)); max-height: min(94
 .av-text h3 { margin: 2px 0; } .av-text p { margin: 0 0 6px; color: var(--leise); } .av-text small { color: var(--gold); font-weight: 800; }
 @media (max-width: 560px) { .av-tuerchen { grid-template-columns: repeat(4, 1fr); } .av-karte { grid-template-columns: 1fr; justify-items: center; text-align: center; } .ft-knoepfe { justify-content: center; } }
 @media (prefers-reduced-motion: reduce) { .av-tuer .av-nr { transition: none; } .av-tuer.bereit .av-nr { animation: none; } }
+
+/* Lobby-Bühne: alle Figuren des Raums in einem Fenster */
+.fig-buehne { position: relative; margin: 6px 0 10px; border-radius: 14px; background: linear-gradient(#fff6e4, #f0e2c8); overflow: hidden; }
+.fig-buehne-bild { height: 210px; }
+.fig-buehne .figur-3d { touch-action: pan-y; }
+.fig-gesten { position: absolute; left: 0; right: 0; bottom: 4px; display: flex; justify-content: center; gap: 4px; flex-wrap: wrap; padding: 0 6px; }
+.fig-gesten button { font-size: 1.1rem; line-height: 1; min-width: 36px; height: 34px; border-radius: 10px; border: 1px solid rgba(0,0,0,.12); background: rgba(255,255,255,.85); cursor: pointer; }
+.fig-gesten button:hover { background: #fff; }
+@media (max-width: 600px) { .fig-buehne-bild { height: 170px; } }

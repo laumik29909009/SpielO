@@ -50,16 +50,16 @@
     }
   }
 
-  // Rumpf als Drehkörper: Radius je Höhe (0 = Hüfte, 0.65 = Schulterspitze)
-  const RUMPF = [[0.17, 0], [0.24, 0.07], [0.28, 0.18], [0.275, 0.32], [0.235, 0.45], [0.16, 0.56], [0.075, 0.63], [0.001, 0.65]];
+  // Rumpf als Drehkörper: Radius je Höhe (0 = Hüfte, 0.52 = Schulterlinie)
+  const RUMPF = [[0.15, 0], [0.175, 0.05], [0.175, 0.14], [0.155, 0.23], [0.16, 0.33], [0.17, 0.41], [0.14, 0.48], [0.075, 0.52], [0.001, 0.535]];
   const rumpfR = (y) => { for (let k = 1; k < RUMPF.length; k++) if (y <= RUMPF[k][1]) { const [r0, y0] = RUMPF[k - 1], [r1, y1] = RUMPF[k]; return r0 + ((r1 - r0) * (y - y0)) / (y1 - y0); } return 0.001; };
-  function rumpfGeo(y0, y1, aussen = 0.0) {
-    const key = `rumpf${y0}|${y1}|${aussen}`;
+  function rumpfGeo(y0, y1, aussen = 0.0, p0 = 0, pL = Math.PI * 2) {
+    const key = `rumpf${y0}|${y1}|${aussen}|${p0}|${pL}`;
     return geo(key, () => {
       const kurve = new THREE.SplineCurve(RUMPF.map(([r, y]) => new THREE.Vector2(r, y)));
       const pts = kurve.getPoints(60).filter((p) => p.y > y0 + 0.004 && p.y < y1 - 0.004).map((p) => new THREE.Vector2(p.x + aussen, p.y));
       pts.unshift(new THREE.Vector2(rumpfR(y0) + aussen, y0)); pts.push(new THREE.Vector2(rumpfR(y1) + aussen, y1));
-      return new THREE.LatheGeometry(pts, 30);
+      return new THREE.LatheGeometry(pts, 30, p0, pL);
     });
   }
 
@@ -177,12 +177,12 @@
       case "x": return;
       case "elfenohren": for (const sg of [-1, 1]) s.add(ZYL(0, 0.1, 0.42, 14), ctx.haut, mat(sg * 1.02 * rx, 0.1 * ry, 0, 1, 1, 1, 0, 0, -sg * 1.15)); return;
       case "ohrringe": for (const sg of [-1, 1]) { kaps(s, "#e5c04a", 0.008, 0.08, sg * 1.0 * rx, -0.18 * ry, 0, 0, 0, 0); kugel(s, sg > 0 ? rot : "#4a74d4", sg * 1.0 * rx, -0.3 * ry, 0, 0.065); } return;
-      case "schal": K.add(TORUS(0.17, 0.075), rot, mat(0, 0.62, 0, 1, 1, 1, Math.PI / 2, 0, 0)); K.add(TORUS(0.17, 0.077, Math.PI / 3), weiss, mat(0, 0.622, 0, 1, 1, 1, Math.PI / 2, 0, 0.6));
-        K.add(TORUS(0.17, 0.077, Math.PI / 3), weiss, mat(0, 0.622, 0, 1, 1, 1, Math.PI / 2, 0, 2.7)); K.add(TORUS(0.17, 0.077, Math.PI / 3), weiss, mat(0, 0.622, 0, 1, 1, 1, Math.PI / 2, 0, 4.8));
-        K.add(KAPSEL(0.07, 0.3), rot, mat(0.1, 0.42, 0.25, 1, 1, 0.5, 0.1, 0, 0.12)); K.add(KAPSEL(0.07, 0.04), weiss, mat(0.105, 0.22, 0.27, 1.02, 1, 0.55, 0.1, 0, 0.12)); return;
-      case "glocke": K.add(TORUS(0.14, 0.03), rot, mat(0, 0.64, 0, 1, 1, 1, Math.PI / 2, 0, 0)); K.add(SPH(), "#ffd84a", mat(0, 0.58, 0.16, 0.06)); return;
-      case "fluegel": for (const sg of [-1, 1]) { for (let k = 0; k < 4; k++) K.add(SPH(), k % 2 ? "#ffffff" : "#fff3c0", mat(sg * (0.22 + k * 0.1), 0.6 + k * 0.1, -0.2 - k * 0.02, 0.1, 0.34 - k * 0.04, 0.025, 0, sg * 0.3, -sg * (0.5 + k * 0.1)));
-        K.add(SPH(), "#ffd84a", mat(sg * 0.2, 0.55, -0.18, 0.06, 0.08, 0.02)); } return;
+      case "schal": K.add(TORUS(0.115, 0.05), rot, mat(0, 0.5, 0, 1, 1, 1, Math.PI / 2, 0, 0)); K.add(TORUS(0.115, 0.052, Math.PI / 3), weiss, mat(0, 0.502, 0, 1, 1, 1, Math.PI / 2, 0, 0.6));
+        K.add(TORUS(0.115, 0.052, Math.PI / 3), weiss, mat(0, 0.502, 0, 1, 1, 1, Math.PI / 2, 0, 2.7)); K.add(TORUS(0.115, 0.052, Math.PI / 3), weiss, mat(0, 0.502, 0, 1, 1, 1, Math.PI / 2, 0, 4.8));
+        K.add(KAPSEL(0.05, 0.2), rot, mat(0.07, 0.34, 0.15, 1, 1, 0.5, 0.1, 0, 0.12)); K.add(KAPSEL(0.05, 0.03), weiss, mat(0.074, 0.19, 0.16, 1.02, 1, 0.55, 0.1, 0, 0.12)); return;
+      case "glocke": K.add(TORUS(0.1, 0.022), rot, mat(0, 0.52, 0, 1, 1, 1, Math.PI / 2, 0, 0)); K.add(SPH(), "#ffd84a", mat(0, 0.47, 0.11, 0.045)); return;
+      case "fluegel": for (const sg of [-1, 1]) { for (let k = 0; k < 4; k++) K.add(SPH(), k % 2 ? "#ffffff" : "#fff3c0", mat(sg * (0.17 + k * 0.09), 0.45 + k * 0.09, -0.15 - k * 0.02, 0.09, 0.3 - k * 0.04, 0.022, 0, sg * 0.3, -sg * (0.5 + k * 0.1)));
+        K.add(SPH(), "#ffd84a", mat(sg * 0.15, 0.42, -0.14, 0.05, 0.07, 0.02)); } return;
     }
   }
 
@@ -293,7 +293,7 @@
     const hautHex = farbe("haut", f.haut), haarHex = farbe("haarfarbe", f.haarfarbe), oHex = farbe("oberteilfarbe", f.oberteilfarbe), hoHex = farbe("hosenfarbe", f.hosenfarbe), sHex = farbe("schuhfarbe", f.schuhfarbe), huHex = farbe("hutfarbe", f.hutfarbe);
     const st = { schlank: 0.86, normal: 1, rund: 1.18 }[f.statur] || 1;
     const dunkelHaut = dunkler(hautHex, 0.93);
-    const kopfS = new Sammler(), rumpfS = new Sammler(), armS = [new Sammler(), new Sammler()], beinS = [new Sammler(), new Sammler()];
+    const kopfS = new Sammler(), rumpfS = new Sammler(), armS = [new Sammler(), new Sammler()], unterS = [new Sammler(), new Sammler()], beinS = [new Sammler(), new Sammler()];
 
     // Kopf
     const hy = hr[1] * 0.95; // Kopfmitte über dem Halsgelenk
@@ -308,60 +308,81 @@
       extra(s, f.extra, { hr, haut: dunkelHaut, koerper: rumpfS });
     }
 
-    // Rumpf
-    const rumpfBasis = (y0, y1, hex, aussen) => rumpfS.add(rumpfGeo(y0, y1, aussen), hex, mat(0, 0, 0, st, 1, st));
-    rumpfBasis(0, 0.65, hautHex, 0);
-    rumpfS.add(ZYL(0.1, 0.11, 0.2, 18), hautHex, mat(0, 0.66, 0)); // Hals
-    const ober = f.oberteil, taille = 0.24;
+    // Maße (Figur ≈ 2 hoch: Beine 0,7 · Rumpf 0,52 · Kopf mit Skalierung KS)
+    const HUEFTE_Y = 0.7, T_H = 0.52, SCH_Y = 0.47, HALS_Y = 0.55, KS = 0.86;
+    // Rumpf: schlank, mit Hals; Maße oben bei den Konstanten (HUEFTE_Y, T_H, SCH_Y, HALS_Y)
+    const rumpfBasis = (y0, y1, hex, aussen, p0 = 0, pL = Math.PI * 2) => rumpfS.add(rumpfGeo(y0, y1, aussen, p0, pL), hex, mat(0, 0, 0, st, 1, st));
+    const rr = (y) => rumpfR(y) * st; // Rumpfradius auf Höhe y
+    const taille = 0.2;
+    rumpfBasis(0, T_H, hautHex, 0);
+    rumpfS.add(ZYL(0.062, 0.07, 0.13, 16), hautHex, mat(0, HALS_Y - 0.01, 0)); // Hals
+    const ober = f.oberteil;
     const oberFarbe = ober === "lebkuchen" ? "#a8642e" : ober === "schneemann" ? "#f4f1ea" : oHex;
-    rumpfBasis(taille - 0.05, 0.62, oberFarbe, 0.016);
-    rumpfS.add(TORUS(rumpfR(taille - 0.05) * st + 0.016, 0.02), oberFarbe, mat(0, taille - 0.05, 0, 1, 1, 1, Math.PI / 2, 0, 0)); // Saum
+    const dunkelO = dunkler(oberFarbe, 0.86);
     const langerArm = ober !== "tshirt";
-    if (ober === "pulli" || ober === "lebkuchen" || ober === "schneemann") rumpfS.add(ZYL(0.115, 0.125, 0.09, 20), oberFarbe, mat(0, 0.66, 0));
-    if (ober === "tshirt") rumpfS.add(TORUS(0.115, 0.018), dunkler(oberFarbe, 0.9), mat(0, 0.66, 0, 1, 1, 1, Math.PI / 2, 0, 0));
-    if (ober === "hoodie") {
-      rumpfS.add(TORUS(0.15, 0.065), oberFarbe, mat(0, 0.66, -0.07, 1, 1, 1, Math.PI / 2 - 0.5, 0, 0));
-      rumpfS.add(SPH(), dunkler(oberFarbe, 0.9), mat(0, 0.2, 0.275 * st, 0.17, 0.07, 0.045));
-      for (const sg of [-1, 1]) rumpfS.add(KAPSEL(0.012, 0.12), "#f0efe8", mat(sg * 0.05, 0.5, 0.215, 1, 1, 1, 0, 0, 0));
-    }
     if (ober === "jacke") {
-      rumpfS.add(TORUS(0.125, 0.04), dunkler(oberFarbe, 0.85), mat(0, 0.66, 0, 1, 1, 1, Math.PI / 2, 0, 0));
-      rumpfS.add(new THREE.BoxGeometry(0.02, 0.4, 0.02), "#cfcfd6", mat(0, 0.4, 0.268 * st));
-      for (let k = 0; k < 3; k++) rumpfS.add(SPH(), "#e5c04a", mat(0.045, 0.28 + k * 0.1, 0.27 * st, 0.016));
+      // offene Jacke: Drehkörper mit Spalt vorn, darunter ein helles Hemd
+      rumpfBasis(taille - 0.03, T_H - 0.02, "#ece8df", 0.006);
+      rumpfBasis(taille - 0.05, T_H - 0.015, oberFarbe, 0.02, 0.42, Math.PI * 2 - 0.84);
+      for (const sg of [-1, 1]) rumpfS.add(KAPSEL(0.012, T_H - taille - 0.06), dunkelO, mat(sg * Math.sin(0.42) * (rr(0.32) + 0.02), (taille + T_H) / 2 - 0.03, Math.cos(0.42) * (rr(0.32) + 0.02)));
+      rumpfS.add(TORUS(0.085, 0.022), dunkelO, mat(0, T_H - 0.005, 0, 1, 1, 1, Math.PI / 2, 0, 0)); // Kragen
+    } else {
+      rumpfBasis(taille - 0.04, T_H - 0.02, oberFarbe, 0.016);
     }
-    if (ober === "lebkuchen") { for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; rumpfS.add(SPH(), "#fff7e6", mat(Math.sin(a) * 0.255 * st, 0.28, Math.cos(a) * 0.255, 0.032, 0.02, 0.025)); }
-      for (let k = 0; k < 3; k++) rumpfS.add(SPH(), k === 1 ? "#d8423a" : "#4aa35a", mat(0, 0.34 + k * 0.1, 0.27 * st, 0.026)); }
-    if (ober === "schneemann") for (let k = 0; k < 3; k++) rumpfS.add(SPH(), "#2b2b33", mat(0, 0.3 + k * 0.11, 0.268 * st, 0.03));
+    if (ober === "pulli" || ober === "lebkuchen" || ober === "schneemann") rumpfS.add(ZYL(0.074, 0.088, 0.075, 20), oberFarbe, mat(0, T_H, 0));
+    if (ober === "tshirt") rumpfS.add(TORUS(0.082, 0.014), dunkelO, mat(0, T_H - 0.01, 0, 1, 1, 1, Math.PI / 2, 0, 0));
+    if (ober === "hoodie") {
+      rumpfS.add(TORUS(0.1, 0.045), oberFarbe, mat(0, T_H - 0.02, -0.05, 1, 1, 1, Math.PI / 2 - 0.55, 0, 0));
+      rumpfS.add(SPH(), dunkelO, mat(0, 0.12, rr(0.12) + 0.004, 0.11, 0.05, 0.04));
+      for (const sg of [-1, 1]) rumpfS.add(KAPSEL(0.009, 0.09), "#f0efe8", mat(sg * 0.035, 0.4, rr(0.4) + 0.012));
+    }
+    if (ober === "lebkuchen") {
+      for (let k = 0; k < 9; k++) { const a = (k / 9) * Math.PI * 2; rumpfS.add(SPH(), "#fff7e6", mat(Math.sin(a) * (rr(0.24) + 0.018), 0.235, Math.cos(a) * (rr(0.24) + 0.018), 0.024, 0.015, 0.02)); }
+      for (let k = 0; k < 3; k++) rumpfS.add(SPH(), k === 1 ? "#d8423a" : "#4aa35a", mat(0, 0.3 + k * 0.07, rr(0.33) + 0.012, 0.02));
+    }
+    if (ober === "schneemann") for (let k = 0; k < 3; k++) rumpfS.add(SPH(), "#2b2b33", mat(0, 0.27 + k * 0.08, rr(0.33) + 0.012, 0.022));
     // Hose / Rock
     const lang = f.hose === "lang", kurz = f.hose === "kurz", rock = f.hose === "rock";
     rumpfBasis(0, taille, hoHex, 0.012);
-    if (rock) { rumpfS.add(new THREE.CylinderGeometry(rumpfR(taille) * st + 0.01, 0.4 * st, 0.24, 28, 1, true), hoHex, mat(0, taille - 0.1, 0));
-      rumpfS.add(TORUS(0.4 * st, 0.02), hoHex, mat(0, taille - 0.22, 0, 1, 1, 1, Math.PI / 2, 0, 0)); }
-    rumpfS.add(TORUS(rumpfR(taille) * st + 0.012, 0.018), dunkler(hoHex, 0.8), mat(0, taille, 0, 1, 1, 1, Math.PI / 2, 0, 0));
-    if (f.extra === "fluegel" || f.extra === "schal" || f.extra === "glocke") { /* Körper-Extras wurden oben in rumpfS gelegt */ }
+    if (rock) {
+      rumpfS.add(new THREE.CylinderGeometry(rr(taille) + 0.014, 0.3 * st, 0.2, 28, 1, true), hoHex, mat(0, taille - 0.08, 0));
+      rumpfS.add(TORUS(0.3 * st, 0.016), hoHex, mat(0, taille - 0.18, 0, 1, 1, 1, Math.PI / 2, 0, 0));
+    }
+    rumpfS.add(TORUS(rr(taille) + 0.014, 0.014), dunkler(hoHex, 0.78), mat(0, taille, 0, 1, 1, 1, Math.PI / 2, 0, 0)); // Bund / Gürtel
+    if (!rock) rumpfS.add(new THREE.BoxGeometry(0.035, 0.026, 0.012), "#d8b25c", mat(0, taille, rr(taille) + 0.024));
 
-    // Arme (Gelenk an der Schulter, Teile hängen nach unten)
+    // Arme: Oberarm (am Schulter­gelenk) und Unterarm mit Hand (am Ellbogen); Hände mit Fingern
     const handHex = f.extra === "faeustlinge" ? "#d8423a" : hautHex;
     for (const [i, sg] of [-1, 1].entries()) {
-      const a = armS[i];
-      a.add(KAPSEL(0.085, 0.2), hautHex, mat(0, -0.2, 0));
-      a.add(SPH(), handHex, mat(0, -0.43, 0.01, 0.1, 0.11, 0.09));
-      a.add(SPH(), handHex, mat(-sg * 0.075, -0.4, 0.045, 0.045, 0.05, 0.045));
-      if (f.extra === "faeustlinge") a.add(TORUS(0.095, 0.03), "#f6f6f2", mat(0, -0.34, 0, 1, 1, 1, Math.PI / 2, 0, 0));
-      if (langerArm) { a.add(KAPSEL(0.097, 0.17), oberFarbe, mat(0, -0.19, 0)); a.add(TORUS(0.097, 0.02), dunkler(oberFarbe, 0.88), mat(0, -0.33, 0, 1, 1, 1, Math.PI / 2, 0, 0)); }
-      else { a.add(KAPSEL(0.098, 0.05), oberFarbe, mat(0, -0.095, 0)); a.add(TORUS(0.098, 0.018), dunkler(oberFarbe, 0.88), mat(0, -0.15, 0, 1, 1, 1, Math.PI / 2, 0, 0)); }
+      const o = armS[i], u = unterS[i];
+      o.add(KAPSEL(0.052, 0.1), hautHex, mat(0, -0.1, 0));
+      u.add(KAPSEL(0.047, 0.09), hautHex, mat(0, -0.095, 0));
+      u.add(SPH(), handHex, mat(0, -0.225, 0.004, 0.054, 0.056, 0.036)); // Handfläche
+      for (let k = 0; k < 4; k++) u.add(KAPSEL(0.0145, 0.04 - Math.abs(k - 1.5) * 0.004), handHex, mat((k - 1.5) * 0.026, -0.275, 0.008, 1, 1, 1, 0.12, 0, (k - 1.5) * 0.06));
+      u.add(KAPSEL(0.019, 0.032), handHex, mat(-sg * 0.056, -0.232, 0.024, 1, 1, 1, 0.3, 0, -sg * 0.7)); // Daumen
+      if (f.extra === "faeustlinge") u.add(TORUS(0.052, 0.022), "#f6f6f2", mat(0, -0.18, 0, 1, 1, 1, Math.PI / 2, 0, 0));
+      if (langerArm) {
+        o.add(KAPSEL(0.059, 0.1), oberFarbe, mat(0, -0.1, 0));
+        u.add(KAPSEL(0.053, 0.05), oberFarbe, mat(0, -0.08, 0)); u.add(TORUS(0.053, 0.016), dunkelO, mat(0, -0.15, 0, 1, 1, 1, Math.PI / 2, 0, 0));
+      } else { o.add(KAPSEL(0.06, 0.03), oberFarbe, mat(0, -0.06, 0)); o.add(TORUS(0.06, 0.014), dunkelO, mat(0, -0.11, 0, 1, 1, 1, Math.PI / 2, 0, 0)); }
     }
-    // Beine
+    // Beine: Hose, Socken, Schuhe
+    const strumpf = heller(sHex, 0.55);
     for (const [i, sg] of [-1, 1].entries()) {
       const b = beinS[i], sch = f.schuhe;
-      b.add(KAPSEL(0.105, 0.17), hautHex, mat(0, -0.2, 0));
-      if (lang) b.add(KAPSEL(0.118, 0.19), hoHex, mat(0, -0.195, 0)); else if (kurz) { b.add(KAPSEL(0.118, 0.04), hoHex, mat(0, -0.105, 0)); }
-      if (sch === "stiefel") { b.add(ZYL(0.125, 0.13, 0.15, 20), dunkler(sHex, 0.95), mat(0, -0.3, 0.0)); }
+      b.add(KAPSEL(0.066, 0.46), hautHex, mat(0, -0.31, 0));
+      if (lang) { b.add(KAPSEL(0.08, 0.44), hoHex, mat(0, -0.285, 0)); b.add(TORUS(0.08, 0.016), dunkler(hoHex, 0.85), mat(0, -0.53, 0, 1, 1, 1, Math.PI / 2, 0, 0)); }
+      else if (kurz) { b.add(KAPSEL(0.08, 0.1), hoHex, mat(0, -0.14, 0)); b.add(TORUS(0.08, 0.022), dunkler(hoHex, 0.82), mat(0, -0.235, 0, 1, 1, 1, Math.PI / 2, 0, 0)); }
+      if (sch !== "stiefel" && !lang) { b.add(ZYL(0.07, 0.074, 0.1, 18), strumpf, mat(0, -0.56, 0)); b.add(TORUS(0.072, 0.02), strumpf, mat(0, -0.5, 0, 1, 1, 1, Math.PI / 2, 0, 0)); }
+      if (sch === "stiefel") b.add(ZYL(0.088, 0.092, 0.17, 20), dunkler(sHex, 0.95), mat(0, -0.55, 0));
       const farbeSchuh = sch === "wichtel" ? "#4aa35a" : sHex;
-      b.add(SPH(), farbeSchuh, mat(0, -0.375, 0.05, 0.14, sch === "halb" ? 0.07 : 0.085, 0.21));
-      if (sch === "sneaker") b.add(SPH(), "#f4f1ea", mat(0, -0.41, 0.05, 0.142, 0.04, 0.213));
-      if (sch === "halb") b.add(SPH(), "#3a2418", mat(0, -0.415, 0.0, 0.138, 0.03, 0.17));
-      if (sch === "wichtel") { b.add(ZYL(0, 0.09, 0.3, 14), "#d8423a", mat(0, -0.34, 0.26, 1, 1, 1, Math.PI / 2 - 0.6, 0, 0)); b.add(SPH(), "#ffd84a", mat(0, -0.19, 0.37, 0.045)); }
+      b.add(SPH(), farbeSchuh, mat(0, -0.645, 0.045, 0.082, sch === "halb" ? 0.045 : 0.062, 0.145));
+      if (sch === "sneaker") {
+        b.add(SPH(), "#f4f1ea", mat(0, -0.69, 0.045, 0.086, 0.028, 0.15)); b.add(SPH(), heller(farbeSchuh, 0.25), mat(0, -0.655, 0.12, 0.062, 0.05, 0.06));
+        for (let k = 0; k < 3; k++) b.add(KAPSEL(0.007, 0.06), "#f4f1ea", mat(0, -0.6 - k * 0.0, 0.0 + k * 0.032, 1, 1, 1, 0, 0, Math.PI / 2));
+      }
+      if (sch === "halb") { b.add(SPH(), "#3a2418", mat(0, -0.7, 0.045, 0.084, 0.02, 0.15)); }
+      if (sch === "wichtel") { b.add(ZYL(0, 0.06, 0.2, 14), "#d8423a", mat(0, -0.63, 0.2, 1, 1, 1, Math.PI / 2 - 0.5, 0, 0)); b.add(SPH(), "#ffd84a", mat(0, -0.54, 0.29, 0.032)); }
     }
 
     // Gerüst
@@ -370,12 +391,14 @@
     const eigeneGeo = [];
     const netz = (s) => { const g = s.geometrie(); eigeneGeo.push(g); const me = new THREE.Mesh(g, m); me.castShadow = stufe >= 3; me.receiveShadow = false; return me; };
     const gelenk = (parent, x, y, z, ...kinder) => { const g = new THREE.Group(); g.position.set(x, y, z); for (const k of kinder) g.add(k); parent.add(g); return g; };
-    const HUEFTE = 0.46, OBEN = 0.42;
-    const beinL = gelenk(wurzel, -0.13, HUEFTE, 0, netz(beinS[0])), beinR = gelenk(wurzel, 0.13, HUEFTE, 0, netz(beinS[1]));
-    wurzel.add(oben); oben.position.set(0, OBEN, 0);
-    const rumpf = netz(rumpfS); oben.add(rumpf);
-    const armL = gelenk(oben, -0.3 * (0.5 + st / 2), 0.54, 0, netz(armS[0])), armR = gelenk(oben, 0.3 * (0.5 + st / 2), 0.54, 0, netz(armS[1]));
-    const kopf = gelenk(oben, 0, 0.7, 0, netz(kopfS));
+    const beinL = gelenk(wurzel, -0.088, HUEFTE_Y, 0, netz(beinS[0])), beinR = gelenk(wurzel, 0.088, HUEFTE_Y, 0, netz(beinS[1]));
+    wurzel.add(oben); oben.position.set(0, HUEFTE_Y, 0);
+    oben.add(netz(rumpfS));
+    const schX = 0.15 * st + 0.04;
+    const armL = gelenk(oben, -schX, SCH_Y, 0, netz(armS[0])), armR = gelenk(oben, schX, SCH_Y, 0, netz(armS[1]));
+    const unterL = gelenk(armL, 0, -0.2, 0, netz(unterS[0])), unterR = gelenk(armR, 0, -0.2, 0, netz(unterS[1]));
+    const kopf = gelenk(oben, 0, HALS_Y, 0, netz(kopfS));
+    kopf.scale.setScalar(KS);
     // Gesicht
     const GS = stufe >= 2 ? 512 : 256;
     const fc = document.createElement("canvas"); fc.width = fc.height = GS; const fx = fc.getContext("2d");
@@ -383,7 +406,7 @@
     const fm = new THREE.MeshStandardMaterial({ map: ftex, transparent: true, roughness: 0.35, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false });
     const fg = new THREE.SphereGeometry(1, 30, 22, Math.PI / 2 - GESICHT_PHI / 2, GESICHT_PHI, GESICHT_THETA[0], GESICHT_THETA[1]);
     const gesicht = new THREE.Mesh(fg, fm); gesicht.position.set(0, hy, 0); gesicht.scale.set(hr[0] * 1.003, hr[1] * 1.003, hr[2] * 1.003); kopf.add(gesicht); gesicht.renderOrder = 2;
-    const schatten = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshBasicMaterial({ map: blob(), transparent: true, depthWrite: false }));
+    const schatten = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), new THREE.MeshBasicMaterial({ map: blob(), transparent: true, depthWrite: false }));
     schatten.rotation.x = -Math.PI / 2; schatten.position.y = 0.004; root.add(schatten);
     root.add(wurzel);
 
@@ -392,7 +415,7 @@
     gesichtSetzen("neutral", false);
 
     // Bewegung
-    const J = { wurzel, oben, kopf, armL, armR, beinL, beinR };
+    const J = { wurzel, oben, kopf, armL, armR, unterL, unterR, beinL, beinR };
     const pose = leerePose(), ziel = leerePose();
     let geste = "stehen", gesteT = 0, gesteStart = 0, uhr = 0, naechsterBlink = 1.5 + Math.random() * 3, blinkEnde = 0;
     const figur = {
@@ -405,7 +428,7 @@
         uhr += dt; gesteT += dt;
         const g = GESTEN[geste];
         for (const k in ziel) if (Array.isArray(ziel[k])) ziel[k].fill(0); else if (k !== "dry") ziel[k] = k === "sy" ? 1 : 0;
-        ziel.aL[2] = -0.14; ziel.aR[2] = 0.14; ziel.g = "neutral"; ziel.dry = null;
+        ziel.aL[2] = -0.1; ziel.aR[2] = 0.1; ziel.eL[0] = ziel.eR[0] = -0.2; ziel.g = "neutral"; ziel.dry = null;
         const ru = ruhig();
         if (g) { if (ru && g.loop === false) { /* keine Bewegung bei „Animationen aus“: nur Gesicht */ } else g.f(gesteT, ziel, uhr); }
         if (!g?.loop && gesteT > (g?.dauer || 1)) { const fertig = this._ende; this._ende = null; if (this._wiederholen) gesteT = 0; else if (geste !== "stehen") { geste = "stehen"; gesteT = 0; } if (fertig) fertig(); }
@@ -414,7 +437,7 @@
         wurzel.position.y = Math.max(0, pose.y); wurzel.rotation.set(pose.rx, ziel.dry != null ? ziel.dry : pose.ry, pose.rz);
         oben.scale.set(1 / Math.sqrt(pose.sy), pose.sy, 1 / Math.sqrt(pose.sy)); oben.rotation.set(pose.ox, 0, pose.oz);
         kopf.rotation.set(pose.k[0], pose.k[1], pose.k[2]);
-        armL.rotation.set(...pose.aL); armR.rotation.set(...pose.aR); beinL.rotation.set(pose.bL[0], 0, pose.bL[1]); beinR.rotation.set(pose.bR[0], 0, pose.bR[1]);
+        armL.rotation.set(...pose.aL); armR.rotation.set(...pose.aR); unterL.rotation.x = pose.eL[0]; unterR.rotation.x = pose.eR[0]; beinL.rotation.set(pose.bL[0], 0, pose.bL[1]); beinR.rotation.set(pose.bR[0], 0, pose.bR[1]);
         schatten.scale.setScalar(1 - Math.min(0.4, pose.y * 0.8));
         // Blinzeln
         if (!ru) { if (!blink && uhr > naechsterBlink && (ziel.g === "neutral" || ziel.g === "froh")) { blink = true; blinkEnde = uhr + 0.13; } if (blink && uhr > blinkEnde) { blink = false; naechsterBlink = uhr + 2.2 + Math.random() * 3.5; } }
@@ -424,29 +447,29 @@
     };
     return figur;
   }
-  function leerePose() { return { y: 0, rx: 0, ry: 0, rz: 0, ox: 0, oz: 0, sy: 1, k: [0, 0, 0], aL: [0, 0, -0.14], aR: [0, 0, 0.14], bL: [0, 0], bR: [0, 0], g: "neutral" }; }
+  function leerePose() { return { y: 0, rx: 0, ry: 0, rz: 0, ox: 0, oz: 0, sy: 1, k: [0, 0, 0], aL: [0, 0, -0.1], aR: [0, 0, 0.1], eL: [-0.2], eR: [-0.2], bL: [0, 0], bR: [0, 0], g: "neutral" }; }
 
   // ---------- Gesten: f(t, p, uhr) schreibt Zielwerte in p ----------
   const sin = Math.sin, cos = Math.cos, ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
   const GESTEN = {
     stehen: { loop: true, f: (t, p, u) => { p.sy = 1 + 0.018 * sin(u * 2.1); p.k[2] = 0.04 * sin(u * 0.9); p.k[1] = 0.12 * sin(u * 0.55); p.aL[2] = -0.14 - 0.03 * sin(u * 2.1); p.aR[2] = 0.14 + 0.03 * sin(u * 2.1); } },
-    winken: { dauer: 2.3, f: (t, p) => { const a = ease(t / 0.35) * (t > 1.9 ? Math.max(0, 1 - (t - 1.9) / 0.4) : 1); p.aR[2] = 0.14 + 2.4 * a; p.aR[0] = -0.2 * a; p.aR[2] += 0.28 * a * sin(t * 12); p.k[2] = -0.12 * a; p.k[1] = -0.2 * a; p.g = "froh"; p.sy = 1 + 0.02 * sin(t * 3); } },
+    winken: { dauer: 2.3, f: (t, p) => { const a = ease(t / 0.35) * (t > 1.9 ? Math.max(0, 1 - (t - 1.9) / 0.4) : 1); p.eR[0] = -1.0 * a + 0.3 * a * sin(t * 12); p.aR[2] = 0.14 + 2.4 * a; p.aR[0] = -0.2 * a; p.aR[2] += 0.28 * a * sin(t * 12); p.k[2] = -0.12 * a; p.k[1] = -0.2 * a; p.g = "froh"; p.sy = 1 + 0.02 * sin(t * 3); } },
     jubeln: { dauer: 2.0, f: (t, p) => { const a = ease(t / 0.2); p.aL[2] = -0.14 - 2.6 * a + 0.2 * sin(t * 14); p.aR[2] = 0.14 + 2.6 * a - 0.2 * sin(t * 14); p.y = Math.abs(sin(t * 8)) * 0.16 * a; p.sy = 1 + 0.05 * sin(t * 16); p.k[0] = -0.12 * a; p.g = "jubel"; } },
     enttaeuscht: { dauer: 2.6, f: (t, p) => { const a = ease(t / 0.6); p.k[0] = 0.4 * a; p.k[2] = 0.08 * sin(t * 2) * a; p.sy = 1 - 0.05 * a; p.aL[0] = 0.15 * a; p.aR[0] = 0.15 * a; p.aL[2] = -0.1; p.aR[2] = 0.1; p.ox = 0.12 * a; p.g = "traurig"; } },
-    nachdenken: { loop: true, f: (t, p, u) => { const a = ease(t / 0.5); p.aR[0] = -2.2 * a; p.aR[2] = 0.45 * a; p.aL[0] = -0.9 * a; p.aL[2] = -0.4 * a; p.k[2] = 0.18 * a; p.k[1] = 0.2 * sin(u * 0.8) * a; p.k[0] = -0.05 * a; p.g = "nachdenklich"; p.sy = 1 + 0.015 * sin(u * 2); } },
-    klatschen: { dauer: 2.2, f: (t, p) => { const a = ease(t / 0.25), c = 0.5 + 0.5 * sin(t * 15); p.aL[0] = p.aR[0] = -1.35 * a; p.aL[2] = -0.12 - 0.7 * a * (1 - c) * 0.9 + 0.35 * a; p.aR[2] = 0.12 + 0.7 * a * (1 - c) * 0.9 - 0.35 * a; p.y = 0.03 * c; p.g = "froh"; p.k[0] = -0.08; } },
-    daumen: { dauer: 1.9, f: (t, p) => { const a = ease(t / 0.3); p.aR[0] = -1.3 * a; p.aR[2] = 0.2 + 0.1 * a; p.aR[1] = 0; p.k[0] = 0.1 * sin(t * 9) * a; p.y = 0.04 * Math.abs(sin(t * 7)) * a; p.g = "froh"; } },
+    nachdenken: { loop: true, f: (t, p, u) => { const a = ease(t / 0.5); p.eR[0] = -1.9 * a; p.eL[0] = -1.4 * a; p.aR[0] = -2.2 * a; p.aR[2] = 0.45 * a; p.aL[0] = -0.9 * a; p.aL[2] = -0.4 * a; p.k[2] = 0.18 * a; p.k[1] = 0.2 * sin(u * 0.8) * a; p.k[0] = -0.05 * a; p.g = "nachdenklich"; p.sy = 1 + 0.015 * sin(u * 2); } },
+    klatschen: { dauer: 2.2, f: (t, p) => { const a = ease(t / 0.25), c = 0.5 + 0.5 * sin(t * 15); p.eL[0] = p.eR[0] = -0.7 * a; p.aL[0] = p.aR[0] = -1.35 * a; p.aL[2] = -0.12 - 0.7 * a * (1 - c) * 0.9 + 0.35 * a; p.aR[2] = 0.12 + 0.7 * a * (1 - c) * 0.9 - 0.35 * a; p.y = 0.03 * c; p.g = "froh"; p.k[0] = -0.08; } },
+    daumen: { dauer: 1.9, f: (t, p) => { const a = ease(t / 0.3); p.eR[0] = -1.1 * a; p.aR[0] = -1.3 * a; p.aR[2] = 0.2 + 0.1 * a; p.aR[1] = 0; p.k[0] = 0.1 * sin(t * 9) * a; p.y = 0.04 * Math.abs(sin(t * 7)) * a; p.g = "froh"; } },
     achselzucken: { dauer: 2.0, f: (t, p) => { const a = ease(t / 0.3) * (t > 1.6 ? Math.max(0, 1 - (t - 1.6) / 0.4) : 1); p.aL[2] = -0.14 - 0.9 * a; p.aR[2] = 0.14 + 0.9 * a; p.aL[0] = p.aR[0] = -0.5 * a; p.y = 0.03 * a; p.k[2] = 0.22 * a; p.sy = 1 - 0.03 * a; p.g = "nachdenklich"; } },
-    facepalm: { dauer: 2.4, f: (t, p) => { const a = ease(t / 0.4) * (t > 1.9 ? Math.max(0, 1 - (t - 1.9) / 0.5) : 1); p.aR[0] = -2.55 * a; p.aR[2] = 0.35 * a; p.k[0] = 0.28 * a; p.ox = 0.1 * a; p.g = "traurig"; } },
-    erschrecken: { dauer: 1.8, f: (t, p) => { const a = ease(t / 0.1), z = t < 0.35 ? 1 : Math.max(0, 1 - (t - 0.35) / 0.5); p.y = 0.22 * z * (t < 0.3 ? 1 : 0); p.rx = -0.18 * a * z; p.aL[0] = p.aR[0] = -1.9 * a * z; p.aL[2] = -0.14 - 0.35 * a * z; p.aR[2] = 0.14 + 0.35 * a * z; p.k[0] = -0.12 * a * z; p.g = "erschrocken"; p.rz = 0.03 * sin(t * 40) * z; } },
+    facepalm: { dauer: 2.4, f: (t, p) => { const a = ease(t / 0.4) * (t > 1.9 ? Math.max(0, 1 - (t - 1.9) / 0.5) : 1); p.eR[0] = -1.4 * a; p.aR[0] = -2.55 * a; p.aR[2] = 0.35 * a; p.k[0] = 0.28 * a; p.ox = 0.1 * a; p.g = "traurig"; } },
+    erschrecken: { dauer: 1.8, f: (t, p) => { const a = ease(t / 0.1), z = t < 0.35 ? 1 : Math.max(0, 1 - (t - 0.35) / 0.5); p.eL[0] = p.eR[0] = -1.2 * a * z; p.y = 0.22 * z * (t < 0.3 ? 1 : 0); p.rx = -0.18 * a * z; p.aL[0] = p.aR[0] = -1.9 * a * z; p.aL[2] = -0.14 - 0.35 * a * z; p.aR[2] = 0.14 + 0.35 * a * z; p.k[0] = -0.12 * a * z; p.g = "erschrocken"; p.rz = 0.03 * sin(t * 40) * z; } },
     tanzen: { loop: true, f: (t, p, u) => { const s = u * 6.5; p.rz = 0.12 * sin(s); p.ry = 0.25 * sin(s * 0.5); p.y = 0.08 * Math.abs(sin(s)); p.aL[2] = -0.9 - 0.9 * sin(s); p.aR[2] = 0.9 - 0.9 * sin(s + Math.PI); p.aL[0] = -0.3 * cos(s); p.aR[0] = 0.3 * cos(s); p.bL[0] = 0.35 * sin(s); p.bR[0] = -0.35 * sin(s); p.k[2] = 0.15 * sin(s); p.g = "froh"; } },
     schlafen: { loop: true, f: (t, p, u) => { p.k[0] = 0.42; p.k[2] = 0.2; p.sy = 1 + 0.03 * sin(u * 1.4); p.aL[2] = -0.1; p.aR[2] = 0.1; p.ox = 0.1; p.g = "schlaf"; } },
-    zeigen: { dauer: 1.8, f: (t, p) => { const a = ease(t / 0.3) * (t > 1.4 ? Math.max(0, 1 - (t - 1.4) / 0.4) : 1); p.aR[0] = -1.5 * a; p.aR[2] = 0.18 * a; p.k[1] = -0.25 * a; p.ry = -0.18 * a; p.aR[0] += 0.06 * sin(t * 12) * a; } },
+    zeigen: { dauer: 1.8, f: (t, p) => { const a = ease(t / 0.3) * (t > 1.4 ? Math.max(0, 1 - (t - 1.4) / 0.4) : 1); p.eR[0] = -0.2 * a; p.aR[0] = -1.5 * a; p.aR[2] = 0.18 * a; p.k[1] = -0.25 * a; p.ry = -0.18 * a; p.aR[0] += 0.06 * sin(t * 12) * a; } },
     stampfen: { dauer: 2.0, f: (t, p) => { const s = t * 9, a = ease(t / 0.2); p.bL[0] = -0.55 * a * Math.max(0, sin(s)); p.bR[0] = -0.55 * a * Math.max(0, -sin(s)); p.y = 0.05 * a * Math.abs(sin(s)); p.aL[2] = -0.5 * a; p.aR[2] = 0.5 * a; p.aL[0] = p.aR[0] = -0.4 * a; p.rz = 0.05 * sin(s) * a; p.k[0] = 0.15 * a; p.g = "wuetend"; p.rx = 0.03 * sin(s * 2); } },
     siegessprung: { dauer: 1.9, f: (t, p) => { const hock = t < 0.3 ? ease(t / 0.3) : 0, flug = t > 0.3 && t < 1.1 ? sin(((t - 0.3) / 0.8) * Math.PI) : 0; p.sy = 1 - 0.14 * hock + 0.1 * flug; p.y = 0.55 * flug; const a = t > 0.3 ? ease((t - 0.3) / 0.2) : 0; p.aL[2] = -0.14 - 2.7 * a; p.aR[2] = 0.14 + 2.7 * a; p.bL[0] = -0.3 * flug; p.bR[0] = 0.3 * flug; p.k[0] = -0.2 * a; p.g = "jubel"; p.dry = t > 0.3 ? Math.min(1, (t - 0.3) / 0.8) * Math.PI * 2 : 0; } },
-    schneeball: { dauer: 1.9, f: (t, p) => { const hol = ease(t / 0.5), wurf = t > 0.55 ? ease((t - 0.55) / 0.15) : 0; p.aR[0] = (0.9 * hol - 2.9 * wurf); p.aR[2] = 0.5 * hol; p.oz = -0.12 * hol + 0.2 * wurf; p.ox = -0.1 * hol + 0.15 * wurf; p.ry = 0.3 * hol - 0.5 * wurf; p.g = "froh"; p.k[1] = -0.2 * wurf; } },
-    auspacken: { dauer: 3.0, f: (t, p) => { const a = ease(t / 0.4), b = t > 1.6 ? ease((t - 1.6) / 0.2) : 0; p.aL[0] = p.aR[0] = -1.2 * a + 0.9 * b; p.aL[2] = -0.14 + 0.5 * a - 1.4 * b; p.aR[2] = 0.14 - 0.5 * a + 1.4 * b; p.k[0] = 0.3 * a * (1 - b); p.aL[0] += 0.12 * sin(t * 12) * a * (1 - b); p.aR[0] -= 0.12 * sin(t * 12) * a * (1 - b); p.g = t < 1.6 ? "nachdenklich" : "jubel"; p.y = 0.1 * b * Math.abs(sin((t - 1.6) * 9)); } },
-    zittern: { loop: true, f: (t, p, u) => { p.aL[0] = p.aR[0] = -0.9; p.aL[2] = -0.14 + 0.62; p.aR[2] = 0.14 - 0.62; p.rz = 0.04 * sin(u * 45); p.rx = 0.02 * cos(u * 41); p.sy = 0.96; p.k[0] = 0.15; p.g = "traurig"; p.bL[0] = 0.05 * sin(u * 38); p.bR[0] = 0.05 * cos(u * 40); } },
+    schneeball: { dauer: 1.9, f: (t, p) => { const hol = ease(t / 0.5), wurf = t > 0.55 ? ease((t - 0.55) / 0.15) : 0; p.eR[0] = -1.4 * hol * (1 - wurf); p.aR[0] = (0.9 * hol - 2.9 * wurf); p.aR[2] = 0.5 * hol; p.oz = -0.12 * hol + 0.2 * wurf; p.ox = -0.1 * hol + 0.15 * wurf; p.ry = 0.3 * hol - 0.5 * wurf; p.g = "froh"; p.k[1] = -0.2 * wurf; } },
+    auspacken: { dauer: 3.0, f: (t, p) => { const a = ease(t / 0.4), b = t > 1.6 ? ease((t - 1.6) / 0.2) : 0; p.eL[0] = p.eR[0] = -1.3 * a * (1 - b); p.aL[0] = p.aR[0] = -1.2 * a + 0.9 * b; p.aL[2] = -0.14 + 0.5 * a - 1.4 * b; p.aR[2] = 0.14 - 0.5 * a + 1.4 * b; p.k[0] = 0.3 * a * (1 - b); p.aL[0] += 0.12 * sin(t * 12) * a * (1 - b); p.aR[0] -= 0.12 * sin(t * 12) * a * (1 - b); p.g = t < 1.6 ? "nachdenklich" : "jubel"; p.y = 0.1 * b * Math.abs(sin((t - 1.6) * 9)); } },
+    zittern: { loop: true, f: (t, p, u) => { p.eL[0] = p.eR[0] = -1.2; p.aL[0] = p.aR[0] = -0.9; p.aL[2] = -0.14 + 0.62; p.aR[2] = 0.14 - 0.62; p.rz = 0.04 * sin(u * 45); p.rx = 0.02 * cos(u * 41); p.sy = 0.96; p.k[0] = 0.15; p.g = "traurig"; p.bL[0] = 0.05 * sin(u * 38); p.bR[0] = 0.05 * cos(u * 40); } },
     weihnachtstanz: { loop: true, f: (t, p, u) => { const s = u * 5; p.ry = 0.35 * sin(s * 0.5); p.y = 0.1 * Math.abs(sin(s)); p.rz = 0.1 * sin(s); p.aL[2] = -1.7 + 0.4 * sin(s); p.aR[2] = 1.7 - 0.4 * sin(s + 1); p.aL[0] = -0.4; p.aR[0] = -0.4; p.bL[1] = 0.1 * sin(s); p.bR[1] = -0.1 * sin(s); p.bL[0] = 0.3 * sin(s + 1.6); p.bR[0] = -0.3 * sin(s + 1.6); p.k[2] = -0.14 * sin(s); p.g = "froh"; } },
   };
   const GESTEN_LISTE = [["stehen", "Stehen"], ["winken", "Winken"], ["jubeln", "Jubeln"], ["enttaeuscht", "Enttäuscht"], ["nachdenken", "Nachdenken"], ["klatschen", "Klatschen"], ["daumen", "Daumen hoch"], ["achselzucken", "Achselzucken"],

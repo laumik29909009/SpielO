@@ -629,6 +629,14 @@ io.on("connection", (socket) => {
     if (!x.figur) sp.figur = null; else sp.figur = FT.pruefen(x.figur, istGott ? { has: () => true } : besitz);
     if (meinRaum.spieler[meineId] === sp) sendeZustand(meinRaum);
   });
+  // Geste (nur die Grundgesten) an alle im Raum; Absender-Kennung = öffentliche Spieler-Nummer wie im Zustand
+  const GESTEN_OK = new Set(["winken", "jubeln", "enttaeuscht", "nachdenken", "klatschen", "daumen", "achselzucken", "facepalm", "erschrecken", "tanzen", "schlafen", "zeigen", "stampfen", "siegessprung"]);
+  let gesteZeit = 0;
+  auf("figurGeste", (x) => {
+    if (!meinRaum || !meinRaum.spieler[meineId] || !GESTEN_OK.has(x?.name)) return;
+    if (Date.now() - gesteZeit < 700) return; gesteZeit = Date.now();
+    io.to(meinRaum.code).emit("figurGeste", { id: meineId, name: x.name });
+  });
   auf("adventStand", (x) => {
     if (!gueltigerCode(x?.code)) return;
     rohLaden(spielstandHash(x.code)).then((d) => socket.emit("adventStand", { heute: adventHeute(istGott ? x.datum : null), advent: (d && aktuell(d) && d.advent) || {}, inventar: (d && aktuell(d) && d.inventar) || [] })).catch(() => {});

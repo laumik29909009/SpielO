@@ -78,8 +78,8 @@
     sz.add(fig.gruppe);
     const kopf = art === "kopf", W = kopf ? 192 : 160, H = kopf ? 192 : 240;
     r.setSize(W, H, false); kamera.aspect = W / H; kamera.fov = 24;
-    const hy = 0.42 + 0.7 + fig.hr[1] * 0.95;
-    if (kopf) { kamera.position.set(0.2, hy + 0.3, 4.5); kamera.lookAt(0, hy + 0.2, 0); } else { kamera.position.set(0.5, 1.45, 6.4); kamera.lookAt(0, 1.08, 0); }
+    const hy = 0.7 + 0.52 + 0.55 - 0.52 + fig.hr[1] * 0.95 * 0.86;
+    if (kopf) { kamera.position.set(0.2, hy + 0.25, 4.3); kamera.lookAt(0, hy + 0.15, 0); } else { kamera.position.set(0.5, 1.5, 6.6); kamera.lookAt(0, 1.12, 0); }
     kamera.updateProjectionMatrix();
     fig.gruppe.rotation.y = kopf ? 0.1 : 0.22;
     r.render(sz, kamera);
@@ -119,7 +119,7 @@
     if (boden) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.0, 0.06, 48), new THREE.MeshStandardMaterial({ color: "#e9dcc8", roughness: 0.8 })); b.position.y = -0.03; b.receiveShadow = true; sz.add(b); }
     const kamera = new THREE.PerspectiveCamera(24, 1, 0.5, 40);
     let aktuelle = null, rot = 0.25, drehV = 0, fokus = ausschnitt, kz = { y: 0, d: 0 };
-    const ziele = { ganz: { y: 1.1, d: 5.5 }, kopf: { y: 1.62, d: 3.7 }, oben: { y: 1.25, d: 4.6 } };
+    const ziele = { ganz: { y: 1.15, d: 6.2 }, kopf: { y: 1.7, d: 3.7 }, oben: { y: 1.4, d: 4.6 } };
     const kam = () => { const z = ziele[fokus] || ziele.ganz, asp = el.clientWidth / Math.max(1, el.clientHeight), d = z.d * (asp < 0.75 ? 0.75 / asp : 1) * 1; kz.y += (z.y - kz.y) * 0.12; kz.d += (d - kz.d) * 0.12; kamera.position.set(0.0, kz.y + 0.18 * (kz.d / 6), kz.d); kamera.lookAt(0, kz.y, 0); };
     kz = { ...ziele[fokus] };
     const groesse = () => { const w = el.clientWidth || 1, h = el.clientHeight || 1; r.setSize(w, h, false); kamera.aspect = w / h; kamera.updateProjectionMatrix(); };
@@ -151,6 +151,53 @@
       if (document.hidden) { letzte = jetzt; return; }
       const dt = Math.min(0.05, (jetzt - letzte) / 1000); letzte = jetzt;
       aktuelle?.update(dt); kam();
+      r.render(sz, kamera);
+    };
+    raf = requestAnimationFrame(schleife);
+    return ctl;
+  };
+
+  // ---------- Bühne: ein einziges Fenster (WebGL) für alle Spieler im Raum ----------
+  F.buehne = async (el) => {
+    const THREE = await F.bereit();
+    const stufe = Math.min(2, GN.figurQualitaet()); // viele Figuren: Schatten aus
+    const r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.toneMapping = THREE.NeutralToneMapping;
+    r.domElement.className = "figur-3d"; el.appendChild(r.domElement);
+    const { sz } = szene(THREE, r);
+    const boden = new THREE.Mesh(new THREE.BoxGeometry(1, 0.05, 1), new THREE.MeshStandardMaterial({ color: "#e9dcc8", roughness: 0.8 }));
+    const kamera = new THREE.PerspectiveCamera(24, 1, 0.5, 60);
+    const figuren = new Map(); // id -> { schluessel, fig }
+    let n = 1, raf = 0;
+    const groesse = () => { const w = el.clientWidth || 1, h = el.clientHeight || 1; r.setSize(w, h, false); kamera.aspect = w / h; kamera.updateProjectionMatrix(); };
+    groesse(); const ro = new ResizeObserver(groesse); ro.observe(el);
+    const ctl = {
+      setze(liste) {
+        const ids = new Set(liste.map((x) => x.id));
+        for (const [id, e] of figuren) if (!ids.has(id)) { sz.remove(e.fig.gruppe); e.fig.entsorgen(); figuren.delete(id); }
+        for (const { id, figur } of liste) {
+          const k = JSON.stringify(figur); const alt = figuren.get(id);
+          if (alt && alt.schluessel === k) continue;
+          if (alt) { sz.remove(alt.fig.gruppe); alt.fig.entsorgen(); }
+          const fig = F.bauenSync(figur, { stufe }); sz.add(fig.gruppe); figuren.set(id, { schluessel: k, fig });
+        }
+        n = Math.max(1, liste.length); [...liste].forEach(({ id }, i) => { const g = figuren.get(id).fig.gruppe; g.position.x = (i - (n - 1) / 2) * 1.15; });
+        boden.scale.set((n - 1) * 1.15 + 1.8, 1, 1.6); boden.position.y = -0.025;
+        if (!boden.parent) sz.add(boden);
+      },
+      geste(id, name) { figuren.get(id)?.fig.geste(name); },
+      entsorgen() { cancelAnimationFrame(raf); ro.disconnect(); for (const e of figuren.values()) e.fig.entsorgen(); figuren.clear(); r.dispose(); r.domElement.remove(); },
+    };
+    let letzte = performance.now();
+    const schleife = (jetzt) => {
+      if (!el.isConnected) return ctl.entsorgen();
+      raf = requestAnimationFrame(schleife);
+      if (document.hidden) { letzte = jetzt; return; }
+      const dt = Math.min(0.05, (jetzt - letzte) / 1000); letzte = jetzt;
+      for (const e of figuren.values()) e.fig.update(dt);
+      const a = el.clientWidth / Math.max(1, el.clientHeight), halbBreite = ((n - 1) * 1.15 + 1.5) / 2;
+      const d = Math.max(6.2, halbBreite / (0.2126 * a));
+      kamera.position.set(0, 1.1 + d * 0.02, d); kamera.lookAt(0, 0.82, 0);
       r.render(sz, kamera);
     };
     raf = requestAnimationFrame(schleife);

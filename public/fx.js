@@ -250,7 +250,7 @@
         <div class="e-zeile"><span><b>🔠 Textgröße</b><small>Gilt für die ganze Seite</small></span>
           <span class="segment klein">${[["klein", "A−"], ["normal", "A"], ["gross", "A+"], ["riesig", "A++"]].map(([k, t]) => `<button data-text="${k}" class="${EIN.text === k ? "aktiv" : ""}" aria-label="Textgröße ${k}">${t}</button>`).join("")}</span></div>
         <div class="e-zeile"><span><b>🎮 3D-Grafik</b><small>Auto passt sich deinem Gerät an. Niedrig spart Akku. Wirkt ab dem nächsten Spiel.</small></span>
-          <span class="segment klein">${[["auto", "Auto"], ["hoch", "Hoch"], ["mittel", "Mittel"], ["niedrig", "Niedrig"]].map(([k, t]) => `<button data-grafik="${k}" class="${(GN.grafikStufe?.() || "auto") === k ? "aktiv" : ""}">${t}</button>`).join("")}</span></div>
+          <span class="segment klein">${[["auto", "Auto"], ["sehrhoch", "Sehr hoch"], ["hoch", "Hoch"], ["mittel", "Mittel"], ["niedrig", "Niedrig"]].map(([k, t]) => `<button data-grafik="${k}" class="${(GN.grafikStufe?.() || "auto") === k ? "aktiv" : ""}">${t}</button>`).join("")}</span></div>
         ${schalter("vibration", "📳 Vibration", "Kurzes Vibrieren, wenn du dran bist (nur Handy)")}
         ${schalter("reaktionen", "😀 Emoji-Reaktionen", "Knopf unten links und fliegende Emojis der anderen")}
         <div class="e-zeile"><span><b>🎵 Musik</b><small>Lautstärke getrennt von den Effekten · Stücke über den Notenknopf</small></span>
