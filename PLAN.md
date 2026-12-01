@@ -36,9 +36,9 @@ und nur allgemein (Zustand sehen, beenden, Turbo); Spielstände anderer kann man
 ### Reihenfolge (Vorschlag)
 1 getrenntes Admin-Ich → 2 Beobachten + allgemeine Befehle + Protokoll → 3 Konten bearbeiten (mit `adminStand`) → 4 Spiel-eigene Befehle Spiel für Spiel → 5 Test-Werkzeuge.
 
-### Offene Fragen
-- Sollen Mitspieler sehen, dass ein Admin im Raum ist / eingegriffen hat (z. B. „🛠 Admin hat den Würfel gesetzt“), oder bleibt das unsichtbar?
-- Konto sperren: nur sperren (kein Spielen) oder auch Hinweis mit Grund?
+### Entschieden (01.12.)
+- Admin-Eingriffe und beobachtende Admins bleiben für Mitspieler **unsichtbar** (nur im Protokoll).
+- Konto sperren: Admin gibt einen **Grund** an, der gesperrte Spieler sieht ihn beim Versuch zu spielen.
 
 ## 0p. Plan 01.12.2026 (überarbeitet): „SpielO-Laden“, Sammeln, Geschenke, Adventskalender – nur Plan, NICHTS umsetzen
 **Reihenfolge-Regel vom Nutzer: Der Laden kommt erst, wenn die SpielO-Figur (0o) vollständig fertig ist.**
