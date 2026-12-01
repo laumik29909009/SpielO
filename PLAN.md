@@ -1,5 +1,47 @@
 # Merkzettel: geplante Arbeiten
 
+## 0o. Plan 01.12.2026: eigene Avatare überall, Casino-Dealer mit Händen, SpielO-Logo auf dem Filz – nur Plan, noch NICHTS umsetzen
+Vorlage des Nutzers: Spielzeug-Figur mit großem Kopf (Bild war ein Nintendo „Mii“ → **kein Nachbau**: eigener Stil, eigene Gesichtsteile, eigener Name „SpielO-Figur“).
+Computer-Gegner behalten ihre Tier-Avatare (🦊🐼 …), echte Spieler bekommen ihre Figur.
+
+### A. SpielO-Figur (Baukasten im Profil)
+- **Aussehen:** großer runder/ovaler Kopf, einfacher Körper (Pulli in Lieblingsfarbe, Hose), Kugelhände, keine Finger. Eigene Kopfform (breiter, weicher als die Vorlage), eigene Augen/Brauen/Mund-Formen.
+- **Teile (je 8–16 Varianten):** Kopfform, Hautton, Frisur + Haarfarbe, Augen, Augenbrauen, Nase, Mund, Bart, Brille/Hut/Kopfhörer, Pulli-Farbe, Hose-Farbe, Größe/Statur. Gespeichert als kurzer Code (~14 Zahlen) im Profil → wandert mit Spielstand/Google-Konto mit.
+- **Editor:** neuer Profil-Reiter „🧍 Figur“: große 3D-Vorschau (drehbar), darunter Kategorien als Kacheln; „Zufall“-Knopf; am Handy gleiche Bedienung (Reiter + Kacheln).
+- **Technik:** ein gemeinsamer Baustein `public/figur.js` für alle Spiele:
+  - `GN.figur.svg(code, {pose})` → 2D (Lobby-Chips, Spielerleisten, Podest, Ticker, Raumliste) – gleiche Teile als SVG-Formen.
+  - `GN.figur.drei(THREE, code)` → 3D-Modell aus Grundformen (Kugeln/Kapseln, kein Download), mit Gelenken für einfache Gesten (winken, jubeln, traurig, zeigen).
+  - Server prüft den Code (nur erlaubte Werte, `einstellungen`/`wunsch`-Weg) und schickt ihn in `spieler[].figur` mit; Spieler-IDs bleiben dabei geheim.
+- **Einheitlich in allen Spielen:** überall, wo heute das Emoji-Avatar steht, erscheint die Figur (2D); in 3D-Spielen steht sie am Tisch: Quartett-Tisch, Millionen-Studio (Kandidat), Casino (Spieler am Tisch), Feldzug (Feldherr bei der Siegerehrung), Raus da!/Baulöwe (Figurenkopf), Siegerpodest (jubelnde Figuren).
+- **Rückfall:** ohne WebGL 2D-Figur, ohne Figur (alte Geräte, Gäste) das bisherige Emoji.
+
+### B. Casino: Dealer mit echten Händen
+- 3D-Tisch-Szene statt flachem CSS-Tisch (Blackjack und Roulette), Kamera wie im Vorlagebild (leicht von oben, Spieler-Sicht).
+- **Dealer** = SpielO-Figur in Weste/Fliege, sichtbar ab Brust, Arme mit Ober-/Unterarm + Hand (Hand mit angedeuteten Fingern, damit Karten „gegriffen“ wirken).
+- **Animationen:** Karte aus dem Schlitten ziehen → über den Filz zum Platz schieben → umdrehen; verdeckte Karte aufdecken; Chips einsammeln/auszahlen (Stapel gleitet); Roulette: Hand dreht das Rad und wirft die Kugel ein. Mit echten Geräuschen (Kenney, schon da).
+- Zeiten über `GN.ms`/Tempo, „Animationen aus“ → sofort.
+- Spieler-Figuren sitzen am Tisch-Bogen (Blackjack) bzw. stehen am Kessel (Roulette).
+- Budget: ≤ 60 Draw-Calls, Schatten nur Dealer + Karten, Handy mit niedriger Grafikstufe; 2D-Tisch (heutiger) bleibt als Rückfall.
+
+### C. SpielO-Logo auf dem Filz
+- Blackjack: Logo groß in der Tischmitte (unter der Bogenschrift) als eingewebter Druck (leicht dunkler/heller als der Filz, kein Fremdkörper).
+- Roulette: Logo im Filz neben der 0 bzw. unter den Außenwetten; im 3D-Kessel klein in der Mitte des Drehkreuzes.
+- Spielautomat: Logo auf dem Gehäuse.
+- Umsetzung: Logo als SVG-Muster (CSS heute, später Textur im 3D-Tisch). Kleiner Schritt – kann auch vorab ohne 3D kommen.
+
+### D. Reihenfolge (Vorschlag)
+1. C (Logo auf dem Filz) – klein, sofort sichtbar.
+2. A1: Figur-Baustein 2D + Editor im Profil + Server-Prüfung + Anzeige in Lobby/Leisten/Podest.
+3. A2: 3D-Figur + Einbau in die 3D-Spiele.
+4. B: Casino-3D-Tisch mit Dealer-Händen (nutzt die 3D-Figur aus A2).
+Vor jedem Schritt: `docs/checkliste-spiele.md`, Test PC/Tablet/Handy (320 px), Bildschirmfotos.
+
+### Offene Fragen an den Nutzer
+- Darf jeder Spieler seine Figur frei gestalten, oder soll es auch fertige Vorlagen geben (z. B. 12 Startfiguren)?
+- Sollen Figuren Kleidung/Extras als Belohnung für Erfolge/Level freischalten (Rangpfad)?
+- Dealer: immer derselbe SpielO-Croupier oder wechselnde Dealer?
+
+
 ## 0n. Qualität vor Quantität (Auftrag 01.12.2026) – ✅ umgesetzt (1–6), lokal committet
 Offen daraus / neu gefunden:
 - ✅ (01.12.) **Sicherheit: Spieler-IDs gehen an den ganzen Raum** – behoben mit geheimem Schlüssel pro Gerät beim Wiederbeitreten. (seit jeher, `sendeZustand` → `spieler[].id`, `hostId`, Spiel-Ansichten).
