@@ -108,6 +108,12 @@ Grundsätze bleiben: nur Spielgeld (Ayris nie für Echtgeld, nie auszahlbar), **
 ### Entschieden
 - Adventskalender kommt **mit dem Figürle-Update** (0o) als Avatar-Event, Inhalt: Weihnachts-Teile fürs Figürle.
 
+## 0o-Stand 01.12.2026 (abends): Phase 1 gebaut (hinter `config.json "figur": "vorschau"`), noch nicht freigegeben
+Gebaut: Teile-Katalog (21 Kategorien, 12 Startfiguren), 3D-Figur aus Grundformen (statt Blender-Skript – schneller prüfbar, kein 300-MB-Paket), 19 Gesten, Gefühle, Editor, Profil-Reiter,
+Server-Prüfung + Spielstand + Raum-Abgleich, Adventskalender (24 Türchen, nur Server schreibt Besitz), Anzeige in Lobby/Rangliste/Podest.
+**Noch offen in Phase 1:** gemeinsame Lobby-Bühne (eine 3D-Fläche für alle Figuren), Reaktions-Knopf mit Gesten, Stufe „Sehr hoch“ in den Einstellungen, Gesicht-Feinschliff (Brauen/Wimpern), weitere Haar-Details,
+Test auf echtem iPhone/iPad. Dann Freigabe durch den Nutzer (`"figur": "an"`), danach Phase 2 (3D-Spiele).
+
 ## 0o. Projekt „Figürle“ – eigene 3D-Sammelfiguren in allen Spielen (Plan abgestimmt 01.12.2026, Grill-Runden F1–F22) – NICHT ohne Startsignal bauen
 Ziel: hochwertige, neutrale Sammelfiguren im Knet-/Vinyl-Look (Vorlage: Schlüsselanhänger-Figur des Nutzers) für alle echten Spieler,
 Tiere im gleichen Stil für Computer-Gegner, 5 Croupiers im Casino. Qualität vor Tempo. Erst danach Laden/Geschenke/Advent (0p).

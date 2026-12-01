@@ -539,6 +539,7 @@ function zeigeStart() {
   regalBinden();
   bibliothekBinden($(".regal-bereich"));
   $("#allgemeinMelden").onclick = () => { Ton.klick(); GN.fehlerMelden("allgemein"); };
+  GN.startErgaenzen?.($("#startExtra"));
   // Raumliste: offene Räume, alle 8 Sekunden neu, solange die Startseite offen ist
   const listeHolen = () => { if (GN.ansicht === "start" && $("#raumListeInhalt")) socket.emit("raumliste"); };
   listeHolen();
@@ -836,8 +837,8 @@ function zeigeLobby() {
           ${z.spieler.map((s) => `
             <span class="spieler-chip ${s.id === spielerId ? "ich" : ""} ${s.online ? "" : "offline"}">
               ${s.id === spielerId
-                ? `<button class="avatar" id="avatarBtn" title="Avatar wechseln">${s.avatar}</button>`
-                : `<span class="avatar">${s.avatar}</span>`}
+                ? `<button class="avatar" id="avatarBtn" title="${GN.figurAn?.() ? "Figürle gestalten" : "Avatar wechseln"}">${GN.avatarHtml?.(s, { px: 40 }) ?? s.avatar}</button>`
+                : `<span class="avatar">${GN.avatarHtml?.(s, { px: 40 }) ?? s.avatar}</span>`}
               <span class="name">${esc(s.name)}${s.id === z.hostId ? " 👑" : ""}</span>
               ${host && s.id !== spielerId ? `<button class="chip-weg" data-weg="${esc(s.id)}" title="${esc(s.name)} entfernen" aria-label="${esc(s.name)} entfernen">✕</button>` : ""}
             </span>`).join("")}
@@ -919,7 +920,7 @@ function zeigeLobby() {
   $("#sichtbarBtn")?.addEventListener("click", () => { Ton.klick(); socket.emit("raumSichtbar", !GN.zustand.sichtbar); GN.toast(GN.zustand.sichtbar ? "🔒 Raum ist jetzt privat – nur mit Code" : "🌐 Raum steht jetzt in der Liste auf der Startseite"); });
   $("#qrBtn").onclick = () => { Ton.klick(); oeffneRaumFenster(); };
   $$("[data-weg]").forEach((b) => (b.onclick = () => rauswerfen(b.dataset.weg)));
-  $("#avatarBtn")?.addEventListener("click", () => { Ton.klick(); socket.emit("avatarWechseln"); });
+  $("#avatarBtn")?.addEventListener("click", () => { Ton.klick(); if (GN.figurAn?.()) GN.figurEditor?.(); else socket.emit("avatarWechseln"); });
   $("#verlassenBtn").onclick = verlassen;
   if (host) {
     $("#startBtn").onclick = () => { Ton.entsperren(); socket.emit("spielStarten"); };
@@ -1004,7 +1005,7 @@ function zeichneRaumSpieler() {
       s.zuschauer ? '<span class="marke">👀 steigt gleich ein</span>' : "",
     ].join("");
     return `<div class="raum-spieler-zeile ${s.online ? "" : "offline"}">
-      <span class="avatar">${s.avatar}</span>
+      <span class="avatar">${GN.avatarHtml?.(s, { px: 36 }) ?? s.avatar}</span>
       <span class="name">${esc(s.name)}</span>
       <span class="marken">${marken}</span>
       ${host && s.id !== spielerId ? `<button class="btn zweit klein" data-weg="${esc(s.id)}">Entfernen</button>` : ""}
@@ -1135,7 +1136,7 @@ GN.rangliste = (box, rundenPunkte = {}, mitAnimation = false) => {
     <div class="rang ${s.id === spielerId ? "ich" : ""} ${s.online ? "" : "offline"}">
       <span class="balken" style="width:${mitAnimation ? 0 : (s.punkte / max) * 100}%" data-w="${(s.punkte / max) * 100}"></span>
       <span class="platz">${["🥇", "🥈", "🥉"][i] || i + 1}</span>
-      <span class="avatar">${s.avatar}</span>
+      <span class="avatar">${GN.avatarHtml?.(s, { px: 34 }) ?? s.avatar}</span>
       <span class="name">${esc(s.name)}${s.afk ? ' <span title="abwesend">💤</span>' : ""}</span>
       <span class="pkt">${s.punkte.toLocaleString("de-DE")}${rundenPunkte[s.id] ? ` <span class="plus-klein">+${rundenPunkte[s.id]}</span>` : ""}</span>
     </div>`).join("");
@@ -1172,7 +1173,7 @@ GN.podest = (key, { einheit = "Pkt." } = {}) => {
     return `<div class="podest-platz p${i + 1}" data-platz="${i}">
       <div class="podest-oben">
         ${i === 0 && !solo && !gleichstand ? '<span class="krone" aria-hidden="true">👑</span>' : ""}
-        <span class="avatar">${s.avatar}</span>
+        <span class="avatar">${GN.avatarHtml?.(s, { px: 64 }) ?? s.avatar}</span>
         <div class="name">${esc(s.name)}</div>
         <div class="pkt"><span class="zaehler" data-ziel="${s.punkte}">0</span> ${einheit}</div>
       </div>

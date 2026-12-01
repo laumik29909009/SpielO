@@ -44,7 +44,7 @@ const server = http.createServer(app);
 const io = new Server(server, { pingInterval: 25000, pingTimeout: 20000 });
 // Wartungsmodus: in config.json "wartung": true setzen → alle sehen nur die Wartungsseite
 // Was auf der Wartungsseite steht, kommt aus config.json ("wartungInfo")
-const { wartung: WARTUNG, wartungInfo: INFO = {}, imAufbau: IM_AUFBAU = [], beta: BETA = [], patch: PATCH = null, musikAus: MUSIK_AUS = [], spende: SPENDE = null, demnaechst: DEMNAECHST = null, profilReset: PROFIL_RESET = null } = require("./config.json");
+const { wartung: WARTUNG, wartungInfo: INFO = {}, imAufbau: IM_AUFBAU = [], beta: BETA = [], patch: PATCH = null, musikAus: MUSIK_AUS = [], spende: SPENDE = null, demnaechst: DEMNAECHST = null, profilReset: PROFIL_RESET = null, figur: FIGUR_MODUS = "aus" } = require("./config.json");
 
 // Beliebtheit: Wie oft wurde jedes Spiel gestartet? (für die Reihenfolge auf der Startseite)
 // Gespeichert in einer Datei; auf dem kostenlosen Render-Server geht sie bei einem Neustart verloren.
@@ -75,6 +75,7 @@ function gespielt(spiel) {
 }
 // Dauerhafte Daten aus Supabase holen (falls eingerichtet); die Dateien bleiben als Rückfall
 const DB = require("./datenbank");
+const FT = require("./public/figur-teile.js"); // Teile-Katalog der Figürle (gleiche Datei wie im Browser)
 const { tokenPruefen } = require("./google-anmeldung");
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || require("./config.json").googleClientId || ""; // öffentlich, kein Geheimnis
 if (DB.aktiv) {
@@ -102,11 +103,38 @@ async function spielstandLaden(code) {
   const daten = await rohLaden(spielstandHash(code));
   return daten && aktuell(daten) ? daten : null;
 }
+// Besitz eines Spielers: Menge aus "kategorie:id" (Adventskalender, später Laden) – nur der Server trägt hier ein
+const besitzVon = (d) => new Set(d?.inventar || []);
 async function spielstandSpeichern(code, daten) {
   const alt = await spielstandLaden(code);
   if (alt && (alt.profil?.xp || 0) > (daten.profil?.xp || 0)) return { ok: false, veraltet: true };
+  // Besitz und Kalender kommen nie vom Gerät, sonst könnte sich jeder alles „schenken“
+  daten.inventar = alt?.inventar || []; daten.advent = alt?.advent || {};
+  if (daten.figur) daten.figur = FT.pruefen(daten.figur, besitzVon(alt)); else delete daten.figur;
   await rohSpeichern(spielstandHash(code), daten);
-  return { ok: true };
+  return { ok: true, inventar: daten.inventar, advent: daten.advent };
+}
+// Adventskalender 2026: Berliner Datum bestimmt, welche Türchen offen sind. Geöffnet werden darf 1.–24.12. und noch bis 6.1.
+function adventHeute(datumTest) {
+  const d = datumTest ? new Date(datumTest) : new Date();
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", year: "numeric", month: "numeric", day: "numeric" }).formatToParts(d).map((x) => [x.type, +x.value]));
+  if (p.year === 2026 && p.month === 12) return Math.min(24, p.day);
+  if (p.year === 2027 && p.month === 1 && p.day <= 6) return 24;
+  return 0; // vor dem 1. Dezember oder nach dem 6. Januar: zu
+}
+async function adventOeffnen(code, tag, datumTest) {
+  const heute = adventHeute(datumTest);
+  const eintrag = FT.ADVENT.find((a) => a.tag === tag);
+  if (!eintrag) return { ok: false, grund: "Dieses Türchen gibt es nicht." };
+  if (tag > heute) return { ok: false, grund: heute ? "Dieses Türchen ist noch zu – geduldig sein! 🎄" : "Der Adventskalender ist gerade nicht offen." };
+  const h = spielstandHash(code);
+  let d = await rohLaden(h);
+  if (d && !aktuell(d)) d = null;
+  d ||= { v: 2, reset: PROFIL_RESET, name: "", profil: { seit: Date.now(), spiele: {}, gesamt: { gespielt: 0, siege: 0, podest: 0 }, xp: 0, erfolge: {}, letzte: [] } };
+  d.advent ||= {}; d.inventar ||= [];
+  const neu = !d.advent[tag];
+  if (neu) { d.advent[tag] = Date.now(); const k = eintrag.kat + ":" + eintrag.id; if (!d.inventar.includes(k)) d.inventar.push(k); await rohSpeichern(h, d); }
+  return { ok: true, tag, neu, eintrag: { kat: eintrag.kat, id: eintrag.id, name: eintrag.name, selten: eintrag.selten || "selten" }, advent: d.advent, inventar: d.inventar, heute };
 }
 // Google-Konto → Spielstand-Code (Schlüssel = Hash der Google-Konto-Nummer, keine E-Mail)
 const kontoHash = (sub) => require("crypto").createHash("sha256").update("spielo-google:" + sub).digest("hex");
@@ -332,6 +360,7 @@ function sendeZustand(raum) {
       zuschauer: !!s.zuschauer,
       afk: !!s.afk,
       wunsch: s.wunsch || null,
+      figur: s.figur || null,
       ...(imSpiel && m.spielerInfo ? m.spielerInfo(raum, s) : {}),
     })),
     ...(imSpiel ? m.ansicht(raum) : {}),
@@ -509,6 +538,7 @@ io.on("connection", (socket) => {
     beliebt: GESPIELT,
     spende: SPENDE ? { text: SPENDE.text } : null,
     profilReset: PROFIL_RESET,
+    figur: FIGUR_MODUS,
     google: GOOGLE_CLIENT_ID || null, // öffentliche Client-ID für den Google-Knopf
   });
 
@@ -588,8 +618,28 @@ io.on("connection", (socket) => {
     if (text.length > 120000) return socket.emit("spielstand", { ok: false, grund: "zu groß" });
     spielstandSpeichern(code, JSON.parse(text)).then((r) => socket.emit("spielstand", r)).catch(() => socket.emit("spielstand", { ok: false }));
   });
+  // Figürle: eigene Figur im Raum setzen (geprüft gegen den Besitz aus dem Spielstand) · Adventskalender
+  let figurZeit = 0, adventZeit = 0, istGott = false;
+  auf("figurSetzen", async (x) => {
+    if (!meinRaum || !meinRaum.spieler[meineId] || !x || typeof x !== "object") return;
+    if (Date.now() - figurZeit < 1000) return; figurZeit = Date.now();
+    const sp = meinRaum.spieler[meineId];
+    let besitz = new Set();
+    if (gueltigerCode(x.code)) { try { besitz = besitzVon(await spielstandLaden(x.code)); } catch {} }
+    if (!x.figur) sp.figur = null; else sp.figur = FT.pruefen(x.figur, istGott ? { has: () => true } : besitz);
+    if (meinRaum.spieler[meineId] === sp) sendeZustand(meinRaum);
+  });
+  auf("adventStand", (x) => {
+    if (!gueltigerCode(x?.code)) return;
+    rohLaden(spielstandHash(x.code)).then((d) => socket.emit("adventStand", { heute: adventHeute(istGott ? x.datum : null), advent: (d && aktuell(d) && d.advent) || {}, inventar: (d && aktuell(d) && d.inventar) || [] })).catch(() => {});
+  });
+  auf("adventOeffnen", (x) => {
+    if (!gueltigerCode(x?.code) || !Number.isInteger(x.tag)) return;
+    if (Date.now() - adventZeit < 600) return; adventZeit = Date.now();
+    adventOeffnen(x.code, x.tag, istGott ? x.datum : null).then((r) => socket.emit("adventErgebnis", r)).catch(() => socket.emit("adventErgebnis", { ok: false, grund: "Gerade nicht erreichbar." }));
+  });
   // God-Mode (Admin spielt mit): Zustand einsehen, Spiel sofort beenden, Turbo-Tempo
-  let istGott = false, godVersuche = 0;
+  let godVersuche = 0;
   auf("godmode", (x) => {
     if (++godVersuche > 5) return;
     const s = godSchluessel(), a = Buffer.from(String(x?.schluessel || "")), b = Buffer.from(s);

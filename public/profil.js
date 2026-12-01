@@ -253,6 +253,7 @@
     const lv = level(p.xp).lv;
     const l = RAENGE.filter(([ab]) => lv >= ab).map(([, t]) => t);
     for (const e of alleErfolge()) if (e[7] && p.erfolge[e[0]]) l.push(e[7]);
+    l.push(...(GN.adventTitel?.() || [])); // Titel aus dem Adventskalender
     return l;
   }
   function titelVon(p) {
@@ -271,7 +272,7 @@
     if (!/^[A-Z2-9]{12}$/.test(c || "")) { c = codeNeu(); GN.speicher("spielstandCode", c); }
     return c;
   }
-  const paket = () => { const p = laden(); return { v: 2, reset: GN.meta?.profilReset || null, name: GN.speicher("name") || "", profil: { ...p, letzte: p.letzte.slice(0, 40) }, ayris: ayrisDaten() }; };
+  const paket = () => { const p = laden(); return { v: 2, reset: GN.meta?.profilReset || null, name: GN.speicher("name") || "", profil: { ...p, letzte: p.letzte.slice(0, 40) }, ayris: ayrisDaten(), figur: GN.eigeneFigur?.() || null }; };
   let sicherTimer = null, gesichertUm = +(GN.speicher("spielstandGesichert") || 0), sicherStatus = "";
   function sichernSpaeter() { clearTimeout(sicherTimer); sicherTimer = setTimeout(sichern, 2500); }
   function sichern() {
@@ -279,6 +280,7 @@
     GN.socket.emit("spielstandSpeichern", { code: spielstandCode(), daten: paket() });
   }
   GN.socket.on("spielstand", (r) => {
+    if (r?.ok && r.inventar) GN.figurBesitzSetzen?.(r.inventar, r.advent);
     if (r?.ok) { gesichertUm = Date.now(); GN.speicher("spielstandGesichert", String(gesichertUm)); sicherStatus = ""; }
     else if (r?.veraltet) sicherStatus = "veraltet";
     else if (r?.grund === "zu schnell") { clearTimeout(sicherTimer); sicherTimer = setTimeout(sichern, 4500); } // gleich nochmal
@@ -298,6 +300,8 @@
     if (ausAlterZeit(o)) { GN.toast("Dieser Spielstand ist von vor dem Neustart aller Profile und gilt nicht mehr."); return null; }
     GN.speicher(SCHLUESSEL, JSON.stringify({ ...leer(), ...o.profil }));
     if (o.ayris) GN.ayris?.uebernehmen(o.ayris);
+    if (o.figur) { GN.speicher("figur", JSON.stringify(o.figur)); GN.figurGeaendert?.(); }
+    if (o.inventar) GN.figurBesitzSetzen?.(o.inventar, o.advent);
     if (o.name) GN.speicher("name", o.name);
     return true;
   }
@@ -391,6 +395,7 @@
     const ERF = alleErfolge();
     const frei = ERF.filter((e) => p.erfolge[e[0]]).length;
     const tabs = [["uebersicht", "🏠 Übersicht"], ["statistik", "📊 Statistik"], ["erfolge", `🏅 Erfolge ${frei}/${ERF.length}`], ["spielstand", "💾 Spielstand"]];
+    if (GN.figurAn?.()) tabs.splice(1, 0, ["figur", "🧍 Figürle"]);
     let inhalt = "";
     if (reiter === "uebersicht") {
       const rivalen = Object.entries(p.rivalen).sort((x, y) => y[1].n - x[1].n).slice(0, 6);
@@ -468,6 +473,8 @@
         return `<h3>${titel} <small>${liste.filter((e) => p.erfolge[e[0]]).length}/${liste.length}${geheim ? ` · ${geheim} geheim` : ""}</small></h3>
           <div class="profil-erfolge">${sichtbar.map(([id, icon, t, text, , stufe, , titelFrei]) => `<div class="profil-erfolg ${p.erfolge[id] ? "frei" : ""} ${stufe || ""}" title="${esc(text)}${titelFrei ? ` · schaltet den Titel „${esc(titelFrei)}“ frei` : ""}"><span>${p.erfolge[id] ? icon : "🔒"}</span><b>${esc(t)}</b><small>${esc(text)}${p.erfolge[id] ? ` · ${new Date(p.erfolge[id]).toLocaleDateString("de-DE")}` : ""}</small></div>`).join("")}${geheim ? `<div class="profil-erfolg geheim"><span>❔</span><b>${geheim} geheime${geheim > 1 ? "" : "r"} Erfolg${geheim > 1 ? "e" : ""}</b><small>Spiel weiter, um sie zu entdecken</small></div>` : ""}</div>`;
       }).join("");
+    } else if (reiter === "figur") {
+      inhalt = GN.figurTabHtml?.() || "";
     } else {
       const code = spielstandCode(), k = konto();
       const googleTeil = k
@@ -493,6 +500,7 @@
       <div class="profil-reiter" role="tablist">${tabs.map(([k, t]) => `<button role="tab" data-reiter="${k}" aria-selected="${reiter === k}" class="${reiter === k ? "aktiv" : ""}">${t}</button>`).join("")}</div>
       <div class="fenster-inhalt">${inhalt}</div>`;
     $("[data-zu]", d).onclick = () => d.close();
+    if (reiter === "figur") GN.figurTabBinden?.(d);
     $$("[data-reiter]", d).forEach((b) => (b.onclick = () => { Ton.klick(); reiter = b.dataset.reiter; fenster(); }));
     $("#profilReset", d)?.addEventListener("click", () => { if (confirm("Deine ganze Statistik löschen? (Ayris bleiben erhalten)")) { speichern(leer()); fenster(); } });
     $("#profilTitel", d)?.addEventListener("change", (ev) => { const q = laden(); q.titel = ev.target.value; speichern(q); });
@@ -526,6 +534,8 @@
   const knopf = $("#profilBtn");
   if (knopf) knopf.onclick = () => { Ton.klick(); fenster(); };
   GN.profilOeffnen = fenster;
+  GN.spielstandCode = spielstandCode;
+  GN.sichernSpaeter = sichernSpaeter;
   // God-Mode (nur Admin): Level setzen, Erfolge freischalten
   GN.godProfil = {
     level(lv) { const p = laden(); let xp = 0; for (let i = 1; i < lv; i++) xp += xpFuer(i); p.xp = xp; speichern(p); },
