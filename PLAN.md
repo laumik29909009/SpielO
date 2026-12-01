@@ -7,6 +7,8 @@ Offen daraus / neu gefunden:
   im Zustand, geheime ID nur auf dem Server; zentral in `sendeZustand`/`ctx.privat` ersetzen, eingehende Aktionen zurückübersetzen.
 - Supabase: Tabelle `spielstand` aus `daten/supabase.sql` einmal im SQL-Editor anlegen (sonst nur Temp-Datei bis zum Neustart).
 - Feldzug: Truppen als Figuren in 3D, weitere Umriss-Karten (Europa, Deutschland mit echten Grenzen).
+- **Spieler-Meldung 01.12. (Feldzug, PC 1180×688):** „Beim Truppen Verteilen wird der Zeit-Balken resettet, dabei wirkt das alles verbuggt.“
+  → In der Aufstell-/Verstärkungsphase startet der Zug-Timer bei jeder gesetzten Truppe neu. Prüfen: Timer nur bei Spielerwechsel neu starten.
 - **Casino-Bestenliste fälschbar** (Prüfbericht 01.12., Punkt 6): Das Gerät meldet sein Startguthaben selbst (`spiele/casino.js`, Aktion `konto`, bis 1e9) –
   wer `ayris` im Browser hochsetzt, steht auf Platz 1. Lösung: Guthaben nur noch serverseitig führen (aus dem Server-Spielstand) oder die Liste nach am Tisch gewonnenem Geld (`bilanz`) sortieren.
 - **Arena endgültig löschen?** (Prüfbericht 01.12., Punkt 8): Arena ist durch das Wissensduell ersetzt und nur ausgeblendet; ~1.850 Zeilen
