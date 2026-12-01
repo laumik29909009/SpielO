@@ -1,5 +1,17 @@
 # Merkzettel: geplante Arbeiten
 
+## 0n. Qualität vor Quantität (Auftrag 01.12.2026) – in Arbeit
+Erst die drei Beta-Spiele fertig, dann Casino, Profil, Raumliste. Neue Spiele erst danach.
+
+| # | Was | Details |
+|---|---|---|
+| 1 | **Quizwand: Regeln wie im Original** | Standard: reihum – wer dran ist, wählt ein Feld und antwortet; danach ist immer der Nächste dran (auch bei richtiger Antwort). Option: Buzzer-Modus (wie bisher). Look wie Vorlage: 6 Kategorien, goldene Ränder, Punkteleiste unten |
+| 2 | **Kreuz & Quiz: richtige Antworten werden falsch gewertet** | Ursachen prüfen (Listen zu klein, Wikidata nur bei 2 Bedingungen, allein keine Abstimmung), Listen deutlich vergrößern, Prüfung toleranter |
+| 3 | **Feldzug: wie das Original-Brettspiel** | Regeln vollständig (Startaufstellung reihum, Gebietskarten mit Symbol, +2 für eigenes Gebiet auf Karte, Pflichttausch ab 5, Verteidiger wählt Würfel, Karten des Ausgelöschten, Missionen, 2 Spieler mit neutraler Armee). **Eigene Weltkarte** (~42 Gebiete, 6 Kontinente) aus freien Landesgrenzen (Natural Earth, gemeinfrei) – eigene Einteilung, kein Nachbau des geschützten Spielbretts. 3D wie Vorlage: echte Länderformen, dicke Grenzen, Truppen-Scheiben, gestrichelte Seewege. Weitere Karten später |
+| 4 | **Casino** | Austeil-/Chip-/Kugel-Animationen, 3D-Tisch; Blackjack: Hand und Werte klar anzeigen; Mitspieler können auch während einer Runde einsteigen (Einsatz für die nächste Runde) |
+| 5 | **Profil = Spielstand** | dauerhaft gespeichert (Supabase), Rangpfad von Neuling aufwärts, viele Errungenschaften, viele Statistiken pro Spiel |
+| 6 | **Raumliste** | offene Räume auf der Startseite (Spiel, Spieler, läuft/wartet) zum Beitreten; Host kann den Raum verstecken |
+
 ## ✅ Stand 30.11.2026: Abschnitte 0b–0j umgesetzt (lokal committet, noch nicht gepusht)
 - 0b Tempo-Regler · 0c Ansage-Ticker/GoonO · 0d Lobby · 0e Wunschliste · 0i Website-Check (inkl. 7 Spielrahmen ❓, 8 Steuerungshinweis)
 - 0j Quiz-Ausbau + **Kreuz & Quiz** · **Quizwand** · 0f **Casino** (Roulette, Blackjack, Spielautomat) + **Profil-Ausbau**
