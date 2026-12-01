@@ -433,7 +433,7 @@
     const wahl = new Set();
     d.innerHTML = `<div class="fenster-kopf"><h2>🃏 Deine Karten</h2><button class="icon-btn klein" data-zu aria-label="Schließen">✕</button></div>
       <div class="fenster-inhalt"><p class="leise">Wähle 3 gleiche oder 3 verschiedene (⭐ passt zu allem). Nächster Tausch bringt <b>${z.naechsterTausch}</b> Truppen${hand.length >= 5 ? " – ab 5 Karten musst du tauschen" : ""}. <b>+2</b>: Gehört dir ein Gebiet auf einer der Karten, kommen 2 Truppen direkt dorthin.</p>
-      <div class="fz-hand">${hand.map((k, i) => { const eigen = k.g && z.gebiete[k.g]?.b === ich; return `<button class="fz-kartenblatt ${eigen ? "eigen" : ""}" data-i="${i}"><span>${sym[k.s]}</span><b>${k.g ? esc(g?.byId[k.g]?.name || k.g) : "Joker"}</b><small>${["Soldat", "Reiter", "Kanone", "Joker"][k.s]}${eigen ? " · +2" : ""}</small></button>`; }).join("")}</div>
+      <div class="fz-hand">${hand.map((k, i) => { const eigen = k.g && z.gebiete[k.g]?.b === ich; return `<button class="fz-kartenblatt ${eigen ? "eigen" : ""}" data-i="${i}"><span>${sym[k.s]}</span><b>${k.g ? esc(g?.byId[k.g]?.name || k.g) : "Joker"}</b><small>${k.g ? ["Soldat", "Reiter", "Kanone"][k.s] : "passt zu allem"}${eigen ? " · +2" : ""}</small></button>`; }).join("")}</div>
       <button class="btn voll" id="fzTausch" disabled>Eintauschen</button></div>`;
     $("[data-zu]", d).onclick = () => d.close();
     $$("[data-i]", d).forEach((b) => (b.onclick = () => { const i = +b.dataset.i; wahl.has(i) ? wahl.delete(i) : wahl.size < 3 && wahl.add(i); b.classList.toggle("gewaehlt", wahl.has(i)); $("#fzTausch", d).disabled = wahl.size !== 3; }));
