@@ -525,4 +525,10 @@
   const knopf = $("#profilBtn");
   if (knopf) knopf.onclick = () => { Ton.klick(); fenster(); };
   GN.profilOeffnen = fenster;
+  // God-Mode (nur Admin): Level setzen, Erfolge freischalten
+  GN.godProfil = {
+    level(lv) { const p = laden(); let xp = 0; for (let i = 1; i < lv; i++) xp += xpFuer(i); p.xp = xp; speichern(p); },
+    alleErfolge() { const p = laden(); for (const e of alleErfolge()) p.erfolge[e[0]] ||= Date.now(); speichern(p); },
+    leeren() { speichern(leer()); },
+  };
 })();

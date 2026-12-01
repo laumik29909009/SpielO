@@ -63,6 +63,12 @@ const DB = {
     const zeilen = await rest(`spielstand?select=daten,aktualisiert&schluessel=eq.${encodeURIComponent(hash)}&limit=1`);
     return Array.isArray(zeilen) ? zeilen[0] || false : null;
   },
+  // Admin: alle Spielstände als Übersicht (nur die Kennzahlen, nicht die ganzen Daten)
+  async spielstaendeListe() {
+    const z = await rest("spielstand?select=schluessel,aktualisiert,name:daten->>name,xp:daten->profil->xp,gespielt:daten->profil->gesamt->gespielt,siege:daten->profil->gesamt->siege,ayris:daten->ayris->konto,reset:daten->>reset,konto:daten->>konto,code:daten->>code&order=aktualisiert.desc&limit=1000");
+    return Array.isArray(z) ? z : null;
+  },
+  spielstandLoeschen: (hash) => rest(`spielstand?schluessel=eq.${encodeURIComponent(hash)}`, { methode: "DELETE", prefer: "return=minimal" }),
   spielstandSpeichern: (hash, daten) => rest("spielstand?on_conflict=schluessel", {
     methode: "POST",
     daten: { schluessel: hash, daten, aktualisiert: new Date().toISOString() },

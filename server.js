@@ -376,14 +376,22 @@ function zurLobby(raum) {
 // Ohne Passwort ist die Seite abgeschaltet. Zu viele Fehlversuche sperren die IP für 10 Minuten.
 const START_ZEIT = Date.now();
 const fehlversuche = new Map();
+// Zeitkonstanter Vergleich mit ADMIN_PASSWORT
+function adminPasswortOk(eingabe) {
+  const pw = process.env.ADMIN_PASSWORT;
+  if (!pw) return false;
+  const a = Buffer.from(String(eingabe || "")), b = Buffer.from(pw);
+  return a.length === b.length && require("crypto").timingSafeEqual(a, b);
+}
+// God-Mode: Schlüssel fürs eigene Gerät, aus dem Passwort abgeleitet (neues Passwort = alle God-Mode-Geräte abgemeldet)
+const godSchluessel = () => process.env.ADMIN_PASSWORT ? require("crypto").createHmac("sha256", process.env.ADMIN_PASSWORT).update("spielo-godmode").digest("hex") : "";
 function adminOk(req, res) {
   const pw = process.env.ADMIN_PASSWORT;
   if (!pw) { res.status(503).json({ fehler: "Admin-Seite ist nicht eingerichtet (ADMIN_PASSWORT fehlt)." }); return false; }
   const ip = String(req.headers["x-forwarded-for"] || req.ip || "").split(",")[0].trim();
   const f = fehlversuche.get(ip);
   if (f && f.n >= 8 && Date.now() - f.t < 10 * 60 * 1000) { res.status(429).json({ fehler: "Zu viele Fehlversuche. Bitte 10 Minuten warten." }); return false; }
-  const a = Buffer.from(String(req.headers["x-admin"] || "")), b = Buffer.from(pw);
-  if (a.length !== b.length || !require("crypto").timingSafeEqual(a, b)) {
+  if (!adminPasswortOk(req.headers["x-admin"] || req.headers["x-admin-key"])) {
     fehlversuche.set(ip, { n: (f && Date.now() - f.t < 10 * 60 * 1000 ? f.n : 0) + 1, t: Date.now() });
     res.status(401).json({ fehler: "Falsches Passwort." });
     return false;
@@ -422,6 +430,44 @@ app.delete("/api/admin/meldung", express.json(), (req, res) => {
   DB.meldungLoeschen(zeit);
   res.json({ ok: true });
 });
+// Meldungen als Text (für Claude/Plan: curl mit Header X-Admin-Key)
+app.get("/api/admin/meldungen.md", (req, res) => {
+  if (!adminOk(req, res)) return;
+  const zeilen = MELDUNGEN.slice().reverse().map((m) => `- **${m.zeit}** · ${m.spiel} · ${m.grund || "?"}${m.id ? ` · ${m.id}` : ""}\n  ${String(m.frage).replace(/\n/g, " ")}${m.antworten?.length ? `\n  Antworten: ${m.antworten.join(" | ")} (richtig: ${m.richtig || "?"})` : ""}${m.kommentar ? `\n  > ${String(m.kommentar).replace(/\n/g, "\n  > ")}` : ""}`);
+  res.set("Cache-Control", "no-store").type("text/markdown").send(`# SpielO-Meldungen (${MELDUNGEN.length})\n\n${zeilen.join("\n") || "Keine offenen Meldungen."}\n`);
+});
+// Spieler-Konten (Spielstände): Liste, Details, Löschen
+app.get("/api/admin/konten", async (req, res) => {
+  if (!adminOk(req, res)) return;
+  const zeilen = new Map();
+  for (const [h, v] of Object.entries(SPIELSTAENDE)) {
+    const d = v.daten || {};
+    zeilen.set(h, { schluessel: h, aktualisiert: new Date(v.t).toISOString(), name: d.name, xp: d.profil?.xp, gespielt: d.profil?.gesamt?.gespielt, siege: d.profil?.gesamt?.siege, ayris: d.ayris?.konto, reset: d.reset, konto: d.konto, code: d.code });
+  }
+  if (DB.aktiv) for (const z of (await DB.spielstaendeListe()) || []) if (!zeilen.has(z.schluessel) || z.aktualisiert > zeilen.get(z.schluessel).aktualisiert) zeilen.set(z.schluessel, z);
+  const google = new Set([...zeilen.values()].filter((z) => z.konto === "google" && gueltigerCode(z.code)).map((z) => spielstandHash(z.code)));
+  const konten = [...zeilen.values()].filter((z) => z.konto !== "google")
+    .map(({ code, konto, ...z }) => ({ ...z, google: google.has(z.schluessel), alt: !aktuell(z) })) // Code nie an die Seite schicken
+    .sort((a, b) => String(b.aktualisiert).localeCompare(String(a.aktualisiert)));
+  res.set("Cache-Control", "no-store").json({ konten, googleKonten: google.size });
+});
+app.get("/api/admin/konto/:hash", async (req, res) => {
+  if (!adminOk(req, res)) return;
+  const d = await rohLaden(String(req.params.hash));
+  if (!d || d.konto) return res.status(404).json({ fehler: "Spielstand nicht gefunden." });
+  res.set("Cache-Control", "no-store").json(d);
+});
+app.delete("/api/admin/konto/:hash", async (req, res) => {
+  if (!adminOk(req, res)) return;
+  const h = String(req.params.hash);
+  delete SPIELSTAENDE[h];
+  clearTimeout(spielstandTimer);
+  spielstandTimer = setTimeout(() => require("fs").writeFile(SPIELSTAND_DATEI, JSON.stringify(SPIELSTAENDE), () => {}), 1000);
+  if (DB.aktiv) await DB.spielstandLoeschen(h);
+  res.json({ ok: true });
+});
+// God-Mode-Schlüssel für dieses Gerät abholen
+app.get("/api/admin/godmode", (req, res) => { if (adminOk(req, res)) res.set("Cache-Control", "no-store").json({ schluessel: godSchluessel() }); });
 app.post("/api/admin/raumSchliessen", express.json(), (req, res) => {
   if (!adminOk(req, res)) return;
   const r = raeume[String(req.body?.code || "")];
@@ -529,6 +575,27 @@ io.on("connection", (socket) => {
     if (text.length > 120000) return socket.emit("spielstand", { ok: false, grund: "zu groß" });
     spielstandSpeichern(code, JSON.parse(text)).then((r) => socket.emit("spielstand", r)).catch(() => socket.emit("spielstand", { ok: false }));
   });
+  // God-Mode (Admin spielt mit): Zustand einsehen, Spiel sofort beenden, Turbo-Tempo
+  let istGott = false, godVersuche = 0;
+  auf("godmode", (x) => {
+    if (++godVersuche > 5) return;
+    const s = godSchluessel(), a = Buffer.from(String(x?.schluessel || "")), b = Buffer.from(s);
+    istGott = !!s && a.length === b.length && require("crypto").timingSafeEqual(a, b);
+    socket.emit("godmode", istGott);
+  });
+  auf("god", (x) => {
+    if (!istGott || !x || typeof x !== "object") return;
+    const r = meinRaum;
+    if (x.befehl === "zustand") {
+      let text = "";
+      try { text = JSON.stringify(r ? { code: r.code, spiel: r.spiel, phase: r.phase, tempo: r.tempo, einstellungen: r.einstellungen?.[r.spiel], daten: r.daten } : null, (k, v) => (v?.constructor?.name === "Timeout" ? undefined : v instanceof Set ? [...v] : v instanceof Map ? Object.fromEntries(v) : v), 1); } catch (e) { text = "Nicht lesbar: " + e.message; }
+      return socket.emit("godZustand", text.slice(0, 400000));
+    }
+    if (!r) return;
+    if (x.befehl === "lobby" && r.phase !== "lobby") { zurLobby(r); sendeZustand(r); }
+    if (x.befehl === "tempo" && ["turbo", "flott", "normal", "gemuetlich"].includes(x.wert)) { r.tempo = x.wert; sendeZustand(r); }
+  });
+
   // „Mit Google anmelden“: Google-Konto verknüpft genau einen Spielstand-Code
   let googleVersuche = 0;
   auf("googleAnmelden", (x) => {

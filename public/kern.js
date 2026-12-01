@@ -47,7 +47,7 @@ GN.aktion = (typ, daten) => socket.emit("aktion", typ, daten);
 GN.istHost = () => GN.zustand?.hostId === spielerId;
 // Alle, die mitspielen: Menschen und (bei Quartett) Computer-Gegner
 // Tempo des Raums als Faktor für Animationszeiten (gemütlich 1,5 · normal 1,2 · flott 0,85)
-GN.tempo = () => ({ gemuetlich: 1.5, normal: 1.2, flott: 0.85 })[GN.zustand?.tempo] || 1.2;
+GN.tempo = () => ({ gemuetlich: 1.5, normal: 1.2, flott: 0.85, turbo: 0.2 })[GN.zustand?.tempo] || 1.2;
 GN.ms = (ms) => Math.round(ms * GN.tempo());
 GN.alle = (z = GN.zustand) => [...(z?.spieler || []), ...(z?.bots || [])];
 GN.spieler = (id) => GN.alle().find((s) => s.id === id) || { name: "?", avatar: "👤" };
@@ -807,7 +807,7 @@ function zeigeLobby() {
   }
   // Tempo: gilt für den ganzen Raum
   const TEMPI = { gemuetlich: ["🐢", "Gemütlich"], normal: ["🙂", "Normal"], flott: ["⚡", "Flott"] };
-  const tp = z.tempo || "normal";
+  const tp = TEMPI[z.tempo] ? z.tempo : "normal"; // "turbo" (God-Mode) hat keinen Lobby-Knopf
   abschnitte.push({ id: "tempo", icon: "⏱️", titel: "Tempo", info: `${TEMPI[tp][0]} ${TEMPI[tp][1]}`,
     html: `<div class="segment">${Object.entries(TEMPI).map(([k, [icon, name]]) => `<button data-tempo="${k}" class="${tp === k ? "aktiv" : ""}" ${host ? "" : "disabled"}>${icon} ${name}</button>`).join("")}</div>
       <p class="leise klein-text" style="margin-top:6px">Wie lange Animationen, Kämpfe und Auflösungen stehen bleiben. Gilt für alle Spiele in diesem Raum.</p>` });

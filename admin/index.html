@@ -48,6 +48,15 @@
   .leer { color: var(--leise); padding: 14px; text-align: center; background: var(--flaeche); border-radius: 14px; border: 1px dashed var(--rand); }
   .hinweis { margin-top: 26px; padding: 14px; border-radius: 14px; background: var(--flaeche); border: 1px solid var(--rand); font-size: 0.88rem; color: var(--leise); }
   .hinweis b { color: var(--text); }
+  .konto { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; cursor: pointer; }
+  .konto:hover { border-color: var(--gold); }
+  .konto .zahlen { color: var(--leise); font-size: 0.85rem; }
+  .abz { font-size: 0.72rem; padding: 1px 7px; border-radius: 99px; background: var(--flaeche2); margin-left: 4px; }
+  input.suche { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--rand); background: var(--bg); color: var(--text); margin-bottom: 8px; }
+  dialog { background: var(--flaeche); color: var(--text); border: 1px solid var(--rand); border-radius: 16px; width: min(640px, 94vw); max-height: 88vh; padding: 16px; }
+  dialog::backdrop { background: rgb(0 0 0 / 0.6); }
+  dialog table { width: 100%; border-collapse: collapse; font-size: 0.88rem; } dialog td, dialog th { padding: 4px 6px; border-bottom: 1px solid var(--rand); text-align: left; }
+  pre { white-space: pre-wrap; word-break: break-all; font-size: 0.72rem; background: var(--bg); padding: 8px; border-radius: 8px; max-height: 30vh; overflow: auto; }
   @media (max-width: 560px) { .balken { grid-template-columns: 100px 1fr 40px; } }
 </style>
 </head>
@@ -60,7 +69,29 @@
   const TITEL = { allgemein: "🌐 Allgemein", arena: "⚔️ Arena", baulowe: "🎩 Baulöwe", deckname: "🕵️ Deckname", duell: "🧠 Wissensduell", farbrausch: "🌈 GoonO", ludo: "🎯 Raus da!", millionen: "💰 Die Millionenfrage", preis: "🏷️ Preis-Schätzer", quartett: "⚔️ Quartett", schechingen: "🌾 Knaben von Schechingen", schlange: "🐍 Schlangengrube", skat: "🃏 Jonkler", slf: "🌍 Stadt Land Puss", wuerfel: "🎲 Kiffel" };
   const titel = (id) => TITEL[id] || id;
   let pw = sessionStorage.getItem("adminPw") || "";
-  let daten = null, uhr = null;
+  let daten = null, uhr = null, konten = null, suche = "";
+  const xpFuer = (lv) => 100 + 50 * (lv - 1);
+  const level = (xp) => { let lv = 1, r = xp || 0; while (r >= xpFuer(lv)) { r -= xpFuer(lv); lv++; } return lv; };
+  const zahl = (n) => Number(n || 0).toLocaleString("de-DE");
+  async function kontenLaden() { try { konten = await api("/api/admin/konten"); zeichnen(); } catch (e) { alert(e.message); } }
+  async function kontoZeigen(h) {
+    let d; try { d = await api("/api/admin/konto/" + h); } catch (e) { return alert(e.message); }
+    const p = d.profil || {}, f = document.createElement("dialog");
+    const spiele = Object.entries(p.spiele || {}).sort((a, b) => (b[1].gespielt || 0) - (a[1].gespielt || 0));
+    f.innerHTML = `<div class="kopf"><h2 style="margin:0">${esc(d.name || "Ohne Namen")} <small>Lv ${level(p.xp)} · ${zahl(p.xp)} XP</small></h2><button class="klein" data-zu>✕</button></div>
+      <p class="leise">Gespielt ${zahl(p.gesamt?.gespielt)} · Siege ${zahl(p.gesamt?.siege)} · Podest ${zahl(p.gesamt?.podest)} · Erfolge ${Object.keys(p.erfolge || {}).length} · Ayris ${zahl(d.ayris?.konto)} Д · Spielzeit ${Math.round((p.zeit || 0) / 60000)} min · dabei seit ${p.seit ? new Date(p.seit).toLocaleDateString("de-DE") : "?"}</p>
+      <table><tr><th>Spiel</th><th>Gespielt</th><th>Siege</th></tr>${spiele.map(([id, s]) => `<tr><td>${esc(titel(id))}</td><td>${zahl(s.gespielt)}</td><td>${zahl(s.siege)}</td></tr>`).join("") || '<tr><td colspan="3" class="leise">Noch nichts gespielt</td></tr>'}</table>
+      <details style="margin-top:10px"><summary class="leise">Rohdaten</summary><pre>${esc(JSON.stringify(d, null, 1))}</pre></details>
+      <div style="display:flex;justify-content:space-between;margin-top:12px"><button class="rot" data-loeschen>🗑 Spielstand löschen</button><button data-zu>Schließen</button></div>`;
+    document.body.appendChild(f);
+    f.querySelectorAll("[data-zu]").forEach((b) => (b.onclick = () => f.close()));
+    f.onclose = () => f.remove();
+    f.querySelector("[data-loeschen]").onclick = async () => {
+      if (!confirm(`Spielstand von „${d.name || "?"}“ endgültig löschen? Das Gerät des Spielers lädt ihn dann beim nächsten Speichern neu hoch, falls es ihn noch hat.`)) return;
+      try { await api("/api/admin/konto/" + h, { method: "DELETE" }); f.close(); kontenLaden(); } catch (e) { alert(e.message); }
+    };
+    f.showModal();
+  }
 
   async function api(pfad, opt = {}) {
     const r = await fetch(pfad, { ...opt, headers: { "x-admin": pw, "Content-Type": "application/json", ...(opt.headers || {}) } });
@@ -98,7 +129,7 @@
   const dauer = (ms) => { const m = Math.floor(ms / 60000); return m < 60 ? `${m} Min.` : m < 1440 ? `${Math.floor(m / 60)} Std. ${m % 60} Min.` : `${Math.floor(m / 1440)} Tg. ${Math.floor((m % 1440) / 60)} Std.`; };
 
   function zeichnen() {
-    const d = daten;
+    const d = daten, fokus = document.activeElement?.id === "kontoSuche";
     const spielerOnline = d.raeume.reduce((n, r) => n + r.spieler.filter((s) => s.online).length, 0);
     const maxN = Math.max(1, ...d.gespielt.map((g) => g.n));
     const gesamt = d.gespielt.reduce((n, g) => n + g.n, 0);
@@ -134,12 +165,32 @@
         ${m.kommentar ? `<div class="kommentar">${esc(m.kommentar)}</div>` : ""}
       </div>`).join("") : '<div class="leer">Keine offenen Meldungen. 🎉</div>'}
 
+      <h2>👥 Spieler-Konten ${konten ? `<small>${konten.konten.length} Spielstände · ${konten.googleKonten} mit Google</small>` : ""}
+        <button class="klein" id="kontenLaden" style="margin-left:auto">${konten ? "🔄 Neu laden" : "Laden"}</button></h2>
+      ${konten ? `<input class="suche" id="kontoSuche" placeholder="Name suchen …" value="${esc(suche)}">
+        ${konten.konten.filter((k) => !suche || String(k.name || "").toLowerCase().includes(suche.toLowerCase())).slice(0, 200).map((k) => `<div class="karte konto" data-konto="${esc(k.schluessel)}">
+          <b>${esc(k.name || "Ohne Namen")}${k.google ? '<span class="abz">🔑 Google</span>' : ""}${k.alt ? '<span class="abz">vor Neustart</span>' : ""}</b>
+          <span class="leise">${new Date(k.aktualisiert).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>
+          <span class="zahlen">Lv ${level(k.xp)} · ${zahl(k.gespielt)} Spiele · ${zahl(k.siege)} Siege · ${zahl(k.ayris)} Д</span></div>`).join("") || '<div class="leer">Keine Spielstände.</div>'}` : '<div class="leer">Konten werden auf Knopfdruck geladen.</div>'}
+
+      <h2>🛠 God-Mode</h2>
+      <div class="karte">Auf diesem Gerät mit Sonderrechten spielen: Spielzustand mit allen geheimen Daten sehen, Spiele sofort beenden, Turbo-Tempo, eigenes Level/Ayris setzen.
+        <div style="margin-top:8px"><button class="gold" id="godAn">🛠 God-Mode auf diesem Gerät aktivieren</button></div></div>
+
       <h2>📊 Beliebteste Spiele</h2>
       <div class="karte">${d.gespielt.length ? d.gespielt.map((g) => `<div class="balken"><span>${esc(titel(g.id))}</span><div><i style="width:${(g.n / maxN) * 100}%"></i></div><em>${g.n}</em></div>`).join("") : '<span class="leise">Noch keine Spiele.</span>'}</div>
 
       <div class="hinweis"><b>Gut zu wissen:</b> Auf dem kostenlosen Render-Tarif wird die Festplatte bei jedem Neustart geleert.
         Meldungen und Spielzahlen gehen dann verloren. Lade Meldungen deshalb regelmäßig herunter. Sie stehen außerdem im Render-Log (Suche nach „⚑“).</div>`;
 
+    document.getElementById("kontenLaden").onclick = kontenLaden;
+    if (fokus) { const n = document.getElementById("kontoSuche"); n?.focus(); n?.setSelectionRange(suche.length, suche.length); }
+    const such = document.getElementById("kontoSuche");
+    if (such) such.oninput = () => { suche = such.value; zeichnen(); const n = document.getElementById("kontoSuche"); n.focus(); n.setSelectionRange(suche.length, suche.length); };
+    document.querySelectorAll("[data-konto]").forEach((k) => (k.onclick = () => kontoZeigen(k.dataset.konto)));
+    document.getElementById("godAn").onclick = async () => {
+      try { const { schluessel } = await api("/api/admin/godmode"); localStorage.setItem("godToken", schluessel); location.href = "/"; } catch (e) { alert(e.message); }
+    };
     document.getElementById("abmelden").onclick = () => { sessionStorage.removeItem("adminPw"); pw = ""; login(); };
     document.getElementById("export")?.addEventListener("click", () => {
       const a = document.createElement("a");
