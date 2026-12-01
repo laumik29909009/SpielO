@@ -68,47 +68,49 @@ Grundsätze bleiben: nur Spielgeld (Ayris nie für Echtgeld, nie auszahlbar), **
 ### Offene Frage
 - Adventskalender **schon dieses Jahr (2026)** in einfacher Form (Ayris + Titel, Advents-Teile landen im Inventar und werden sichtbar, sobald Figur/Laden fertig sind) – oder erst 2027 komplett?
 
-## 0o. Plan 01.12.2026: eigene Avatare überall, Casino-Dealer mit Händen, SpielO-Logo auf dem Filz – nur Plan, noch NICHTS umsetzen
-Vorlage des Nutzers: Spielzeug-Figur mit großem Kopf (Bild war ein Nintendo „Mii“ → **kein Nachbau**: eigener Stil, eigene Gesichtsteile, eigener Name „SpielO-Figur“).
-Computer-Gegner behalten ihre Tier-Avatare (🦊🐼 …), echte Spieler bekommen ihre Figur.
+## 0o. Projekt „Figürle“ – eigene 3D-Sammelfiguren in allen Spielen (Plan abgestimmt 01.12.2026, Grill-Runden F1–F22) – NICHT ohne Startsignal bauen
+Ziel: hochwertige, neutrale Sammelfiguren im Knet-/Vinyl-Look (Vorlage: Schlüsselanhänger-Figur des Nutzers) für alle echten Spieler,
+Tiere im gleichen Stil für Computer-Gegner, 5 Croupiers im Casino. Qualität vor Tempo. Erst danach Laden/Geschenke/Advent (0p).
 
-### A. SpielO-Figur (Baukasten im Profil)
-- **Aussehen:** großer runder/ovaler Kopf, einfacher Körper (Pulli in Lieblingsfarbe, Hose), Kugelhände, keine Finger. Eigene Kopfform (breiter, weicher als die Vorlage), eigene Augen/Brauen/Mund-Formen.
-- **Teile (je 8–16 Varianten):** Kopfform, Hautton, Frisur + Haarfarbe, Augen, Augenbrauen, Nase, Mund, Bart, Brille/Hut/Kopfhörer, Pulli-Farbe, Hose-Farbe, Größe/Statur. Gespeichert als kurzer Code (~14 Zahlen) im Profil → wandert mit Spielstand/Google-Konto mit.
-- **Editor:** neuer Profil-Reiter „🧍 Figur“: große 3D-Vorschau (drehbar), darunter Kategorien als Kacheln; „Zufall“-Knopf; am Handy gleiche Bedienung (Reiter + Kacheln).
-- **Technik:** ein gemeinsamer Baustein `public/figur.js` für alle Spiele:
-  - `GN.figur.svg(code, {pose})` → 2D (Lobby-Chips, Spielerleisten, Podest, Ticker, Raumliste) – gleiche Teile als SVG-Formen.
-  - `GN.figur.drei(THREE, code)` → 3D-Modell aus Grundformen (Kugeln/Kapseln, kein Download), mit Gelenken für einfache Gesten (winken, jubeln, traurig, zeigen).
-  - Server prüft den Code (nur erlaubte Werte, `einstellungen`/`wunsch`-Weg) und schickt ihn in `spieler[].figur` mit; Spieler-IDs bleiben dabei geheim.
-- **Einheitlich in allen Spielen:** überall, wo heute das Emoji-Avatar steht, erscheint die Figur (2D); in 3D-Spielen steht sie am Tisch: Quartett-Tisch, Millionen-Studio (Kandidat), Casino (Spieler am Tisch), Feldzug (Feldherr bei der Siegerehrung), Raus da!/Baulöwe (Figurenkopf), Siegerpodest (jubelnde Figuren).
-- **Rückfall:** ohne WebGL 2D-Figur, ohne Figur (alte Geräte, Gäste) das bisherige Emoji.
+### Entscheidungen
+| # | Thema | Entscheidung |
+|---|---|---|
+| F1 | Stil | Knet/Vinyl-Sammelfigur, Kopf ≈ 45 % der Höhe, große glänzende Augen, kleiner runder Körper, Kleidung/Hut als eigene Teile |
+| F13/F14 | Eigenständigkeit | **neutraler** Avatar ohne eigene „Erkennungszeichen“; nur nichts typisch Mii/Funko (kein Pillenkörper ohne Hals, keine schwarzen Knopfaugen ohne Mund) |
+| F2 | Name | „Figürle“ |
+| F3 | Körper | immer ganzer Körper; kleine Listen: Kopf+Schultern |
+| F4 | Gestaltung | frei, keine Geschlechterwahl; 12 fertige Startfiguren |
+| F5 | Teile zum Start (kostenlos) | Haut 10, Augen 10, Brauen 8, Mund 10, Frisuren 14 × 16 Haarfarben, Bart 5, **wenig Kleidung**: Oberteile 4, Hosen/Röcke 3, Schuhe 3, Brillen 2, Kopfbedeckungen 2 (Rest später im Laden) |
+| F6/F16 | Gesten (15) | Stehen/Atmen, Winken, Jubeln, Enttäuscht, Nachdenken, Klatschen, Daumen hoch, Achselzucken, Facepalm, Erschrecken, Tanzen, Schlafen (💤), Zeigen, Wütend stampfen, Siegessprung – je mit Gesicht; automatisch bei Ereignissen + über den Reaktions-Knopf |
+| F7/F18 | Computer-Gegner | 8 Tiere im gleichen Stil (Fuchs, Panda, Frosch, Löwe, Oktopus, Einhorn, Affe, Tiger), gleiche Gesten, ohne Kleidung |
+| F8/F17 | Casino | 5 Croupiers im Figürle-Stil mit **ausgearbeiteten Händen mit Fingern** (Carlo, Mia, Opa Heinz, Lena, Glitzer-Dealer), zufällig pro Tisch/Runde, Sprechblasen („Rien ne va plus!“) – kein realistischer Mensch (passt nicht zum Stil, kein freies Modell, zu schwer fürs Handy) |
+| F9 | Einführung | 1 Editor + Lobby/Profil/Podest → 2 3D-Spiele → 3 Kopfbilder in 2D-Spielen → 4 Tiere → 5 Casino-3D + Dealer |
+| F10/F15 | Lebendig in Listen | Lobby: **eine gemeinsame 3D-Fläche** zeichnet alle Figuren lebendig (nie eine WebGL-Ansicht pro Spieler – iOS-Absturzgefahr); im laufenden Spiel ruhende Bilder in den Leisten, die bei Ereignissen kurz aufleben |
+| F11 | Speichern | im Spielstand (geräteübergreifend, Google); Neue: zufällige Startfigur + Hinweis „Gestalte dein Figürle“ |
+| F12 | Sichtbarkeit | alle sehen die Figur der anderen; Server prüft erlaubte Teile |
+| F19 | Editor | großes Fenster; PC: Figur links drehbar, Kacheln rechts; Handy: Figur oben, Reiter + Kacheln unten; Zufall, Rückgängig, „Spiegel“ (Figur posiert) |
+| F20 | Grafik | Stufen **Sehr hoch** (neu: echte weiche Schatten, Lack-Glanz Augen/Vinyl, feinere Modelle, alle Figuren voll animiert) · Hoch · Mittel · Niedrig · Auto (Sehr hoch nur auf starken Rechnern) |
+| F21 | Freigabe | jede Phase erst über `/?vorschau=1` + God-Mode, Test PC/iPad/iPhone + Checkliste, Nutzer gibt frei |
 
-### B. Casino: Dealer mit echten Händen
-- 3D-Tisch-Szene statt flachem CSS-Tisch (Blackjack und Roulette), Kamera wie im Vorlagebild (leicht von oben, Spieler-Sicht).
-- **Dealer** = SpielO-Figur in Weste/Fliege, sichtbar ab Brust, Arme mit Ober-/Unterarm + Hand (Hand mit angedeuteten Fingern, damit Karten „gegriffen“ wirken).
-- **Animationen:** Karte aus dem Schlitten ziehen → über den Filz zum Platz schieben → umdrehen; verdeckte Karte aufdecken; Chips einsammeln/auszahlen (Stapel gleitet); Roulette: Hand dreht das Rad und wirft die Kugel ein. Mit echten Geräuschen (Kenney, schon da).
-- Zeiten über `GN.ms`/Tempo, „Animationen aus“ → sofort.
-- Spieler-Figuren sitzen am Tisch-Bogen (Blackjack) bzw. stehen am Kessel (Roulette).
-- Budget: ≤ 60 Draw-Calls, Schatten nur Dealer + Karten, Handy mit niedriger Grafikstufe; 2D-Tisch (heutiger) bleibt als Rückfall.
+### Technik
+- **Bausatz selbst bauen** per Skript in Blender (`pip install bpy` 5.3 in der Sandbox): `scripts/figuerle-bauen.py` erzeugt Körper, Köpfe, Frisuren, Kleidung,
+  Tiere, Dealer-Hände als glTF/kompaktes Format nach `public/figuerle/`. Gerüst + Bewegungsablauf nach Vorbild KayKit (CC0); keine fremden Figuren übernehmen.
+- **Ein Gerüst** (Humanoid, ~20 Knochen; Dealer-Hände zusätzlich Finger), Teile als SkinnedMesh am gemeinsamen Gerüst; Hut/Haare/Brille am Kopf-Knochen.
+- **Gesicht** als Textur-Atlas (Augen, Brauen, Mund, je Gefühl) auf einer Gesichtsfläche, Wechsel über UV-Versatz; Blinzeln per Morph oder Atlas.
+- **Material:** MeshStandardMaterial (Ton ~0,6 Rauheit, Vinyl ~0,3) + Umgebungsspiegelung (RoomEnvironment/PMREM); Clearcoat nur Augen; Farben über Palette (Vertex-Farben), kaum Texturen.
+- **Budget pro Figur:** ≤ 5 Draw-Calls, ≈ 3.000 Dreiecke (Sehr hoch ≈ 6.000); Blob-Schatten als Textur (echte Schatten nur „Sehr hoch“).
+- **Bilder:** ein versteckter Renderer rendert Kopf-Bilder (128 px) einmal → im Gerät zwischenspeichern (Schlüssel = Hash der Figur) → `<img>` in Listen.
+- **iOS:** ein WebGL-Kontext je Ansicht, Texturen ≤ 512 px, `dispose()` konsequent.
+- **Baustein `public/figur.js`:** `GN.figur.bild(code)`, `GN.figur.drei(THREE, code)` → Gruppe mit `.geste(name)`, `.gesicht(gefuehl)`; Lobby-Bühne `GN.figur.buehne(el, spieler)`.
+- **Server:** `figur` im Spielstand + bei `raumErstellen/raumBeitreten` mitschicken, Prüfung gegen erlaubte Teile, `spieler[].figur` im Zustand (Spieler-IDs bleiben geheim wie gehabt).
 
-### C. SpielO-Logo auf dem Filz
-- Blackjack: Logo groß in der Tischmitte (unter der Bogenschrift) als eingewebter Druck (leicht dunkler/heller als der Filz, kein Fremdkörper).
-- Roulette: Logo im Filz neben der 0 bzw. unter den Außenwetten; im 3D-Kessel klein in der Mitte des Drehkreuzes.
-- Spielautomat: Logo auf dem Gehäuse.
-- Umsetzung: Logo als SVG-Muster (CSS heute, später Textur im 3D-Tisch). Kleiner Schritt – kann auch vorab ohne 3D kommen.
+### Phasen und Abnahme
+1. Bausatz (Blender-Skript) + `figur.js` + Editor im Profil + Lobby-Bühne + Podest. 2. Quartett-Tisch, Millionen-Studio, Feldzug (Siegerehrung), Raus da!/Baulöwe (Figur/Kopf).
+3. Kopfbilder in allen 2D-Spielen (Leisten, Ticker, Raumliste). 4. Tiere für Computer. 5. Casino in 3D: Tisch, 5 Croupiers mit Fingern (Karten ziehen/schieben/aufdecken, Chips, Kugel).
+Je Phase: Vorschau-Modus, Rundgang, Screenshots PC/iPad/iPhone (320 px), Leistung messen (Draw-Calls, FPS am Handy), Checkliste, dann Freigabe durch den Nutzer.
 
-### D. Reihenfolge (Vorschlag)
-1. C (Logo auf dem Filz) – klein, sofort sichtbar.
-2. A1: Figur-Baustein 2D + Editor im Profil + Server-Prüfung + Anzeige in Lobby/Leisten/Podest.
-3. A2: 3D-Figur + Einbau in die 3D-Spiele.
-4. B: Casino-3D-Tisch mit Dealer-Händen (nutzt die 3D-Figur aus A2).
-Vor jedem Schritt: `docs/checkliste-spiele.md`, Test PC/Tablet/Handy (320 px), Bildschirmfotos.
-
-### Offene Fragen an den Nutzer
-- Darf jeder Spieler seine Figur frei gestalten, oder soll es auch fertige Vorlagen geben (z. B. 12 Startfiguren)?
-- Sollen Figuren Kleidung/Extras als Belohnung für Erfolge/Level freischalten (Rangpfad)?
-- Dealer: immer derselbe SpielO-Croupier oder wechselnde Dealer?
-
+### Danach
+0p: Laden (≥ 250 Teile, Sets, Sammelalbum, Legendäres), langsame Wirtschaft, Geschenke, Adventskalender – erst wenn Figürle fertig ist.
 
 ## 0n. Qualität vor Quantität (Auftrag 01.12.2026) – ✅ umgesetzt (1–6), lokal committet
 Offen daraus / neu gefunden:
