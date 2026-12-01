@@ -62,7 +62,7 @@
       <div class="fenster-inhalt">
         <input class="feld" id="qwTitel" maxlength="50" placeholder="Titel, z. B. Unsere Clique" value="${esc(w.titel || "")}">
         <p class="leise klein-text">Mindestens 2 Kategorien mit je 5 Fragen (100 bis 500). Falsche Antworten sind optional: Mit 3 falschen gibt es Auswahl A–D, sonst wird die Antwort getippt und tippfehler-tolerant verglichen.</p>
-        ${w.spalten.map((s, i) => `<details class="qw-ed-kat" ${i < 2 ? "open" : ""}><summary><input class="feld" data-kat="${i}" maxlength="30" placeholder="Kategorie ${i + 1}" value="${esc(s.name || "")}"></summary>
+        ${w.spalten.map((s, i) => `<details class="qw-ed-kat" ${i < 2 || innerWidth > 900 ? "open" : ""}><summary><input class="feld" data-kat="${i}" maxlength="30" placeholder="Kategorie ${i + 1}" value="${esc(s.name || "")}"></summary>
           ${s.fragen.map((f, j) => `<div class="qw-ed-frage"><b>${(j + 1) * 100}</b>
             <input class="feld" data-text="${i}-${j}" maxlength="200" placeholder="Frage" value="${esc(f.text || "")}">
             <input class="feld" data-richtig="${i}-${j}" maxlength="80" placeholder="Richtige Antwort" value="${esc(f.richtig || "")}">

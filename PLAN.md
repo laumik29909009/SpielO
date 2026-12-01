@@ -40,6 +40,12 @@ und nur allgemein (Zustand sehen, beenden, Turbo); Spielstände anderer kann man
 - Admin-Eingriffe und beobachtende Admins bleiben für Mitspieler **unsichtbar** (nur im Protokoll).
 - Konto sperren: Admin gibt einen **Grund** an, der gesperrte Spieler sieht ihn beim Versuch zu spielen.
 
+## Quellen für 3D, Farben, Geräusche (geprüft 01.12.2026, aus der Cloud-Umgebung erreichbar, alles CC0 oder frei)
+- **3D:** Poly Haven (522 Modelle, glTF bis 8k, z. B. chess_set, dartboard, WoodenTable, Stühle, Lampen, Pflanzen; 302 Innen-HDRIs für Licht/Spiegelung), Quaternius (Low-Poly-Packs), KayKit (itch.io, schon für Feldzug), Khronos glTF-Beispiele. Kenney/Poly Pizza/GitHub-Seiten sind gesperrt (403), Kenney-Dateien nur über den Nutzer.
+- **Texturen:** ambientCG (Stoff/Filz, Holz, Leder, Metall; 1k–8k).
+- **Farben:** npm `open-color`, `@radix-ui/colors` (abgestimmte Skalen mit Hell/Dunkel), Lospec-Paletten.
+- **Geräusche:** OpenGameArt CC0 („54 Casino Sound Effects – Cards, Dice, Chips“ = Kenney Casino, schon eingebaut: Ton.karte/austeilen/mischen/chip/wuerfel; „Playing card sounds“, „Card game sounds“, „Interface sounds“, „50 RPG sound effects“, „85 short music jingles“). Freesound braucht einen API-Schlüssel; Pixabay/Sonniss gesperrt.
+
 ## 0p-Stand 02.12.2026: Laden gestartet (19 Teile statt 250), God-Mode abgeschaltet
 Gebaut: Laden-Fenster (Profil → Figürle → 🛍️ Laden, Startseite, gesperrte Kacheln im Editor), 13 Figürle-Teile (Hüte, Brillen, Extras, Ringelshirt, goldene Sneaker) + 6 Titel, Preise 800/3.000/12.000 Д, Sammelstand „x von 19“, Anziehen nach Kauf, Server schreibt Besitz.
 **Noch offen aus 0p:** Legendäre Teile, Sets + Belohnungen, Sammelalbum mit Silhouetten, Kartenrücken/Würfel/Filz, Geschenke, Casino-Chancen (Automat 94 %), mehr Teile. (Erledigt 01.12. abends: Ayris auf dem Server, Verdienst aus Partien, Tagesangebot, Laden im Editor mit Anprobe, Notfall-Ayris weg, alle Konten zurückgesetzt.) Wochen-Aufgaben prüft noch das Gerät (Lohn gedeckelt). God-Mode (0q) ist aus.

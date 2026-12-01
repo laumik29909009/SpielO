@@ -62,11 +62,15 @@ body[data-spiel="quizwand"], [data-farbe="quizwand"] {
 .qw-themen { display: flex; flex-wrap: wrap; gap: 6px; max-height: 220px; overflow: auto; }
 .qw-themen button { all: unset; cursor: pointer; padding: 6px 10px; border-radius: 10px; background: var(--flaeche-2); font-size: 0.82rem; font-weight: 700; }
 .qw-themen button.aktiv { background: var(--gold); color: var(--gold-text); }
-.qw-editor { width: min(900px, calc(100% - 16px)); }
-.qw-ed-kat { margin: 8px 0; padding: 8px; border-radius: 12px; background: var(--flaeche-2); }
+/* Editor groß: fast ganzer Bildschirm, je Frage eine breite Zeile für den Text, darunter Antworten */
+dialog.qw-editor { width: min(1400px, calc(100% - 16px)); max-height: 94vh; }
+.qw-editor .fenster-inhalt { max-height: calc(94vh - 64px); padding: 16px 22px; }
+.qw-ed-kat { margin: 10px 0; padding: 12px 14px; border-radius: 14px; background: var(--flaeche-2); }
 .qw-ed-kat summary { list-style: none; cursor: pointer; }
-.qw-ed-frage { display: grid; grid-template-columns: 40px 2fr 1fr 1.4fr; gap: 6px; align-items: center; margin-top: 6px; }
-.qw-ed-frage b { color: var(--gold); }
+.qw-ed-kat summary .feld { font-size: 1.05rem; font-weight: 800; }
+.qw-ed-frage { display: grid; grid-template-columns: 56px 1fr 1fr; grid-template-areas: "w t t" "w r f"; gap: 6px 10px; align-items: center; padding: 10px 0 4px; border-top: 1px solid var(--rand, rgba(255,255,255,.1)); margin-top: 8px; }
+.qw-ed-frage b { grid-area: w; color: var(--gold); font-size: 1.15rem; text-align: center; }
+.qw-ed-frage [data-text] { grid-area: t; } .qw-ed-frage [data-richtig] { grid-area: r; } .qw-ed-frage [data-falsch] { grid-area: f; }
 @media (max-width: 640px) {
   .qw-raster { gap: 4px; padding: 6px; }
   .qw-kat { min-height: 48px; font-size: 0.6rem; padding: 4px 2px; }
@@ -74,8 +78,8 @@ body[data-spiel="quizwand"], [data-farbe="quizwand"] {
   .qw-antworten { grid-template-columns: 1fr; }
   .qw-karte { inset: 64px 8px 8px; padding: 16px; }
   .qw-buzzer { width: 120px; height: 120px; }
-  .qw-ed-frage { grid-template-columns: 34px 1fr; }
-  .qw-ed-frage input:nth-of-type(2), .qw-ed-frage input:nth-of-type(3) { grid-column: 2; }
+  .qw-ed-frage { grid-template-columns: 40px 1fr; grid-template-areas: "w t" ". r" ". f"; }
+  .qw-editor .fenster-inhalt { padding: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .qw-karte.auf, .qw-buzzer { animation: none; } }
 
