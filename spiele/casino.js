@@ -108,13 +108,28 @@ const uhr = (raum, schluessel, ms, fn) => {
 };
 const uhrAus = (raum, schluessel) => { const d = raum.daten; clearTimeout(d.timer[schluessel]); d.endetUm[schluessel] = null; };
 
+const sendeNur = (raum, ctx) => ctx.sende(raum);
 // =============================================================
 //  Roulette
 // =============================================================
 function rNeu(raum) {
   const d = raum.daten;
-  d.r = { phase: "setzen", einsaetze: {}, bereit: [], zahl: null, gewinne: {}, verlauf: d.r?.verlauf || [], letzte: d.r?.letzte || {}, nr: (d.r?.nr || 0) + 1 };
+  const vor = d.r?.naechste || {};
+  d.r = { phase: "setzen", einsaetze: {}, naechste: {}, bereit: [], zahl: null, gewinne: {}, verlauf: d.r?.verlauf || [], letzte: d.r?.letzte || {}, nr: (d.r?.nr || 0) + 1 };
   uhrAus(raum, "r");
+  // Während der letzten Runde vorgemerkte Einsätze jetzt setzen (wenn das Guthaben reicht)
+  for (const [id, liste] of Object.entries(vor)) {
+    const summe = liste.reduce((a, w) => a + w.betrag, 0);
+    if (!summe || summe > (d.konto[id] || 0)) continue;
+    d.r.einsaetze[id] = liste; buchen(raum, id, -summe);
+  }
+}
+// Andere am Tisch, die noch nichts gesetzt haben, bekommen ein paar Sekunden (statt sofort loszulegen)
+function nochWarten(raum, schluessel, ohneEinsatz, ms, fn) {
+  const d = raum.daten;
+  if (!ohneEinsatz.length) return fn();
+  const rest = d.endetUm[schluessel] ? d.endetUm[schluessel] - Date.now() : Infinity;
+  if (rest > ms * tf(raum)) uhr(raum, schluessel, ms * tf(raum), fn);
 }
 function rDrehen(raum, ctx) {
   const d = raum.daten, r = d.r;
@@ -143,9 +158,17 @@ function rAuswerten(raum, ctx) {
 function rAktion(raum, id, typ, x, ctx) {
   const d = raum.daten, r = d.r;
   if (typ === "rSetzen") {
-    if (r.phase !== "setzen") return "Nichts geht mehr.";
     const art = String(x?.art || ""), wert = x?.wert == null ? null : +x.wert, betrag = Math.floor(+x?.betrag || 0);
     if (!gueltigeWette(art, wert)) return;
+    if (r.phase !== "setzen") {
+      // Runde läuft schon: für die nächste Runde vormerken (wird erst dann abgebucht)
+      if (betrag < R_MIN) return `Mindesteinsatz ${R_MIN} Д.`;
+      const l = (r.naechste[id] ||= []);
+      const f = l.find((w) => w.art === art && w.wert === wert);
+      if (l.reduce((a, w) => a + w.betrag, 0) + betrag > Math.min(R_MAX_GESAMT, d.konto[id])) return "Dafür reicht dein Guthaben nicht.";
+      if (f) f.betrag = Math.min(R_MAX_FELD, f.betrag + betrag); else l.push({ art, wert, betrag });
+      return sendeNur(raum, ctx);
+    }
     if (betrag < R_MIN) return `Mindesteinsatz ${R_MIN} Д.`;
     if (betrag > d.konto[id]) return "Dafür reicht dein Guthaben nicht.";
     const liste = (r.einsaetze[id] ||= []);
@@ -175,7 +198,7 @@ function rAktion(raum, id, typ, x, ctx) {
     if (r.phase !== "setzen" || !r.einsaetze[id]?.length) return;
     if (!r.bereit.includes(id)) r.bereit.push(id);
     const mitEinsatz = menschen(raum).filter((s) => r.einsaetze[s.id]?.length);
-    if (mitEinsatz.every((s) => r.bereit.includes(s.id))) return rDrehen(raum, ctx);
+    if (mitEinsatz.every((s) => r.bereit.includes(s.id))) return nochWarten(raum, "r", menschen(raum).filter((s) => !r.einsaetze[s.id]?.length), 6000, () => rDrehen(raum, ctx)) ?? ctx.sende(raum);
   } else return;
   ctx.sende(raum);
 }
@@ -186,8 +209,12 @@ function rAktion(raum, id, typ, x, ctx) {
 function bNeu(raum) {
   const d = raum.daten;
   const alt = d.b;
-  d.b = { phase: "setzen", einsatz: {}, bereit: [], haende: {}, dealer: [], dran: null, nr: (alt?.nr || 0) + 1, letzte: alt?.letzte || {}, schuh: alt?.schuh?.length > 78 ? alt.schuh : schuh(), neuGemischt: !(alt?.schuh?.length > 78) };
+  d.b = { phase: "setzen", einsatz: {}, naechste: {}, bereit: [], haende: {}, dealer: [], dran: null, nr: (alt?.nr || 0) + 1, letzte: alt?.letzte || {}, schuh: alt?.schuh?.length > 78 ? alt.schuh : schuh(), neuGemischt: !(alt?.schuh?.length > 78) };
   uhrAus(raum, "b");
+  // Vorgemerkte Einsätze aus der letzten Runde übernehmen
+  for (const [id, betrag] of Object.entries(alt?.naechste || {})) {
+    if (betrag >= BJ_MIN && betrag <= (d.konto[id] || 0)) { d.b.einsatz[id] = betrag; buchen(raum, id, -betrag); }
+  }
 }
 const ziehe = (b) => b.schuh.shift() || (b.schuh = schuh()).shift();
 function bAusteilen(raum, ctx) {
@@ -260,8 +287,14 @@ function bAbrechnen(raum, ctx, dealerBJ) {
 function bAktion(raum, id, typ, x, ctx) {
   const d = raum.daten, b = d.b;
   if (typ === "bEinsatz") {
-    if (b.phase !== "setzen") return;
     const neu = Math.floor(+x || 0);
+    if (b.phase !== "setzen") {
+      // Runde läuft: Einsatz für die nächste Runde vormerken
+      if (neu !== 0 && (neu < BJ_MIN || neu > BJ_MAX)) return `Einsatz zwischen ${BJ_MIN} und ${BJ_MAX.toLocaleString("de-DE")} Д.`;
+      if (neu > d.konto[id]) return "Dafür reicht dein Guthaben nicht.";
+      if (neu) b.naechste[id] = neu; else delete b.naechste[id];
+      return ctx.sende(raum);
+    }
     const alt = b.einsatz[id] || 0;
     if (neu !== 0 && (neu < BJ_MIN || neu > BJ_MAX)) return `Einsatz zwischen ${BJ_MIN} und ${BJ_MAX.toLocaleString("de-DE")} Д.`;
     if (neu - alt > d.konto[id]) return "Dafür reicht dein Guthaben nicht.";
@@ -273,7 +306,11 @@ function bAktion(raum, id, typ, x, ctx) {
     if (b.phase !== "setzen" || !b.einsatz[id]) return;
     if (!b.bereit.includes(id)) b.bereit.push(id);
     const sitz = menschen(raum).filter((s) => b.einsatz[s.id]);
-    if (sitz.every((s) => b.bereit.includes(s.id))) return bAusteilen(raum, ctx);
+    if (sitz.every((s) => b.bereit.includes(s.id))) {
+      const ohne = menschen(raum).filter((s) => !b.einsatz[s.id]);
+      if (!ohne.length) return bAusteilen(raum, ctx);
+      nochWarten(raum, "b", ohne, 6000, () => bAusteilen(raum, ctx));
+    }
   } else if (["bKarte", "bStehen", "bVerdoppeln", "bTeilen"].includes(typ)) {
     if (b.phase !== "spielen" || b.dran?.id !== id) return;
     const haende = b.haende[id], h = haende[b.dran.h];
@@ -408,9 +445,9 @@ module.exports = {
       konto: d.konto,
       bilanz: d.bilanz,
       ticker: d.ticker,
-      roulette: { phase: r.phase, einsaetze: r.einsaetze, bereit: r.bereit, zahl: r.phase === "setzen" ? null : r.zahl, verlauf: r.verlauf, gewinne: r.phase === "ergebnis" ? r.gewinne : {}, nr: r.nr, restMs: rest("r"), letzte: Object.keys(r.letzte) },
+      roulette: { phase: r.phase, einsaetze: r.einsaetze, naechste: r.naechste || {}, bereit: r.bereit, zahl: r.phase === "setzen" ? null : r.zahl, verlauf: r.verlauf, gewinne: r.phase === "ergebnis" ? r.gewinne : {}, nr: r.nr, restMs: rest("r"), letzte: Object.keys(r.letzte) },
       blackjack: {
-        phase: b.phase, einsatz: b.einsatz, bereit: b.bereit, nr: b.nr, restMs: rest("b"), dran: b.dran, letzte: b.letzte, neuGemischt: b.neuGemischt,
+        phase: b.phase, einsatz: b.einsatz, naechste: b.naechste || {}, bereit: b.bereit, nr: b.nr, restMs: rest("b"), dran: b.dran, letzte: b.letzte, neuGemischt: b.neuGemischt,
         dealer: verdeckt ? [b.dealer[0], null] : b.dealer, dealerWert: b.dealer.length ? handWert(verdeckt ? [b.dealer[0]] : b.dealer).summe : null, dealerBJ: !!b.dealerBJ,
         haende: Object.fromEntries(Object.entries(b.haende).map(([id, l]) => [id, l.map((h) => ({ karten: h.karten, einsatz: h.einsatz, fertig: h.fertig, verdoppelt: !!h.verdoppelt, ergebnis: h.ergebnis || null, rueck: h.rueck || 0, wert: handWert(h.karten).summe, weich: handWert(h.karten).weich, bj: istBJ(h), kannTeilen: l.length === 1 && h.karten.length === 2 && punkt(h.karten[0]) === punkt(h.karten[1]), kannVerdoppeln: h.karten.length === 2 && !h.asseGeteilt }))])),
       },

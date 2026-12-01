@@ -140,6 +140,19 @@
   function chipBinden(box) {
     $$("[data-chip]", box).forEach((b) => (b.onclick = () => { chip = +b.dataset.chip; GN.speicher("casinoChip", chip); Ton.klick(); $$("[data-chip]", box).forEach((x) => x.classList.toggle("aktiv", +x.dataset.chip === chip)); }));
   }
+  // Ein paar Chips fliegen vom Tisch zum Ziel (Gewinn) – mit wenig Bewegung nur ein kurzes Aufleuchten
+  function chipsFliegen(ziel, n = 4) {
+    if (!ziel || matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.animationen === "aus") return;
+    const zr = ziel.getBoundingClientRect(), tisch = $(".bj-filz, .rl-filz")?.getBoundingClientRect() || zr;
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement("i");
+      c.className = `cs-flug cs-chip mini ${chipKlasse(CHIPS[Math.min(CHIPS.length - 1, i % 4 + 1)])}`;
+      const sx = tisch.left + tisch.width * (0.4 + Math.random() * 0.2), sy = tisch.top + tisch.height * 0.25;
+      c.style.cssText = `left:${sx}px;top:${sy}px;--dx:${zr.left + zr.width / 2 - sx}px;--dy:${zr.top + zr.height / 2 - sy}px;animation-delay:${i * 0.08}s`;
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 1400);
+    }
+  }
   function uhrText(ms) { return ms > 0 ? `${Math.ceil(ms / 1000)} s` : ""; }
 
   // =============================================================
@@ -199,9 +212,10 @@
         f.style.setProperty("--lq", `${r0} / ${c} / span ${rs} / span ${cs}`);
         f.style.setProperty("--lh", `${hr} / ${hc} / span ${hrs} / span ${hcs}`);
         f.onclick = () => {
-          if (GN.zustand?.roulette?.phase !== "setzen") return;
+          const vor = GN.zustand?.roulette?.phase !== "setzen";
           Ton.klick?.(); navigator.vibrate?.(15);
           GN.aktion("rSetzen", { art: f.dataset.art, wert: f.dataset.wert === "" ? null : +f.dataset.wert, betrag: chip });
+          if (vor) GN.toast?.("Für die nächste Runde vorgemerkt");
         };
       });
       chipBinden(box);
@@ -210,10 +224,21 @@
       $("#rlDrehen").onclick = () => { Ton.abgeben?.(); GN.aktion("rDrehen"); };
       // Rad ohne Animation auf die letzte Zahl stellen
       radStellen(r.verlauf?.[0] ?? 0, false);
+      // 3D-Rad (Kugel rollt wirklich), sonst bleibt das flache Rad
+      rad3d?.entsorgen?.(); rad3d = null;
+      if (window.Roulette3D?.moeglich() && GN.speicher("rlAnsicht") !== "2d") {
+        const huelle = $(".rl-rad", box);
+        window.Roulette3D.einhaengen(huelle, { rot: M().rot || [], rad: RAD }).then((k) => {
+          if (!huelle.isConnected) return k.entsorgen();
+          rad3d = k; huelle.classList.add("drei");
+          k.stellen(GN.zustand?.roulette?.verlauf?.[0] ?? 0, false);
+        }).catch(() => {});
+      }
     }
     // Einsätze auf dem Brett
     const meine = Object.fromEntries((r.einsaetze[ich] || []).map((w) => [schluessel(w.art, w.wert), w.betrag]));
     const fremd = {};
+    const vorgemerkt = Object.fromEntries((r.naechste?.[ich] || []).map((w) => [schluessel(w.art, w.wert), w.betrag]));
     for (const [id, l] of Object.entries(r.einsaetze)) if (id !== ich) for (const w of l) fremd[schluessel(w.art, w.wert)] = (fremd[schluessel(w.art, w.wert)] || 0) + 1;
     const gewonnen = r.phase === "ergebnis" ? r.zahl : null;
     $$(".rl-f", box).forEach((f) => {
@@ -222,9 +247,10 @@
       const t = m ? (m >= 1000 ? (m / 1000).toLocaleString("de-DE") + "k" : m) : "";
       if (e.textContent !== String(t)) { e.textContent = t; e.className = `rl-einsatz ${m ? "da " + chipKlasse(CHIPS.filter((c) => c <= m).pop() || 10) : ""}`; }
       $(".rl-fremd", f).textContent = fremd[k] ? "●".repeat(Math.min(3, fremd[k])) : "";
+      f.classList.toggle("vorgemerkt", !!vorgemerkt[k]);
       const sieg = gewonnen != null && f.dataset.art === "zahl" && +f.dataset.wert === gewonnen;
       f.classList.toggle("sieg", sieg);
-      f.disabled = r.phase !== "setzen";
+      f.classList.toggle("gesperrt", r.phase !== "setzen");
     });
     // Rad drehen bei neuer Runde
     if (r.phase === "dreht" && rad.nr !== r.nr) {
@@ -238,7 +264,7 @@
       if (rad.nr !== r.nr) { rad.nr = r.nr; radStellen(r.zahl, false); }
       const g = r.gewinne[ich];
       const farbe = r.zahl === 0 ? "🟢" : istRot(r.zahl) ? "🔴" : "⚫";
-      if (g && g.rueck > 0) { GN.fx?.knall?.(`${farbe} ${r.zahl}`, 2, `Du gewinnst ${D(g.rueck)}`); Ton.richtig?.(); if (g.rueck - g.einsatz >= 1000) GN.fx?.konfetti?.(); }
+      if (g && g.rueck > 0) { GN.fx?.knall?.(`${farbe} ${r.zahl}`, 2, `Du gewinnst ${D(g.rueck)}`); Ton.richtig?.(); chipsFliegen($(".cs-konto"), 5); if (g.rueck - g.einsatz >= 1000) GN.fx?.konfetti?.(); }
       else { GN.fx?.knall?.(`${farbe} ${r.zahl}`, 1, g ? "Diesmal nicht" : ""); if (g) Ton.falsch?.(); }
     }
     // Status
@@ -262,7 +288,9 @@
     const ende = Date.now() + ms;
     uhrTimer = setInterval(() => { const u = $(".rl-uhr"); if (!u || GN.zustand?.roulette?.phase !== "setzen") return clearInterval(uhrTimer); u.textContent = `⏱️ ${uhrText(ende - Date.now())}`; }, 500);
   }
+  let rad3d = null;
   function radStellen(zahl, animiert) {
+    if (rad3d) rad3d.stellen(zahl, animiert, 8.5 * T());
     const teil = $(".rl-drehteil"), bahn = $(".rl-bahn"), kugel = $(".rl-kugel");
     if (!teil || !bahn) return;
     const idx = RAD.indexOf(zahl);
@@ -291,14 +319,24 @@
   // =============================================================
   //  Blackjack
   // =============================================================
-  function karteHtml(k, neu) {
-    return `<div class="bj-karte ${neu ? "neu" : ""}">${k ? GN.skKarte(k) : GN.skRuecken()}</div>`;
+  // Neue Karten fliegen nacheinander aus dem Schlitten (Verzögerung je Karte), verdeckte drehen sich beim Aufdecken
+  let austeilIdx = 0;
+  function karteHtml(k, neu, aufdecken) {
+    const v = neu ? ` style="--v:${(austeilIdx++ * 0.22).toFixed(2)}s"` : "";
+    return `<div class="bj-karte ${neu ? "neu" : ""} ${aufdecken ? "aufdecken" : ""}"${v}>${k ? GN.skKarte(k) : GN.skRuecken()}</div>`;
   }
   function handHtml(schl, karten) {
     const alt = bjKarten[schl] || 0;
     bjKarten[schl] = karten.length;
     return karten.map((k, i) => karteHtml(k, i >= alt)).join("");
   }
+  // Punkte groß und eindeutig: grün bei 21, rot über 21, „weich“ bei Ass als 11
+  function punkteHtml(wert, { bj, weich, unklar } = {}) {
+    if (wert == null) return "";
+    const kl = bj ? "bj" : wert > 21 ? "ueber" : wert === 21 ? "einundzwanzig" : "";
+    return `<span class="bj-punkte ${kl}" title="Punkte">${bj ? "BJ" : wert}${unklar ? "<small>+?</small>" : ""}</span>${weich && wert < 21 && !bj ? `<span class="bj-weich">weich</span>` : ""}`;
+  }
+  const chipStapel = (betrag, extra = "") => `<span class="bj-chips ${extra}" title="Einsatz"><i class="cs-chip mini ${chipKlasse(CHIPS.filter((c) => c <= betrag).pop() || 10)}"></i>${D(betrag)}</span>`;
   const ERG = { blackjack: "♠️ Blackjack!", gewonnen: "✅ Gewonnen", push: "🤝 Unentschieden", ueber: "💥 Über 21", verloren: "❌ Verloren" };
   function blackjack(z, box) {
     const b = z.blackjack, ich = GN.ich;
@@ -312,6 +350,7 @@
       bjKarten = {};
     }
     if (b.phase === "setzen" && bjKarten._nr !== b.nr) { bjKarten = { _nr: b.nr }; }
+    austeilIdx = 0;
     // Dealer
     const dh = b.dealer || [];
     const dKey = "dealer:" + dh.map((k) => (k ? k.farbe + k.wert : "x")).join();
@@ -319,24 +358,28 @@
     if (dBox.dataset.k !== dKey) {
       dBox.dataset.k = dKey;
       const altZahl = bjKarten.dealer || 0;
-      // verdeckte Karte, die aufgedeckt wird, gilt nicht als neu
-      dBox.innerHTML = dh.map((k, i) => karteHtml(k, i >= altZahl)).join("");
+      const warVerdeckt = bjKarten.dealerVerdeckt;
+      // verdeckte Karte, die aufgedeckt wird, dreht sich um
+      dBox.innerHTML = dh.map((k, i) => karteHtml(k, i >= altZahl, i === 1 && warVerdeckt && k)).join("");
+      bjKarten.dealerVerdeckt = dh[1] === null;
       bjKarten.dealer = dh.length;
       if (dh.length > 2 || (dh[1] && altZahl === 2)) Ton.klick?.();
     }
-    $("#bjDealerWert").textContent = b.dealerWert != null ? (b.phase === "spielen" ? `${b.dealerWert} + ?` : b.dealerWert > 21 ? `${b.dealerWert} 💥` : b.dealerWert) : "";
+    const dw = punkteHtml(b.dealerWert, { unklar: b.phase === "spielen", bj: b.dealerBJ });
+    if ($("#bjDealerWert").innerHTML !== dw) $("#bjDealerWert").innerHTML = dw;
     // Plätze
-    const ids = [...new Set([...(b.phase === "setzen" ? Object.keys(b.einsatz) : Object.keys(b.haende)), ich])];
+    const ids = [...new Set([...(b.phase === "setzen" ? Object.keys(b.einsatz) : Object.keys(b.haende)), ...Object.keys(b.naechste || {}), ich])];
     ids.sort((x, y) => (x === ich) - (y === ich));
     const pHtml = ids.map((id) => {
       const s = GN.spieler(id), haende = b.haende[id];
       const dran = b.dran?.id === id;
       const inhalt = haende ? haende.map((h, i) => `<div class="bj-h ${dran && b.dran.h === i ? "dran" : ""} ${h.ergebnis || ""}">
           <div class="bj-hand">${handHtml(id + ":" + i, h.karten)}</div>
-          <div class="bj-wert">${h.bj ? "Blackjack" : h.wert + (h.weich && h.wert < 21 ? " (weich)" : "")} · ${D(h.einsatz)}${h.verdoppelt ? " ×2" : ""}</div>
+          <div class="bj-wert">${punkteHtml(h.wert, { bj: h.bj, weich: h.weich })}${chipStapel(h.einsatz, h.verdoppelt ? "doppelt" : "")}</div>
           ${h.ergebnis ? `<div class="bj-erg">${ERG[h.ergebnis]}${h.rueck ? ` +${D(h.rueck)}` : ""}</div>` : ""}</div>`).join("")
-        : `<div class="bj-leer">${b.einsatz[id] ? `<span class="cs-chip gross ${chipKlasse(CHIPS.filter((c) => c <= b.einsatz[id]).pop() || 10)}">${D(b.einsatz[id])}</span>${b.bereit.includes(id) ? "<small>✓ bereit</small>" : ""}` : id === ich ? "<small>Setz einen Einsatz</small>" : ""}</div>`;
-      return `<div class="bj-platz ${id === ich ? "ich" : ""} ${dran ? "dran" : ""}"><div class="bj-name">${s.avatar} ${esc(id === ich ? "Du" : s.name)}</div>${inhalt}</div>`;
+        : `<div class="bj-leer">${b.einsatz[id] ? `<span class="cs-chip gross ${chipKlasse(CHIPS.filter((c) => c <= b.einsatz[id]).pop() || 10)}" data-chipwert="${b.einsatz[id]}">${D(b.einsatz[id])}</span>${b.bereit.includes(id) ? "<small>✓ bereit</small>" : ""}` : id === ich ? `<small>${b.phase === "setzen" ? "Setz einen Einsatz" : b.naechste?.[ich] ? "Nächste Runde bist du dabei" : "Du schaust zu"}</small>` : ""}</div>`;
+      const vor = b.naechste?.[id] ? `<div class="bj-vor">Nächste Runde: ${chipStapel(b.naechste[id])}</div>` : "";
+      return `<div class="bj-platz ${id === ich ? "ich" : ""} ${dran ? "dran" : ""}"><div class="bj-name">${s.avatar} ${esc(id === ich ? "Du" : s.name)}</div>${inhalt}${vor}</div>`;
     }).join("");
     const pBox = $("#bjPlaetze");
     if (pBox.dataset.html !== pHtml) {
@@ -350,7 +393,7 @@
       const l = b.haende[ich];
       if (l) {
         const einsatz = l.reduce((a, h) => a + h.einsatz, 0), rueck = l.reduce((a, h) => a + h.rueck, 0);
-        if (rueck > einsatz) { GN.fx?.knall?.(l.some((h) => h.bj) ? "♠️ BLACKJACK" : "✅ Gewonnen", 2, `+${D(rueck)}`); Ton.richtig?.(); }
+        if (rueck > einsatz) { GN.fx?.knall?.(l.some((h) => h.bj) ? "♠️ BLACKJACK" : "✅ Gewonnen", 2, `+${D(rueck)}`); Ton.richtig?.(); chipsFliegen($(".bj-platz.ich"), Math.min(8, 3 + Math.round(Math.log10(rueck)))); }
         else if (rueck === einsatz) GN.fx?.knall?.("🤝 Unentschieden", 1, "Einsatz zurück");
         else { GN.fx?.knall?.(b.dealerBJ ? "🎩 Dealer-Blackjack" : "❌ Verloren", 1, ""); Ton.falsch?.(); }
       }
@@ -374,6 +417,11 @@
       st = `<p class="leise">${s.avatar} ${esc(s.name)} ist dran${GN.wartePunkte()}</p>`;
     } else if (b.phase === "dealer") st = `<p class="leise">🎩 Der Dealer zieht${GN.wartePunkte()}</p>`;
     else st = `<p class="leise">Nächste Runde gleich …</p>`;
+    // Wer gerade nicht spielt, kann für die nächste Runde schon setzen
+    if (b.phase !== "setzen" && !(b.phase === "spielen" && b.dran?.id === ich)) {
+      const vor = b.naechste?.[ich] || 0;
+      st += `<div class="bj-vormerken">${chipLeiste("bjChips")}<div class="bj-knoepfe"><button class="btn zweit klein" id="bjVor">➕ ${D(chip)} für die nächste Runde</button>${vor ? `<button class="btn zweit klein" id="bjVorLeer">↩️ ${D(vor)} zurück</button>` : ""}</div></div>`;
+    }
     const sBox = $("#bjSteuer");
     if (sBox.dataset.html !== st) {
       sBox.dataset.html = st; sBox.innerHTML = st;
@@ -387,6 +435,8 @@
       $("#bjStehen")?.addEventListener("click", () => GN.aktion("bStehen"));
       $("#bjDoppel")?.addEventListener("click", () => GN.aktion("bVerdoppeln"));
       $("#bjTeilen")?.addEventListener("click", () => GN.aktion("bTeilen"));
+      $("#bjVor")?.addEventListener("click", () => { Ton.klick(); GN.aktion("bEinsatz", Math.min(10000, (GN.zustand.blackjack.naechste?.[GN.ich] || 0) + chip)); GN.toast?.("Für die nächste Runde vorgemerkt"); });
+      $("#bjVorLeer")?.addEventListener("click", () => GN.aktion("bEinsatz", 0));
     }
   }
 
