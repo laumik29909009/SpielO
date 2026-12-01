@@ -495,7 +495,7 @@ function botVerschieben(d, pid) {
 module.exports = {
   meta: () => ({
     // Umriss-Karten (Welt) schicken ihre Umrisse nicht mit, der Browser lädt sie bei Bedarf (/feldzug/<id>.json)
-    karten: Object.values(KARTEN).map((k) => ({ id: k.id, name: k.name, text: k.text, spieler: k.spieler, breite: k.breite, hoehe: k.hoehe, kontinente: k.kontinente, seewege: k.seewege, form: k.form || "raster",
+    karten: Object.values(KARTEN).map((k) => ({ id: k.id, name: k.name, text: k.text, quelle: k.quelle, spieler: k.spieler, breite: k.breite, hoehe: k.hoehe, kontinente: k.kontinente, seewege: k.seewege, form: k.form || "raster",
       gebiete: k.form === "umriss" ? k.gebiete.map(({ umriss, ...g }) => g) : k.gebiete })),
     farben: FARBEN, symbole: SYMBOLE,
   }),

@@ -19,7 +19,8 @@ node scripts/fragen-pruefen.js [--kurz]             # Quizfragen auf Dubletten/z
 node scripts/rundgang.js [URL] [--bilder]           # alle Spiele am Handy starten: Fehler, 404, seitliches Scrollen (Server muss laufen)
 python3 scripts/bilder_import.py                    # Quartett-Bilder aus bilder-eingang/ übernehmen
 python3 scripts/feldzug-modelle.py <KayKit-Ordner>  # Feldzug-3D-Modelle (KayKit Medieval Hexagon, CC0) → public/feldzug3d/
-python3 scripts/feldzug-welt.py <ne_50m_admin_0_countries.geojson> [--bild x.png]  # Feldzug-Weltkarte aus Natural Earth → daten/feldzug/welt.json (braucht shapely)
+python3 scripts/feldzug-welt.py <quelle.geojson> [--karte welt|europa|deutschland|laendle] [--bild x.png]  # Feldzug-Umrisskarten → daten/feldzug/<karte>.json (Quellen im Skriptkopf, braucht shapely)
+node scripts/anmeldung-pruefen.js                   # Selbsttest Google-Anmeldung (ohne Netz)
 node scripts/kreuz-daten.js                         # Kreuz & Quiz: vollständige Antwortlisten aus Wikidata → daten/kreuz/wikidata.json (Proxy-Variablen wie unten)
 ```
 
@@ -44,7 +45,7 @@ Testen geschieht über zwei Wege (Skripte nicht im Repo, bei Bedarf neu schreibe
 - 3D-Ansichten: `public/spiele/*-3d.js` (Three.js, mit 2D-Rückfall ohne WebGL). Feldzug-3D lädt eigene Kompakt-Modelle aus `public/feldzug3d/` (kein GLTFLoader nötig; Teamfarbe wird pro Spieler eingefärbt).
 - `public/ayris.js`: Spielgeld-Konto „Ayris“ (Д) fürs Casino, nur im Gerät (localStorage).
 
-**Daten:** `daten/quiz/` (Katalog für Wissensduell, Millionenfrage, Quizwand; `katalog.js` führt `fragen.js`, `fragen-neu.js`, `fragen-ue18.js` zusammen, Ü18 abschaltbar), `daten/slf/` (Wortlisten + Prüfregeln für den Stadt-Land-Fluss-Schiedsrichter über Wikipedia), `daten/kreuz/` (Raster, Prüfung über Wikidata ohne API-Schlüssel), `daten/feldzug/karten.js` (Karten als Sechseck-Text-Raster, ein Zeichen = ein Gebiet, Nachbarschaften werden berechnet; dazu die Weltkarte `welt.json` mit echten Umrissen, die der Browser bei Bedarf über `/feldzug/welt.json` lädt).
+**Daten:** `daten/quiz/` (Katalog für Wissensduell, Millionenfrage, Quizwand; `katalog.js` führt `fragen.js`, `fragen-neu.js`, `fragen-ue18.js` zusammen, Ü18 abschaltbar), `daten/slf/` (Wortlisten + Prüfregeln für den Stadt-Land-Fluss-Schiedsrichter über Wikipedia), `daten/kreuz/` (Raster, Prüfung über Wikidata ohne API-Schlüssel), `daten/feldzug/karten.js` (Karten als Sechseck-Text-Raster, ein Zeichen = ein Gebiet, Nachbarschaften werden berechnet; dazu Umrisskarten mit echten Grenzen `welt.json`, `europa.json`, `deutschland.json`, `laendle.json` (Liste `UMRISS` in `karten.js`), die der Browser bei Bedarf über `/feldzug/<id>.json` lädt; BKG-Grenzen brauchen den Quellenhinweis `quelle`).
 
 **Dauerhafte Daten (`datenbank.js`, Supabase):** nur aktiv mit den Umgebungsvariablen `SUPABASE_URL` + `SUPABASE_SECRET` (geheimer Schlüssel `sb_secret_…`, nur auf dem Server, Header `apikey`). Speichert Beliebtheit, gemeldete Fragen, die Casino-Bestenliste und Spielstände (Profil; Schlüssel = SHA-256 des Spielstand-Codes, ein älterer Stand überschreibt nie einen neueren); ohne Variablen Rückfall auf Dateien im Temp-Ordner. Tabellen: `daten/supabase.sql` einmal im Supabase-SQL-Editor ausführen. Spieler-IDs (dienen beim Wiederbeitreten als Ausweis) nie an andere Clients schicken.
 

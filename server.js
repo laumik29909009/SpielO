@@ -409,8 +409,10 @@ function adminOk(req, res) {
   return true;
 }
 app.get("/admin", (_req, res) => res.set("Cache-Control", "no-store").set("X-Robots-Tag", "noindex").sendFile(path.join(__dirname, "admin", "index.html")));
-app.get("/api/admin/status", (req, res) => {
+let tabellen = { zeit: 0, stand: null };
+app.get("/api/admin/status", async (req, res) => {
   if (!adminOk(req, res)) return;
+  if (DB.aktiv && Date.now() - tabellen.zeit > 5 * 60 * 1000) tabellen = { zeit: Date.now(), stand: await DB.tabellenPruefen() };
   const liste = Object.values(raeume).map((r) => {
     const sp = Object.values(r.spieler);
     return {
@@ -427,6 +429,7 @@ app.get("/api/admin/status", (req, res) => {
     gespielt: Object.entries(GESPIELT).map(([id, n]) => ({ id, titel: SPIELE[id]?.meta?.titel || id, n })).sort((a, b) => b.n - a.n),
     meldungen: MELDUNGEN.slice().reverse(),
     wartung: !!WARTUNG, imAufbau: IM_AUFBAU,
+    datenbank: { aktiv: DB.aktiv, tabellen: tabellen.stand },
   });
 });
 app.delete("/api/admin/meldung", express.json(), (req, res) => {

@@ -3,9 +3,11 @@
 Feldzug: eigene Weltkarte aus den Landesgrenzen von Natural Earth (gemeinfrei) bauen.
 Eigene Einteilung in 46 Gebiete und 6 Kontinente (kein Nachbau eines geschützten Spielbretts).
 
-Aufruf:  python3 scripts/feldzug-welt.py <ne_50m_admin_0_countries.geojson> [--bild vorschau.png]
-Quelle:  https://github.com/nvkelso/natural-earth-vector (geojson/ne_50m_admin_0_countries.geojson)
-Ergebnis: daten/feldzug/welt.json  (Umrisse in Karten-Einheiten, Nachbarn, Seewege, Mittelpunkte)
+Aufruf:  python3 scripts/feldzug-welt.py <quelle.geojson> [--karte welt|europa|deutschland|laendle] [--bild vorschau.png]
+Quellen: welt, europa:  Natural Earth ne_50m_admin_0_countries.geojson (gemeinfrei, github.com/nvkelso/natural-earth-vector)
+         deutschland:   geoBoundaries DEU ADM2 (Regierungsbezirke), laendle: DEU ADM3 (Kreise) – © GeoBasis-DE / BKG, dl-de/by-2-0
+                        (www.geoboundaries.org/api/current/gbOpen/DEU/ADM2/ → simplifiedGeometryGeoJSON)
+Ergebnis: daten/feldzug/<karte>.json  (Umrisse in Karten-Einheiten, Nachbarn, Seewege, Mittelpunkte)
 """
 import json, math, os, sys
 from shapely.geometry import shape, box, mapping, Polygon, MultiPolygon, LineString
@@ -15,7 +17,11 @@ if len(sys.argv) < 2:
     sys.exit(__doc__)
 QUELLE = sys.argv[1]
 BILD = sys.argv[sys.argv.index("--bild") + 1] if "--bild" in sys.argv else None
-ZIEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "daten", "feldzug", "welt.json")
+KARTE = sys.argv[sys.argv.index("--karte") + 1] if "--karte" in sys.argv else "welt"
+ZIEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "daten", "feldzug", KARTE + ".json")
+# Einstellungen je Karte: Eigenschaft mit dem Namen/Code, Abstand für „Nachbarn“ (Grad), kleinste Inselfläche (Grad²)
+NAME, SCHLUESSEL, NACHBAR_ABSTAND, MIN_FLAECHE = "Weltkarte", "ADM0_A3", 0.15, 0.35
+QUELLE_TEXT = "Landesgrenzen: Natural Earth (gemeinfrei); Einteilung: SpielO"
 
 # ---------- Kontinente: Name, Bonus, Farbe (für Ränder/Legende) ----------
 KONTINENTE = {
@@ -91,11 +97,155 @@ SEEWEGE = [
     ("mittelam", "usaO"), ("skandinavien", "mitteleuropa"), ("nahost", "suedeuropa"), ("inselwelt", "china"), ("japan", "china"), ("persien", "nahost"),
 ]
 
-# ---------- Länder einlesen ----------
+# ---------- Europa (Natural Earth, Ländercodes) ----------
+if KARTE == "europa":
+    NAME, NACHBAR_ABSTAND, MIN_FLAECHE = "Europa", 0.08, 0.05
+    KONTINENTE = {
+        "nord": ("Skandinavien", 3, "#6c9bd2"), "brit": ("Britische Inseln", 2, "#8a6fb5"), "west": ("Westeuropa", 3, "#d9a441"),
+        "sued": ("Südeuropa", 3, "#c0563f"), "mitte": ("Mitteleuropa", 5, "#4f9a5a"), "ost": ("Osteuropa", 4, "#b8863b"), "balkan": ("Balkan", 4, "#3f9ba0"),
+    }
+    GEBIETE = [
+        ("island", "Island", "nord", [("ISL", None)]),
+        ("norwegen", "Norwegen", "nord", [("NOR", B(4, 57, 32, 71.5))]),
+        ("schweden", "Schweden", "nord", [("SWE", None)]),
+        ("finnland", "Finnland", "nord", [("FIN", None)]),
+        ("daenemark", "Dänemark", "nord", [("DNK", B(7, 54, 16, 58))]),
+        ("irland", "Irland", "brit", [("IRL", None), ("GBR", B(-8.5, 53.9, -5.3, 55.4))]),
+        ("schottland", "Schottland", "brit", [("GBR", B(-9, 55.05, 2, 61))]),
+        ("england", "England & Wales", "brit", [("GBR", B(-6, 49, 2, 55.05)), ("IMN", None)]),
+        ("frankreichN", "Nordfrankreich", "west", [("FRA", B(-5.5, 46.4, 9, 51.5))]),
+        ("frankreichS", "Südfrankreich", "west", [("FRA", B(-2, 41, 10, 46.4)), ("MCO", None), ("AND", None)]),
+        ("benelux", "Benelux", "west", [("BEL", None), ("NLD", None), ("LUX", None)]),
+        ("schweiz", "Schweiz", "west", [("CHE", None), ("LIE", None)]),
+        ("portugal", "Portugal", "sued", [("PRT", B(-10, 36, -6, 42.5))]),
+        ("spanien", "Spanien", "sued", [("ESP", B(-10, 35.5, 5, 44.5))]),
+        ("italienN", "Norditalien", "sued", [("ITA", B(6, 42.2, 14, 47.5)), ("SMR", None), ("VAT", None)]),
+        ("italienS", "Süditalien", "sued", [("ITA", B(8, 36, 19, 42.2)), ("MLT", None)]),
+        ("deutschlandN", "Norddeutschland", "mitte", [("DEU", B(5, 50.6, 15.5, 55.5))]),
+        ("deutschlandS", "Süddeutschland", "mitte", [("DEU", B(5, 47, 15.5, 50.6))]),
+        ("polen", "Polen", "mitte", [("POL", None)]),
+        ("tschechien", "Tschechien", "mitte", [("CZE", None)]),
+        ("oesterreich", "Österreich", "mitte", [("AUT", None)]),
+        ("ungarn", "Ungarn & Slowakei", "mitte", [("HUN", None), ("SVK", None)]),
+        ("baltikum", "Baltikum", "ost", [("EST", None), ("LVA", None), ("LTU", None)]),
+        ("belarus", "Belarus", "ost", [("BLR", None)]),
+        ("ukraineW", "Westukraine", "ost", [("UKR", B(22, 44, 31, 53))]),
+        ("ukraineO", "Ostukraine", "ost", [("UKR", B(31, 44, 41, 53))]),
+        ("russland", "Westrussland", "ost", [("RUS", B(19, 43, 45, 69))]),
+        ("kroatien", "Kroatien & Bosnien", "balkan", [("SVN", None), ("HRV", None), ("BIH", None)]),
+        ("serbien", "Serbien & Montenegro", "balkan", [("SRB", None), ("MNE", None), ("KOS", None), ("MKD", None)]),
+        ("rumaenien", "Rumänien & Moldau", "balkan", [("ROU", None), ("MDA", None)]),
+        ("bulgarien", "Bulgarien", "balkan", [("BGR", None)]),
+        ("griechenland", "Griechenland & Albanien", "balkan", [("GRC", B(19, 34.5, 29, 42)), ("ALB", None)]),
+        ("tuerkei", "Türkei", "balkan", [("TUR", B(25, 35, 45, 43)), ("CYP", None), ("CYN", None)]),
+    ]
+    SEEWEGE = [("island", "norwegen"), ("island", "schottland"), ("schottland", "norwegen"), ("irland", "england"), ("england", "frankreichN"),
+               ("england", "benelux"), ("daenemark", "norwegen"), ("daenemark", "schweden"), ("schweden", "baltikum"), ("finnland", "baltikum"),
+               ("italienS", "griechenland"), ("frankreichS", "italienS"), ("spanien", "italienS"), ("russland", "tuerkei")]
+
+# ---------- Deutschland (Regierungsbezirke; Stadtstaaten mit dem Umland zusammen) ----------
+if KARTE == "deutschland":
+    NAME, SCHLUESSEL, NACHBAR_ABSTAND, MIN_FLAECHE = "Deutschland", "shapeName", 0.02, 0.004
+    QUELLE_TEXT = "Grenzen: © GeoBasis-DE / BKG, dl-de/by-2-0 (über geoBoundaries); Einteilung: SpielO"
+    KONTINENTE = {
+        "nord": ("Norden", 4, "#6c9bd2"), "west": ("Nordrhein-Westfalen", 3, "#d9a441"), "mitte": ("Mitte", 4, "#8a6fb5"),
+        "ost": ("Osten", 4, "#c0563f"), "bw": ("Baden-Württemberg", 2, "#4f9a5a"), "bayern": ("Bayern", 4, "#3f9ba0"),
+    }
+    n = lambda *namen: [(x, None) for x in namen]
+    GEBIETE = [
+        ("sh", "Schleswig-Holstein & Hamburg", "nord", n("Schleswig-Holstein", "Hamburg")),
+        ("mv", "Mecklenburg-Vorpommern", "nord", n("Mecklenburg-Vorpommern")),
+        ("weserems", "Weser-Ems & Bremen", "nord", n("Weser-Ems", "Bremen")),
+        ("lueneburg", "Lüneburg", "nord", n("Lüneburg")),
+        ("hannover", "Hannover", "nord", n("Hannover")),
+        ("braunschweig", "Braunschweig", "nord", n("Braunschweig")),
+        ("muenster", "Münster", "west", n("Münster")),
+        ("detmold", "Ostwestfalen", "west", n("Detmold")),
+        ("arnsberg", "Sauerland & Ruhr-Ost", "west", n("Arnsberg")),
+        ("duesseldorf", "Düsseldorf & Niederrhein", "west", n("Düsseldorf")),
+        ("koeln", "Köln & Bonn", "west", n("Köln")),
+        ("kassel", "Nordhessen", "mitte", n("Kassel")),
+        ("giessen", "Mittelhessen", "mitte", n("Gießen")),
+        ("darmstadt", "Südhessen & Frankfurt", "mitte", n("Darmstadt")),
+        ("koblenz", "Koblenz & Westerwald", "mitte", n("Koblenz")),
+        ("trier", "Trier & Eifel", "mitte", n("Trier")),
+        ("pfalz", "Rheinhessen-Pfalz", "mitte", n("Rheinhessen-Pfalz")),
+        ("saarland", "Saarland", "mitte", n("Saarland")),
+        ("brandenburg", "Berlin-Brandenburg", "ost", n("Brandenburg", "Berlin")),
+        ("sachsenanhalt", "Sachsen-Anhalt", "ost", n("Sachsen-Anhalt")),
+        ("thueringen", "Thüringen", "ost", n("Thüringen")),
+        ("leipzig", "Leipzig", "ost", n("Leipzig")),
+        ("dresden", "Dresden & Lausitz", "ost", n("Dresden")),
+        ("chemnitz", "Chemnitz & Erzgebirge", "ost", n("Chemnitz")),
+        ("stuttgart", "Stuttgart & Württemberg", "bw", n("Stuttgart")),
+        ("karlsruhe", "Karlsruhe & Nordbaden", "bw", n("Karlsruhe")),
+        ("freiburg", "Freiburg & Schwarzwald", "bw", n("Freiburg")),
+        ("tuebingen", "Tübingen & Oberschwaben", "bw", n("Tübingen")),
+        ("unterfranken", "Unterfranken", "bayern", n("Unterfranken")),
+        ("oberfranken", "Oberfranken", "bayern", n("Oberfranken")),
+        ("mittelfranken", "Mittelfranken", "bayern", n("Mittelfranken")),
+        ("oberpfalz", "Oberpfalz", "bayern", n("Oberpfalz")),
+        ("niederbayern", "Niederbayern", "bayern", n("Niederbayern")),
+        ("schwaben", "Bayerisch-Schwaben", "bayern", n("Schwaben")),
+        ("oberbayern", "Oberbayern", "bayern", n("Oberbayern")),
+    ]
+    SEEWEGE = []
+
+# ---------- Heimatkarte Baden-Württemberg (Kreise; Stadtkreise mit dem Umland zusammen) ----------
+if KARTE == "laendle":
+    NAME, SCHLUESSEL, NACHBAR_ABSTAND, MIN_FLAECHE = "Ländle", "shapeName", 0.01, 0.002
+    QUELLE_TEXT = "Grenzen: © GeoBasis-DE / BKG, dl-de/by-2-0 (über geoBoundaries); Einteilung: SpielO"
+    KONTINENTE = {
+        "region": ("Region Stuttgart", 4, "#c0563f"), "franken": ("Heilbronn-Franken", 3, "#d9a441"), "ostwue": ("Ostwürttemberg 🏠", 2, "#e07a3f"),
+        "nordbaden": ("Nordbaden", 4, "#6c9bd2"), "suedbaden": ("Südbaden & Schwarzwald", 5, "#4f9a5a"), "alb": ("Alb & Oberschwaben", 4, "#8a6fb5"),
+    }
+    n = lambda *namen: [(x, None) for x in namen]
+    GEBIETE = [
+        ("stuttgart", "Stuttgart", "region", n("Stuttgart, Stadtkreis")),
+        ("boeblingen", "Böblingen", "region", n("Böblingen")),
+        ("esslingen", "Esslingen", "region", n("Esslingen")),
+        ("ludwigsburg", "Ludwigsburg", "region", n("Ludwigsburg")),
+        ("remsmurr", "Rems-Murr", "region", n("Rems-Murr-Kreis")),
+        ("goeppingen", "Göppingen", "region", n("Göppingen")),
+        ("heilbronn", "Heilbronn", "franken", n("Heilbronn, Stadtkreis", "Heilbronn, Landkreis")),
+        ("hohenlohe", "Hohenlohe", "franken", n("Hohenlohekreis")),
+        ("hall", "Schwäbisch Hall", "franken", n("Schwäbisch Hall")),
+        ("maintauber", "Main-Tauber", "franken", n("Main-Tauber-Kreis")),
+        ("ostalb", "Ostalb · Schechingen", "ostwue", n("Ostalbkreis")),
+        ("heidenheim", "Heidenheim", "ostwue", n("Heidenheim")),
+        ("kurpfalz", "Mannheim & Heidelberg", "nordbaden", n("Mannheim, Stadtkreis", "Heidelberg, Stadtkreis", "Rhein-Neckar-Kreis")),
+        ("odenwald", "Neckar-Odenwald", "nordbaden", n("Neckar-Odenwald-Kreis")),
+        ("karlsruhe", "Karlsruhe", "nordbaden", n("Karlsruhe, Stadtkreis", "Karlsruhe, Landkreis")),
+        ("rastatt", "Rastatt & Baden-Baden", "nordbaden", n("Rastatt", "Baden-Baden, Stadtkreis")),
+        ("pforzheim", "Pforzheim & Enzkreis", "nordbaden", n("Pforzheim, Stadtkreis", "Enzkreis")),
+        ("calw", "Calw", "nordbaden", n("Calw")),
+        ("freudenstadt", "Freudenstadt", "nordbaden", n("Freudenstadt")),
+        ("ortenau", "Ortenau", "suedbaden", n("Ortenaukreis")),
+        ("emmendingen", "Emmendingen", "suedbaden", n("Emmendingen")),
+        ("freiburg", "Freiburg & Breisgau", "suedbaden", n("Freiburg im Breisgau, Stadtkreis", "Breisgau-Hochschwarzwald")),
+        ("loerrach", "Lörrach", "suedbaden", n("Lörrach")),
+        ("waldshut", "Waldshut", "suedbaden", n("Waldshut")),
+        ("schwarzwaldbaar", "Schwarzwald-Baar", "suedbaden", n("Schwarzwald-Baar-Kreis")),
+        ("rottweil", "Rottweil", "suedbaden", n("Rottweil")),
+        ("tuttlingen", "Tuttlingen", "suedbaden", n("Tuttlingen")),
+        ("konstanz", "Konstanz", "suedbaden", n("Konstanz")),
+        ("tuebingen", "Tübingen", "alb", n("Tübingen, Landkreis")),
+        ("reutlingen", "Reutlingen", "alb", n("Reutlingen")),
+        ("zollernalb", "Zollernalb", "alb", n("Zollernalbkreis")),
+        ("ulm", "Ulm & Alb-Donau", "alb", n("Ulm, Stadtkreis", "Alb-Donau-Kreis")),
+        ("sigmaringen", "Sigmaringen", "alb", n("Sigmaringen")),
+        ("biberach", "Biberach", "alb", n("Biberach")),
+        ("ravensburg", "Ravensburg", "alb", n("Ravensburg")),
+        ("bodensee", "Bodensee", "alb", n("Bodenseekreis")),
+    ]
+    SEEWEGE = [("konstanz", "bodensee")]  # Fähre über den Bodensee
+
+# ---------- Länder/Bezirke einlesen (gleicher Name mehrfach = Teile zusammenlegen) ----------
 laender = {}
 for f in json.load(open(QUELLE))["features"]:
-    code = f["properties"]["ADM0_A3"]
-    laender[code] = shape(f["geometry"]).buffer(0)
+    code = f["properties"][SCHLUESSEL]
+    g = shape(f["geometry"]).buffer(0)
+    laender[code] = unary_union([laender[code], g]) if code in laender else g
 
 def teil(code, ausschnitt):
     g = laender.get(code)
@@ -114,7 +264,7 @@ for gid, name, kont, teile in GEBIETE:
     # kleine Inselchen weglassen (bleibt das größte Stück)
     polys = list(g.geoms) if isinstance(g, MultiPolygon) else [g]
     groesste = max(p.area for p in polys)
-    polys = [p for p in polys if p.area >= max(0.35, groesste * 0.02)]
+    polys = [p for p in polys if p.area >= min(groesste, max(MIN_FLAECHE, groesste * 0.02))]
     roh[gid] = MultiPolygon(polys) if len(polys) > 1 else polys[0]
 
 # Nachbarn über gemeinsame Grenzen (in Längen/Breiten, vor dem Vereinfachen)
@@ -122,7 +272,7 @@ nachbarn = {gid: set() for gid in roh}
 ids = list(roh)
 for i, a in enumerate(ids):
     for b in ids[i + 1:]:
-        if roh[a].distance(roh[b]) < 0.15:
+        if roh[a].distance(roh[b]) < NACHBAR_ABSTAND:
             nachbarn[a].add(b); nachbarn[b].add(a)
 for a, b in SEEWEGE:
     assert a in roh and b in roh, (a, b)
@@ -161,10 +311,10 @@ while offen:
 assert len(gesehen) == len(GEBIETE), f"nicht alles erreichbar: {set(roh) - gesehen}"
 
 seewege = [[a, b] for a, b in SEEWEGE]
-daten = {"id": "welt", "name": "Weltkarte", "breite": round(BREITE, 2), "hoehe": round(HOEHE, 2),
+daten = {"id": KARTE, "name": NAME, "breite": round(BREITE, 2), "hoehe": round(HOEHE, 2),
          "kontinente": {k: {"name": n, "bonus": b, "farbe": f} for k, (n, b, f) in KONTINENTE.items()},
          "gebiete": ergebnis_gebiete, "seewege": seewege,
-         "quelle": "Landesgrenzen: Natural Earth (gemeinfrei); Einteilung: SpielO"}
+         "quelle": QUELLE_TEXT}
 json.dump(daten, open(ZIEL, "w"), ensure_ascii=False, separators=(",", ":"))
 print(f"{len(ergebnis_gebiete)} Gebiete, {ecken_gesamt} Ecken, {os.path.getsize(ZIEL) // 1024} KB → {ZIEL}")
 for g in ergebnis_gebiete:

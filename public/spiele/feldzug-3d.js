@@ -169,6 +169,8 @@ window.Feldzug3D = (() => {
       meer.rotation.x = -Math.PI / 2; meer.position.set(k.breite / 2, -0.02, k.hoehe / 2); meer.receiveShadow = true;
       sz.add(meer);
       const randMat = new THREE.MeshBasicMaterial({ color: "#14100c", side: THREE.DoubleSide });
+      // Hohe Karten (Deutschland, Ländle) werden kleiner dargestellt als die breite Welt → Schilder/Figuren größer
+      const f = this.kartenFaktor = Math.min(2, Math.max(1, (k.hoehe * 1.75) / k.breite));
       for (const g of k.gebiete) {
         const gruppe = new THREE.Group();
         gruppe.userData.gid = g.id;
@@ -182,11 +184,14 @@ window.Feldzug3D = (() => {
         gruppe.add(new THREE.Mesh(this.randBand(g.umriss, H + 0.015, 0.14), randMat));
         const [mx, my] = g.mitte;
         const schild = this.schild();
-        schild.scale.set(1.9, 1.9, 1);
+        schild.scale.set(1.9 * f, 1.9 * f, 1);
         schild.position.set(mx, H + 1.1, my);
         gruppe.add(schild);
         sz.add(gruppe);
-        this.gebiete[g.id] = { gruppe, land, mat, mitte: [mx, my], schild, umriss: true, gebaeude: null, stufe: null, besitzer: null, t: null, hoch: 0, zielHoch: 0, puls: 0 };
+        // Figurengröße nach Gebietsgröße (Fläche des größten Teils), damit kleine Gebiete nicht überlaufen
+        const flaeche = Math.max(...g.umriss.map((r) => Math.abs(r.reduce((a, [x1, y1], i) => { const [x2, y2] = r[(i + 1) % r.length]; return a + x1 * y2 - x2 * y1; }, 0) / 2)));
+        const figur = Math.max(1.1, Math.min(2.6, Math.sqrt(flaeche) * 0.32)) * Math.min(f, 1.4);
+        this.gebiete[g.id] = { gruppe, land, mat, mitte: [mx, my], schild, umriss: true, figur, gebaeude: null, stufe: null, besitzer: null, t: null, hoch: 0, zielHoch: 0, puls: 0 };
       }
       // Seewege: gestrichelt, über den Kartenrand hinweg (Alaska ↔ Fernost)
       const punkte = [];
@@ -221,6 +226,57 @@ window.Feldzug3D = (() => {
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
       return g;
+    }
+    // Spielfigur „Soldat“ aus Grundformen (Sockel, Körper und Helm in Spielerfarbe, Kopf hautfarben), zu einer Geometrie zusammengefügt
+    soldatGeo(farbe) {
+      const key = "soldat" + farbe;
+      if (this.geoCache[key]) return this.geoCache[key];
+      const teile = [
+        [new THREE.CylinderGeometry(0.34, 0.38, 0.12, 14), 0.06, "#2b2118"],
+        [new THREE.CylinderGeometry(0.17, 0.27, 0.72, 12), 0.48, farbe],
+        [new THREE.SphereGeometry(0.17, 12, 10), 0.98, "#f1c9a0"],
+        [new THREE.ConeGeometry(0.2, 0.26, 12), 1.2, new THREE.Color(farbe).multiplyScalar(0.7).getStyle()],
+      ];
+      const pos = [], nor = [], col = [], c = new THREE.Color();
+      for (const [g0, y, f] of teile) {
+        const g = g0.toNonIndexed(); g.translate(0, y, 0);
+        c.set(f);
+        const P = g.getAttribute("position"), N = g.getAttribute("normal");
+        for (let i = 0; i < P.count; i++) { pos.push(P.getX(i), P.getY(i), P.getZ(i)); nor.push(N.getX(i), N.getY(i), N.getZ(i)); col.push(c.r, c.g, c.b); }
+        g.dispose(); g0.dispose();
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+      geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+      return (this.geoCache[key] = geo);
+    }
+    // Umriss-Karten: eine Figur je Truppe (höchstens 5), ab 10 Truppen steht dahinter eine Burg
+    figurenSetzen(e, gid, t, farbe) {
+      const n = Math.min(5, t), burg = t >= 10, key = `${n}|${burg}|${farbe}`;
+      if (e.figurenKey === key) return;
+      const neu = e.figuren && !ruhig();
+      if (e.figuren) e.gruppe.remove(e.figuren);
+      e.figurenKey = key;
+      const grp = e.figuren = e.gebaeude = new THREE.Group();
+      const [mx, mz] = e.mitte, H = this.landH;
+      const PLATZ = [[0, 0.35], [-0.85, 0.05], [0.85, 0.05], [-0.45, 0.85], [0.45, 0.85]];
+      for (let i = 0; i < n; i++) {
+        const m = new THREE.Mesh(this.soldatGeo(farbe), this.vertexMat());
+        m.castShadow = true; m.userData.gid = gid;
+        m.position.set(PLATZ[i][0], 0, PLATZ[i][1]); m.rotation.y = (hash(i, mx * 7) - 0.5) * 0.8;
+        grp.add(m);
+      }
+      if (burg) {
+        const b = new THREE.Mesh(this.geo("burg", farbe), this.vertexMat());
+        b.scale.setScalar(0.55); b.position.set(0, 0, -0.75); b.castShadow = true; b.userData.gid = gid;
+        grp.add(b);
+      }
+      grp.position.set(mx, H, mz);
+      const s = e.figur;
+      grp.scale.setScalar(neu ? 0.01 : s);
+      e.gruppe.add(grp);
+      if (neu) this.animieren(380, (q) => grp.scale.setScalar(s * (q < 0.7 ? (q / 0.7) * 1.12 : 1.12 - ((q - 0.7) / 0.3) * 0.12)));
     }
     vertexMat() { return (this._vmat ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 })); }
     // Gebäude-Geometrie in Spielerfarbe (Teamteile eingefärbt), zwischengespeichert
@@ -271,7 +327,8 @@ window.Feldzug3D = (() => {
           if (alt && e.grund && !ruhig()) this.farbUebergang(e, c); else e.grund = c;
           if (alt) this.fahne(e, farbe);
         }
-        if (!e.umriss && (e.stufe !== stufe || e.gebaeudeFarbe !== farbe)) {
+        if (e.umriss) this.figurenSetzen(e, gid, x.t, farbe);
+        else if (e.stufe !== stufe || e.gebaeudeFarbe !== farbe) {
           const neu = !!e.gebaeude;
           if (e.gebaeude) e.gruppe.remove(e.gebaeude);
           const m = new THREE.Mesh(this.geo(stufe, farbe), this.vertexMat());
@@ -288,7 +345,7 @@ window.Feldzug3D = (() => {
         const markiert = gid === info.sel || gid === info.ziel;
         const schildKey = `${x.t}|${farbe}|${markiert}`;
         if (e.schildKey !== schildKey) { e.schildKey = schildKey; this.schildMalen(e.schild, x.t, farbe, markiert); }
-        e.schild.position.y = e.umriss ? this.landH + 1.1 : 0.1 + LAND_H + (stufe === "burg" ? 2.55 : stufe === "turm" ? 1.95 : 1.4);
+        e.schild.position.y = e.umriss ? this.landH + e.figur * (x.t >= 10 ? 2.1 : 1.7) : 0.1 + LAND_H + (stufe === "burg" ? 2.55 : stufe === "turm" ? 1.95 : 1.4);
         e.zielHoch = (gid === info.sel ? 0.28 : gid === info.ziel ? 0.14 : 0) * (e.umriss ? 2 : 1);
         e.puls = info.angreifbar.has(gid) ? 1 : info.erreichbar.has(gid) ? 2 : 0;
         e.dunkel = info.dimmen && !info.waehlbar.has(gid) && !info.angreifbar.has(gid) && !info.erreichbar.has(gid) && gid !== info.sel && gid !== info.ziel;
@@ -377,8 +434,9 @@ window.Feldzug3D = (() => {
       this.renderer.setSize(w, h, false);
       if (this.umriss) {
         const f = Math.max(1, Math.min(2.4, 900 / w));
-        for (const e of Object.values(this.gebiete)) e.schild.scale.set(1.9 * f, 1.9 * f, 1);
-        this.schildFaktor = f;
+        const g = f * (this.kartenFaktor || 1);
+        for (const e of Object.values(this.gebiete)) e.schild.scale.set(1.9 * g, 1.9 * g, 1);
+        this.schildFaktor = g;
       }
       this.kamera.aspect = w / h;
       this.kamera.updateProjectionMatrix();

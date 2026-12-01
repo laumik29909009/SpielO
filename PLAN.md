@@ -5,8 +5,9 @@ Offen daraus / neu gefunden:
 - ✅ (01.12.) **Sicherheit: Spieler-IDs gehen an den ganzen Raum** – behoben mit geheimem Schlüssel pro Gerät beim Wiederbeitreten. (seit jeher, `sendeZustand` → `spieler[].id`, `hostId`, Spiel-Ansichten).
   Wer die ID eines Mitspielers kennt, könnte beim Wiederbeitreten dessen Platz übernehmen. Lösung: öffentliche Kennung pro Raum
   im Zustand, geheime ID nur auf dem Server; zentral in `sendeZustand`/`ctx.privat` ersetzen, eingehende Aktionen zurückübersetzen.
-- Supabase: Tabelle `spielstand` aus `daten/supabase.sql` einmal im SQL-Editor anlegen (sonst nur Temp-Datei bis zum Neustart).
-- Feldzug: Truppen als Figuren in 3D, weitere Umriss-Karten (Europa, Deutschland mit echten Grenzen).
+- Supabase: Tabellen aus `daten/supabase.sql` im SQL-Editor anlegen – die Admin-Seite zeigt jetzt oben, ob eine fehlt.
+- ✅ (01.12.) Feldzug: Soldaten-Figuren in 3D, Umriss-Karten Europa, Deutschland (ersetzt Sechseck-Karte) und Heimatkarte „Ländle“ (BW-Kreise).
+  Ideen für weitere: Ostalbkreis mit Gemeinden (braucht Gemeindegrenzen, z. B. BKG VG250), Fantasia als Umrisskarte.
 - **Spieler-Meldung 01.12. (Feldzug, PC 1180×688):** „Beim Truppen Verteilen wird der Zeit-Balken resettet, dabei wirkt das alles verbuggt.“
   → In der Aufstell-/Verstärkungsphase startet der Zug-Timer bei jeder gesetzten Truppe neu. Prüfen: Timer nur bei Spielerwechsel neu starten.
 - **Casino-Bestenliste fälschbar** (Prüfbericht 01.12., Punkt 6): Das Gerät meldet sein Startguthaben selbst (`spiele/casino.js`, Aktion `konto`, bis 1e9) –

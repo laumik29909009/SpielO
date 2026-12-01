@@ -145,7 +145,7 @@
     return [
       {
         id: "karte", wichtig: true, breit: true, icon: "🗺️", titel: "Karte", info: k ? `${k.name} · ${k.gebiete.length} Gebiete` : "",
-        html: `<div class="fz-kartenwahl">${(M().karten || []).map((x) => `<button data-fz="karte" data-wert="${x.id}" class="${x.id === e.karte ? "aktiv" : ""}" ${dis}>${kartenSvg(x.id, true)}<b>${esc(x.name)}</b><small>${esc(x.text)}</small></button>`).join("")}</div>`,
+        html: `<div class="fz-kartenwahl">${(M().karten || []).map((x) => `<button data-fz="karte" data-wert="${x.id}" class="${x.id === e.karte ? "aktiv" : ""}" ${dis}>${kartenSvg(x.id, true)}<b>${esc(x.name)}</b><small>${esc(x.text)}</small></button>`).join("")}</div>${k?.quelle ? `<p class="leise klein-text">${esc(k.quelle)}</p>` : ""}`,
       },
       {
         id: "regeln", wichtig: true, icon: "⚔️", titel: "Regeln", info: `${{ welt: "🌍 Welteroberung", mission: "🎯 Geheime Mission", runden: `⏳ ${e.runden} Runden` }[e.ziel]} · ${e.bots ? e.bots + " Computer" : "ohne Computer"}`,

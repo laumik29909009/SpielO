@@ -106,7 +106,8 @@
   document.body.appendChild(ticker);
   let letzteAnsage = "", letzteZeit = 0;
   GN.ansage = (html) => {
-    const text = String(html || "").replace(/<br\s*\/?>/g, " · ").replace(/<\/(b|span|em|small)>\s*<(b|span|em|small)[^>]*>/g, " · ").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+    let text = String(html || "").replace(/<br\s*\/?>/g, " · ").replace(/<\/(b|span|em|small)>\s*<(b|span|em|small)[^>]*>/g, " · ").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+    if (text.includes("&")) { const t = document.createElement("textarea"); t.innerHTML = text; text = t.value; } // &amp; → & (Anzeige per textContent)
     if (!text || (text === letzteAnsage && Date.now() - letzteZeit < 1500)) return;
     letzteAnsage = text; letzteZeit = Date.now();
     const imSpiel = GN.zustand && GN.zustand.phase !== "lobby" && document.body.dataset.spiel !== "hub";

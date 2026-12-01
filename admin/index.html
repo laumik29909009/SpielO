@@ -137,6 +137,9 @@
       <div class="kopf"><h1>Spiel<span>O</span> Admin</h1>
         <div><span class="leise">Version ${esc(d.version)} · aktualisiert sich alle 5 s</span> <button class="klein" id="abmelden">Abmelden</button></div></div>
       ${d.wartung ? `<p class="fehler">⚠️ Wartungsmodus ist aktiv (config.json).</p>` : ""}
+      ${!d.datenbank?.aktiv ? `<p class="fehler">⚠️ Supabase ist nicht verbunden (SUPABASE_URL / SUPABASE_SECRET fehlen) – Daten gehen beim Neustart verloren.</p>`
+        : Object.entries(d.datenbank.tabellen || {}).some(([, ok]) => !ok) ? `<p class="fehler">⚠️ Supabase-Tabellen fehlen: ${Object.entries(d.datenbank.tabellen).filter(([, ok]) => !ok).map(([t]) => esc(t)).join(", ")} – daten/supabase.sql im SQL-Editor ausführen.</p>`
+        : d.datenbank.tabellen ? `<p class="leise">✅ Supabase: alle Tabellen da (${Object.keys(d.datenbank.tabellen).join(", ")}).</p>` : ""}
       <div class="kacheln">
         <div class="kachel"><b>${d.raeume.length}</b><small>Räume offen</small></div>
         <div class="kachel"><b>${spielerOnline}</b><small>Spieler online</small></div>

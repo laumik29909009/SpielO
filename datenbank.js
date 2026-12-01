@@ -75,6 +75,12 @@ const DB = {
     prefer: "resolution=merge-duplicates,return=minimal",
   }),
   // Kostenlose Supabase-Projekte pausieren bei langer Ruhe → einmal am Tag kurz anfragen
+  // Admin: Welche Tabellen gibt es? (fehlende Tabelle = REST-Fehler 404 → null)
+  async tabellenPruefen() {
+    const namen = ["beliebtheit", "meldungen", "casino_bestenliste", "spielstand"];
+    const da = await Promise.all(namen.map((t) => rest(`${t}?select=*&limit=0`)));
+    return Object.fromEntries(namen.map((t, i) => [t, Array.isArray(da[i])]));
+  },
   wachHalten() {
     if (!aktiv) return;
     const t = setInterval(() => rest("beliebtheit?select=spiel&limit=1"), 24 * 60 * 60 * 1000);

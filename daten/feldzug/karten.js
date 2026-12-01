@@ -38,45 +38,6 @@ const KARTEN = [
     seewege: [["B", "E"], ["D", "I"], ["G", "K"]],
   },
   {
-    id: "deutschland",
-    name: "Deutschland",
-    text: "Die 16 Bundesländer in vier Regionen – für 2 bis 4",
-    spieler: [2, 4],
-    raster: [
-      "........SS.......",
-      ".......SSSMMMM...",
-      "......NHSMMMMMM..",
-      ".....RNNNNMMMMP..",
-      "....NNNNNNNPPPPP.",
-      "...NNNNNNNAAPBPP.",
-      "..WWNNNNNAAAPPPP.",
-      "..WWWWWNNNAAPPP..",
-      "..WWWWWWEETAAXXX.",
-      "...WWWWEEETTXXXX.",
-      "...ZZWEEETTTXXX..",
-      "..ZZZZEEEYYYYY...",
-      "..ZZZZKEEYYYYYY..",
-      "..LLZKKKYYYYYYY..",
-      "...LZKKKYYYYYYY..",
-      "....KKKKKYYYYYY..",
-      ".....KKKKYYYYY...",
-      ".................",
-    ],
-    kontinente: {
-      nord: { name: "Norden", bonus: 3, farbe: "#7fa3c9" },
-      ost: { name: "Osten", bonus: 4, farbe: "#c98f7f" },
-      west: { name: "Westen", bonus: 3, farbe: "#7fae5a" },
-      sued: { name: "Süden", bonus: 2, farbe: "#d8b25c" },
-    },
-    gebiete: {
-      S: ["Schleswig-Holstein", "nord"], H: ["Hamburg", "nord"], R: ["Bremen", "nord"], N: ["Niedersachsen", "nord"], M: ["Mecklenburg-Vorpommern", "nord"],
-      B: ["Berlin", "ost"], P: ["Brandenburg", "ost"], A: ["Sachsen-Anhalt", "ost"], X: ["Sachsen", "ost"], T: ["Thüringen", "ost"],
-      W: ["Nordrhein-Westfalen", "west"], E: ["Hessen", "west"], Z: ["Rheinland-Pfalz", "west"], L: ["Saarland", "west"],
-      K: ["Baden-Württemberg", "sued"], Y: ["Bayern", "sued"],
-    },
-    seewege: [],
-  },
-  {
     id: "fantasia",
     name: "Fantasia",
     text: "Fünf Reiche, 26 Gebiete – für 3 bis 6",
@@ -149,12 +110,17 @@ function aufbereiten(k) {
     gebiete, wasser: null,
   };
 }
-// Weltkarte mit echten Umrissen (erzeugt von scripts/feldzug-welt.py aus Natural Earth, gemeinfrei)
-let WELT = null;
-try {
-  const w = require("./welt.json");
-  WELT = { id: "welt", name: "Weltkarte", text: "46 Gebiete auf 6 Kontinenten – das große Spiel für 2 bis 6", spieler: [2, 6], form: "umriss",
-    breite: w.breite, hoehe: w.hoehe, kontinente: w.kontinente, seewege: w.seewege, gebiete: w.gebiete };
-} catch { WELT = null; }
-const AUFBEREITET = Object.fromEntries([...(WELT ? [["welt", WELT]] : []), ...KARTEN.map((k) => [k.id, aufbereiten(k)])]);
+// Umriss-Karten mit echten Grenzen (erzeugt von scripts/feldzug-welt.py --karte <id>)
+const UMRISS = [
+  ["welt", "46 Gebiete auf 6 Kontinenten – das große Spiel für 2 bis 6", [2, 6]],
+  ["europa", "33 Länder und Landesteile in 7 Regionen – für 2 bis 6", [2, 6]],
+  ["deutschland", "35 Bezirke in 6 Regionen, echte Grenzen – für 2 bis 6", [2, 6]],
+  ["laendle", "Heimatkarte Baden-Württemberg: 36 Kreise rund um die Ostalb – für 2 bis 6", [2, 6]],
+].flatMap(([id, text, spieler]) => {
+  try {
+    const w = require(`./${id}.json`);
+    return [[id, { id, name: w.name, text, quelle: w.quelle, spieler, form: "umriss", breite: w.breite, hoehe: w.hoehe, kontinente: w.kontinente, seewege: w.seewege, gebiete: w.gebiete }]];
+  } catch { return []; }
+});
+const AUFBEREITET = Object.fromEntries([...UMRISS, ...KARTEN.map((k) => [k.id, aufbereiten(k)])]);
 module.exports = { KARTEN: AUFBEREITET, ROH: KARTEN };
