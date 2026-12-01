@@ -7,7 +7,7 @@
 .podest-oben .avatar .figur-bild { display: block; margin: -6px auto; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.35)); }
 
 /* ---------- Editor ---------- */
-dialog.figur-fenster { width: min(1040px, calc(100% - 16px)); max-height: min(94vh, 900px); display: flex; flex-direction: column; }
+dialog.figur-fenster { width: min(1040px, calc(100% - 16px)); max-height: min(94vh, 900px); flex-direction: column; }
 .figur-fenster[open] { display: flex; }
 .fe-inhalt { display: grid; grid-template-columns: minmax(280px, 0.9fr) 1.3fr; gap: 14px; padding: 12px 16px; overflow: hidden; flex: 1; min-height: 0; }
 .fe-links { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; gap: 8px; min-height: 0; }
@@ -109,7 +109,7 @@ dialog.advent-fenster { width: min(760px, calc(100% - 16px)); max-height: min(94
 
 /* kleine Köpfe im Fließtext der Spiele */
 .figur-bild.kopf { vertical-align: middle; border-radius: 50%; }
-.figur-bild.em { width: 1.3em; height: 1.3em; }
+.figur-bild.em { width: 1.7em; height: 1.7em; margin: -0.3em 0.15em; }
 
 /* Winter-Schnee (Dezember) */
 #schnee { position: fixed; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; display: none; }

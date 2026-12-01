@@ -79,7 +79,7 @@
     const kopf = art === "kopf", W = kopf ? 192 : 160, H = kopf ? 192 : 240;
     r.setSize(W, H, false); kamera.aspect = W / H; kamera.fov = 24;
     const hy = 0.7 + 0.52 + 0.55 - 0.52 + fig.hr[1] * 0.95 * 0.86;
-    if (kopf) { kamera.position.set(0.2, hy + 0.25, 4.3); kamera.lookAt(0, hy + 0.15, 0); } else { kamera.position.set(0.5, 1.5, 6.6); kamera.lookAt(0, 1.12, 0); }
+    if (kopf) { kamera.position.set(0.1, hy + 0.2, 3.7); kamera.lookAt(0, hy + 0.1, 0); } else { kamera.position.set(0.5, 1.5, 6.6); kamera.lookAt(0, 1.12, 0); }
     kamera.updateProjectionMatrix();
     fig.gruppe.rotation.y = kopf ? 0.1 : 0.22;
     r.render(sz, kamera);

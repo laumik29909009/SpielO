@@ -304,7 +304,7 @@ const QuartettTisch3D = (() => {
         }
         const p = this.platz(i, andere.length);
         f.g.position.set(p.x, 0, p.z);
-        f.g.scale.setScalar(f.fig ? 0.62 : 1.25);
+        f.g.scale.setScalar(f.fig ? 1.15 : 1.25);
         f.g.lookAt(0, 0, 0.8);
         f.platz = p;
         const fr = z.spiel === "farbrausch" || z.spiel === "skat";
@@ -531,7 +531,7 @@ const QuartettTisch3D = (() => {
       // Namensschilder über den Köpfen
       const w = this.host.clientWidth, h = this.host.clientHeight, v = new THREE.Vector3();
       for (const f of this.figuren.values()) {
-        (f.fig ? f.fig.gelenke.kopf : f.teile.kopf).getWorldPosition(v); v.y += f.fig ? 0.55 : 0.85; v.project(this.kamera);
+        (f.fig ? f.fig.gelenke.kopf : f.teile.kopf).getWorldPosition(v); v.y += f.fig ? 0.9 : 0.85; v.project(this.kamera);
         f.schild.style.transform = `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * h}px) translate(-50%, -100%)`;
       }
     }

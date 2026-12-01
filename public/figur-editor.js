@@ -117,7 +117,7 @@
           <div class="ft-knoepfe"><button class="btn" id="ftEditor">✏️ ${f ? "Bearbeiten" : "Gestalten"}</button><button class="btn zweit" id="ftAdvent">🎄 Adventskalender</button></div></div></div>
       <h3>🎒 Sammlung <small>${geoeffnet} von 24 Türchen geöffnet</small></h3><div class="ft-sammlung">${sammlung}</div>
       <h3>🎁 Startfiguren</h3><div class="ft-startreihe">${T.START.map((s, i) => `<button data-ftstart="${i}" aria-label="Startfigur ${i + 1}">${F.html(s, { art: "kopf", px: 52 })}</button>`).join("")}</div>
-      <p class="leise klein-text">Dies ist eine Vorschau – nur du siehst das Figürle schon. Es wird mit deinem Spielstand gesichert.</p>`;
+      <p class="leise klein-text">Dein Figürle wird mit deinem Spielstand gesichert.</p>`;
   };
   GN.figurTabBinden = (d) => {
     $("#ftEditor", d)?.addEventListener("click", () => { Ton.klick(); d.close(); GN.figurEditor(); });
