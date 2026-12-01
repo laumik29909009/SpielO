@@ -103,10 +103,10 @@ Grundsätze bleiben: nur Spielgeld (Ayris nie für Echtgeld, nie auszahlbar), **
 1. 0o fertig (Figur 2D + 3D in allen Spielen, Dealer).
 2. Ayris + Inventar auf den Server, neue Verdienst-Regeln, Casino-Chancen anpassen (mit Simulation).
 3. Laden + Sammelalbum + Sets (erst ~250 Teile), Legendäres.
-4. Geschenke. 5. Adventskalender (spätestens ab 1.12. des Startjahres; Inhalt passend zum Laden).
+4. Geschenke. (Der Adventskalender kommt schon mit dem Figürle-Update, siehe 0o; ab dem Laden zusätzlich Ayris im Kalender.)
 
-### Offene Frage
-- Adventskalender **schon dieses Jahr (2026)** in einfacher Form (Ayris + Titel, Advents-Teile landen im Inventar und werden sichtbar, sobald Figur/Laden fertig sind) – oder erst 2027 komplett?
+### Entschieden
+- Adventskalender kommt **mit dem Figürle-Update** (0o) als Avatar-Event, Inhalt: Weihnachts-Teile fürs Figürle.
 
 ## 0o. Projekt „Figürle“ – eigene 3D-Sammelfiguren in allen Spielen (Plan abgestimmt 01.12.2026, Grill-Runden F1–F22) – NICHT ohne Startsignal bauen
 Ziel: hochwertige, neutrale Sammelfiguren im Knet-/Vinyl-Look (Vorlage: Schlüsselanhänger-Figur des Nutzers) für alle echten Spieler,
@@ -149,8 +149,22 @@ Tiere im gleichen Stil für Computer-Gegner, 5 Croupiers im Casino. Qualität vo
 3. Kopfbilder in allen 2D-Spielen (Leisten, Ticker, Raumliste). 4. Tiere für Computer. 5. Casino in 3D: Tisch, 5 Croupiers mit Fingern (Karten ziehen/schieben/aufdecken, Chips, Kugel).
 Je Phase: Vorschau-Modus, Rundgang, Screenshots PC/iPad/iPhone (320 px), Leistung messen (Draw-Calls, FPS am Handy), Checkliste, dann Freigabe durch den Nutzer.
 
+### Event: Figürle-Adventskalender (gehört zu diesem großen Update, startet mit Phase 1)
+- **Zeitraum:** 1.–24. Dezember (deutsche Zeit, Server entscheidet), danach bis 6. Januar als Rückblick sichtbar.
+  Startet das Update erst mitten im Dezember 2026, sind **alle Türchen bis zum Starttag sofort zu öffnen** (niemand verpasst etwas); später: verpasste Türchen bis 3 Tage nachholbar.
+- **Inhalt: Weihnachts-Teile fürs Figürle** (nur hier erhältlich, mit Jahreszahl „Advent 2026“), z. B.: Weihnachtsmütze, Strickschal, Rentier-Geweih, Elfen-Ohren,
+  Lebkuchen-Pulli, Ohrenschützer, Fäustlinge, Schneemann-Kostüm, Zuckerstangen-Brille, Glöckchen-Halsband, Wichtel-Schuhe, Christbaumkugel-Ohrringe,
+  Weihnachtsgesten (Schneeball werfen, Geschenk auspacken, Frieren/Zittern, Weihnachtstanz), Titel („Wichtel“, „Lebkuchen-Profi“, „Christkind-Helfer“),
+  Weihnachts-Gesichtsausdruck (Sternenaugen); **24.: ein legendäres Teil** (z. B. „Christkind-Flügel“ mit Glitzerspur). Keine Ayris (Wirtschaft erst mit dem Laden, 0p).
+- **Oberfläche:** Kalender-Fenster mit 24 Türchen (verschneites Haus/Adventskranz), Tür reißt auf, Teil fliegt heraus, Figürle probiert es sofort an
+  („Anziehen“ / „Später“), Glöckchen-Ton, Fortschritt „17 von 24“; Hinweis-Punkt auf der Startseite, wenn ein Türchen offen ist.
+- **Winter-Stimmung im Dezember:** leichter Schneefall auf der Startseite, Computer-Tiere tragen Weihnachtsmützen, Lobby-Bühne mit Schnee (abschaltbar über „Animationen aus“).
+- **Technik:** Server hat den Kalender (`daten/advent.js`: Tag → Teil-ID). Öffnen = Server prüft Datum + ob schon geöffnet und trägt das Teil im Spielstand ein (`inventar`, `advent`) –
+  dieses Feld schreibt **nur der Server** (Geräte-Uploads können keine Teile hinzufügen) → Grundstein für das spätere Inventar des Ladens (0p).
+- Admin/God-Mode: Kalender-Datum simulieren (Testen aller Türchen), Teil an Spieler vergeben.
+
 ### Danach
-0p: Laden (≥ 250 Teile, Sets, Sammelalbum, Legendäres), langsame Wirtschaft, Geschenke, Adventskalender – erst wenn Figürle fertig ist.
+0p: Laden (≥ 250 Teile, Sets, Sammelalbum, Legendäres), langsame Wirtschaft, Geschenke – erst wenn Figürle fertig ist (der Adventskalender kommt schon mit Figürle, siehe oben).
 
 ## 0n. Qualität vor Quantität (Auftrag 01.12.2026) – ✅ umgesetzt (1–6), lokal committet
 Offen daraus / neu gefunden:
