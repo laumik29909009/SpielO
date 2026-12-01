@@ -38,6 +38,11 @@ function levenshtein(a, b) {
 function treffer(antwort, liste) {
   const a = norm(antwort);
   if (a.length < 2) return null;
+  // 1. genau gleich
+  for (const e of liste) if (norm(e) === a) return e;
+  // 2. Anfang oder Ende eines längeren Namens: „Bad Homburg“ → „Bad Homburg vor der Höhe“, „Van Dijk“ → „Virgil van Dijk“
+  if (a.length >= 4) for (const e of liste) { const n = norm(e); if (n.startsWith(a + " ") || n.endsWith(" " + a)) return e; }
+  // 3. mit kleinen Tippfehlern
   for (const e of liste) {
     const n = norm(e);
     const tol = n.length >= 9 ? 2 : n.length >= 5 ? 1 : 0;
@@ -126,15 +131,24 @@ async function antwortPruefen(raum, ctx, id, feld, text) {
   d.pruefung = { feld, antwort: roh, von: id, seite: d.dran, schritt: "liste" };
   planen(raum, 0);
   ctx.sende(raum);
-  // 1. Liste
+  // 0. Genau ein bekannter Begriff, der hier nicht passt (z. B. „Bremen“ bei Italien): falsch, ohne Tippfehler-Spielraum
+  const poolListe = r.pool && POOLS[r.pool] ? POOLS[r.pool] : [];
+  const exakt = (l) => l.find((n) => norm(n) === norm(roh));
+  if (!exakt(liste) && exakt(poolListe) && VOLL[r.pool]) return urteil(raum, ctx, false, exakt(poolListe), "passt nicht zu beiden Bedingungen");
+  // 1. Liste (vollständig aus Wikidata, siehe scripts/kreuz-daten.js)
   const t = treffer(roh, liste);
   if (t) return urteil(raum, ctx, true, t, "Antwortliste");
+  // 1b. Anfangsbuchstabe kann man sofort prüfen
+  const anfang = r.zeilen[zeile].anfang || r.spalten[spalte].anfang;
+  const erster = (x) => norm(x).charAt(0);
+  if (anfang && erster(roh) !== erster(anfang)) return urteil(raum, ctx, false, roh, `beginnt nicht mit ${anfang}`);
   // 2. Bei vollständigen Listen: bekannter, aber unpassender Begriff ist falsch
   const poolName = r.pool && POOLS[r.pool] ? treffer(roh, POOLS[r.pool]) : null;
   if (poolName && VOLL[r.pool]) return urteil(raum, ctx, false, poolName, "passt nicht zu beiden Bedingungen");
   // 3. Wikidata (z. B. Fußballer: Verein und Nationalität)
-  const bed = [r.zeilen[zeile].wd, r.spalten[spalte].wd].filter(Boolean);
-  if (bed.length === 2) {
+  // Bedingungen, die Wikidata prüfen kann (Anfangsbuchstabe ist oben schon geprüft)
+  const bed = [r.zeilen[zeile], r.spalten[spalte]].filter((b) => !b.anfang).map((b) => b.wd);
+  if (bed.length && bed.every(Boolean)) {
     d.pruefung.schritt = "wikidata";
     ctx.sende(raum);
     const w = await WD.pruefe(poolName || roh, bed);
@@ -206,8 +220,9 @@ function botZug(raum, ctx) {
     return weiter(raum, ctx, true);
   }
   // Raster: Feld mit bekannter Antwort wählen (oder passen)
+  const bekannt = (i) => (d.raster.bekannt?.[Math.floor(i / 3)][i % 3]?.length ? d.raster.bekannt : d.raster.felder)[Math.floor(i / 3)][i % 3] || [];
   const kandidaten = besteFelder(d, seite, frei).filter((i) => {
-    const l = d.raster.felder[Math.floor(i / 3)][i % 3] || [];
+    const l = bekannt(i);
     return l.some((a) => !d.benutzt.has(a));
   });
   if (!kandidaten.length || Math.random() > STUFE_WISSEN[stufe]) {
@@ -216,7 +231,7 @@ function botZug(raum, ctx) {
     return weiter(raum, ctx, false);
   }
   const feld = stufe === "einfach" ? kandidaten[Math.floor(Math.random() * kandidaten.length)] : kandidaten[0];
-  const l = d.raster.felder[Math.floor(feld / 3)][feld % 3].filter((a) => !d.benutzt.has(a) && !schonGenannt(d, a));
+  const l = bekannt(feld).filter((a) => !d.benutzt.has(a) && !schonGenannt(d, a));
   if (!l.length) { d.letzte = { seite, von: id, feld: null, antwort: null, richtig: false, grund: "passt" }; return weiter(raum, ctx, false); }
   antwortPruefen(raum, ctx, id, feld, l[Math.floor(Math.random() * l.length)]).catch((e) => console.error("Kreuz & Quiz:", e));
 }
@@ -311,7 +326,7 @@ module.exports = {
       pruefung: d.pruefung ? { feld: d.pruefung.feld, antwort: d.pruefung.antwort, von: d.pruefung.von, seite: d.pruefung.seite, schritt: d.pruefung.schritt, waehler: d.pruefung.waehler, abgestimmt: d.pruefung.stimmen ? Object.keys(d.pruefung.stimmen) : [] } : null,
       raster: r ? { titel: r.titel, thema: r.thema, zeilen: r.zeilen.map((z) => z.t), spalten: r.spalten.map((z) => z.t), pool: r.pool, eigen: !!r.eigen,
         // Am Ende: Beispiel-Lösungen je Feld zeigen
-        loesungen: d.phase === "ende" ? r.felder.map((z) => z.map((l) => l.slice(0, 4))) : null } : null,
+        loesungen: d.phase === "ende" ? (r.bekannt || r.felder).map((z, i) => z.map((l, j) => (l.length ? l : r.felder[i][j]).slice(0, 4))) : null } : null,
       benutzt: [...d.benutzt], klauen: !!einst(raum).klauen,
       restMs: d.endetUm ? Math.max(0, d.endetUm - Date.now()) : 0, sekunden: einst(raum).sekunden,
       bots: d.bots.map((b) => ({ id: b.id, name: b.name, avatar: b.avatar, punkte: b.punkte, online: true, bot: true })),

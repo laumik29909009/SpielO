@@ -19,6 +19,7 @@ node scripts/fragen-pruefen.js [--kurz]             # Quizfragen auf Dubletten/z
 node scripts/rundgang.js [URL] [--bilder]           # alle Spiele am Handy starten: Fehler, 404, seitliches Scrollen (Server muss laufen)
 python3 scripts/bilder_import.py                    # Quartett-Bilder aus bilder-eingang/ übernehmen
 python3 scripts/feldzug-modelle.py <KayKit-Ordner>  # Feldzug-3D-Modelle (KayKit Medieval Hexagon, CC0) → public/feldzug3d/
+node scripts/kreuz-daten.js                         # Kreuz & Quiz: vollständige Antwortlisten aus Wikidata → daten/kreuz/wikidata.json (Proxy-Variablen wie unten)
 ```
 
 Testen geschieht über zwei Wege (Skripte nicht im Repo, bei Bedarf neu schreiben):
