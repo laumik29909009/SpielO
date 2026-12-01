@@ -149,6 +149,12 @@ app.get("/api/musik", (_req, res) => res.set("Cache-Control", "no-cache").json({
 // Spenden: /spenden leitet zu PayPal weiter, /qr/spende.svg ist der QR-Code dazu (Link aus config.json "spende")
 app.get("/spenden", (_req, res) => (SPENDE?.link ? res.redirect(302, SPENDE.link) : res.status(404).end()));
 let SPENDE_QR = null;
+// Feldzug: Umriss-Karten (Weltkarte) werden erst geladen, wenn sie gebraucht werden
+app.get("/feldzug/:id.json", (req, res) => {
+  const k = require("./daten/feldzug/karten").KARTEN[req.params.id];
+  if (!k || k.form !== "umriss") return res.status(404).end();
+  res.set("Cache-Control", "public, max-age=86400").json({ id: k.id, breite: k.breite, hoehe: k.hoehe, gebiete: k.gebiete.map((g) => ({ id: g.id, umriss: g.umriss })) });
+});
 app.get("/qr/spende.svg", async (_req, res) => {
   if (!SPENDE?.link) return res.status(404).end();
   try {

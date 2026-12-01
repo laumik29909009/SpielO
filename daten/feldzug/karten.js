@@ -149,5 +149,12 @@ function aufbereiten(k) {
     gebiete, wasser: null,
   };
 }
-const AUFBEREITET = Object.fromEntries(KARTEN.map((k) => [k.id, aufbereiten(k)]));
+// Weltkarte mit echten Umrissen (erzeugt von scripts/feldzug-welt.py aus Natural Earth, gemeinfrei)
+let WELT = null;
+try {
+  const w = require("./welt.json");
+  WELT = { id: "welt", name: "Weltkarte", text: "46 Gebiete auf 6 Kontinenten – das große Spiel für 2 bis 6", spieler: [2, 6], form: "umriss",
+    breite: w.breite, hoehe: w.hoehe, kontinente: w.kontinente, seewege: w.seewege, gebiete: w.gebiete };
+} catch { WELT = null; }
+const AUFBEREITET = Object.fromEntries([...(WELT ? [["welt", WELT]] : []), ...KARTEN.map((k) => [k.id, aufbereiten(k)])]);
 module.exports = { KARTEN: AUFBEREITET, ROH: KARTEN };

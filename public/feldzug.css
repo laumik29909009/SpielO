@@ -156,3 +156,27 @@ body[data-spiel="feldzug"] .reaktion-box { bottom: calc(var(--fz-leiste-h, 120px
 .fz-laedt { position: absolute; inset: 0; display: grid; place-items: center; color: var(--leise); font-weight: 700; }
 .fz-ansicht { font-weight: 900; font-size: 0.8rem; }
 .fz-knoepfe .btn { flex-wrap: wrap; gap: 0 0.3em; }
+
+/* ---------- Weltkarte (echte Umrisse): kräftige dunkle Grenzen wie auf dem Spielbrett ---------- */
+.fz-svg.umriss .fz-gebiet { stroke: #14100c; stroke-width: 0.32; stroke-linejoin: round; fill: color-mix(in srgb, var(--besitzer, var(--kont)) 86%, #f4ecd8); }
+.fz-svg.umriss.klein .fz-gebiet { fill: var(--kont); stroke-width: 0.2; }
+.fz-svg.umriss .fz-gebiet.sel { stroke: #ffd54a; stroke-width: 0.6; }
+.fz-svg.umriss .fz-seeweg { stroke-width: 0.28; stroke-dasharray: 0.9 0.7; stroke: rgba(255, 255, 255, 0.75); }
+.fz-svg.umriss .fz-pfeil { stroke-width: 0.7; stroke-dasharray: 60; stroke-dashoffset: 60; }
+.fz-svg.umriss .fz-pfeil.verschieben { stroke-dasharray: 0.9 0.6; }
+.fz-svg.umriss .fz-name { display: none; }
+/* Gebietskarten mit Namen */
+.fz-kartenblatt b { display: block; font-size: 0.72rem; line-height: 1.1; margin-top: 2px; }
+.fz-kartenblatt.eigen { box-shadow: inset 0 0 0 2px #3ddc84; }
+.fz-kartenblatt.eigen small { color: #3ddc84; font-weight: 800; }
+.fz-laedt { color: var(--leise); text-align: center; display: grid; place-items: center; padding: 20px; }
+.fz-kartenblatt { width: 94px; height: 122px; padding: 4px; box-sizing: border-box; text-align: center; }
+/* Weltkarte: breiter, Seitenleiste schmaler */
+#app:has(.fz-buehne.welt), body:has(.fz-buehne.welt) .topbar { max-width: 1480px; }
+.fz-buehne.welt { max-width: 1480px; }
+.fz-buehne.welt .fz-haupt { grid-template-columns: minmax(0, 1fr) 230px; }
+.fz-buehne.welt .fz-karte { max-height: 78vh; }
+@media (max-width: 900px) { .fz-buehne.welt .fz-haupt { grid-template-columns: 1fr; } }
+
+@media (max-width: 860px) { .fz-buehne.welt .fz-seite { order: 1; } }
+.fz-wuerfel[hidden] { display: none !important; }

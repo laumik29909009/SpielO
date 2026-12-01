@@ -61,7 +61,7 @@ window.Feldzug3D = (() => {
       const sz = this.szene = new THREE.Scene();
       sz.background = new THREE.Color("#1b4a66");
       sz.fog = new THREE.Fog("#1b4a66", 40, 90);
-      this.kamera = new THREE.PerspectiveCamera(32, 1, 0.5, 200);
+      this.kamera = new THREE.PerspectiveCamera(32, 1, 0.5, 600);
       sz.add(new THREE.HemisphereLight("#eaf4ff", "#2f4a2a", 1.5));
       const sonne = this.sonne = new THREE.DirectionalLight("#fff3dc", 2.4);
       sonne.castShadow = true; sonne.shadow.mapSize.set(2048, 2048); sonne.shadow.bias = -0.0006; sonne.shadow.normalBias = 0.02;
@@ -81,6 +81,7 @@ window.Feldzug3D = (() => {
 
     // ---------- Aufbau ----------
     aufbauen() {
+      if (this.k.form === "umriss") return this.aufbauenUmriss();
       const k = this.k, sz = this.szene;
       // Grenzen der Karte
       let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
@@ -156,6 +157,71 @@ window.Feldzug3D = (() => {
       }
       this.pfeilGruppe = new THREE.Group(); sz.add(this.pfeilGruppe);
     }
+    // Weltkarte: echte Länderumrisse als Platten in Besitzerfarbe, dicke dunkle Grenzen, Truppen-Scheiben, gestrichelte Seewege
+    aufbauenUmriss() {
+      const k = this.k, sz = this.szene, H = this.landH = 0.9;
+      this.umriss = true; this.neigung = 1.12;
+      this.mitte = [k.breite / 2, k.hoehe / 2];
+      this.ausdehnung = [k.breite + 2, k.hoehe + 3];
+      sz.fog = null;
+      sz.background = new THREE.Color("#1d5a80");
+      const meer = new THREE.Mesh(new THREE.PlaneGeometry(k.breite * 3, k.hoehe * 4), new THREE.MeshStandardMaterial({ color: "#27739c", roughness: 0.45, metalness: 0.05 }));
+      meer.rotation.x = -Math.PI / 2; meer.position.set(k.breite / 2, -0.02, k.hoehe / 2); meer.receiveShadow = true;
+      sz.add(meer);
+      const randMat = new THREE.MeshBasicMaterial({ color: "#14100c", side: THREE.DoubleSide });
+      for (const g of k.gebiete) {
+        const gruppe = new THREE.Group();
+        gruppe.userData.gid = g.id;
+        const formen = g.umriss.map((r) => new THREE.Shape(r.map(([x, y]) => new THREE.Vector2(x, -y))));
+        const geo = new THREE.ExtrudeGeometry(formen, { depth: H, bevelEnabled: false, steps: 1 });
+        geo.rotateX(-Math.PI / 2); // Umriss liegt jetzt in x/z, Oberseite bei y = H
+        const mat = new THREE.MeshStandardMaterial({ color: "#8fbf63", roughness: 0.7, emissive: "#000000" });
+        const land = new THREE.Mesh(geo, mat);
+        land.castShadow = true; land.receiveShadow = true; land.userData.gid = g.id;
+        gruppe.add(land);
+        gruppe.add(new THREE.Mesh(this.randBand(g.umriss, H + 0.015, 0.14), randMat));
+        const [mx, my] = g.mitte;
+        const schild = this.schild();
+        schild.scale.set(1.9, 1.9, 1);
+        schild.position.set(mx, H + 1.1, my);
+        gruppe.add(schild);
+        sz.add(gruppe);
+        this.gebiete[g.id] = { gruppe, land, mat, mitte: [mx, my], schild, umriss: true, gebaeude: null, stufe: null, besitzer: null, t: null, hoch: 0, zielHoch: 0, puls: 0 };
+      }
+      // Seewege: gestrichelt, über den Kartenrand hinweg (Alaska ↔ Fernost)
+      const punkte = [];
+      for (const [a, b] of k.seewege) {
+        let [x1, z1] = this.gebiete[a].mitte, [x2, z2] = this.gebiete[b].mitte;
+        if (Math.abs(x1 - x2) > k.breite / 2) {
+          if (x1 > x2) [x1, z1, x2, z2] = [x2, z2, x1, z1];
+          const zm = (z1 + z2) / 2;
+          punkte.push([[x1, z1], [-1.5, zm]], [[x2, z2], [k.breite + 1.5, zm]]);
+        } else punkte.push([[x1, z1], [x2, z2]]);
+      }
+      for (const [[x1, z1], [x2, z2]] of punkte) {
+        const lg = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x1, 0.3, z1), new THREE.Vector3(x2, 0.3, z2)]);
+        const l = new THREE.Line(lg, new THREE.LineDashedMaterial({ color: "#ffffff", dashSize: 0.7, gapSize: 0.5, transparent: true, opacity: 0.8 }));
+        l.computeLineDistances(); sz.add(l);
+      }
+      this.pfeilGruppe = new THREE.Group(); sz.add(this.pfeilGruppe);
+    }
+    // Dicke Linie entlang der Umrisse als flaches Band (WebGL-Linien sind immer nur 1 Pixel breit)
+    randBand(ringe, y, breite) {
+      const pos = [];
+      const w = breite / 2;
+      for (const r of ringe) for (let i = 0; i < r.length; i++) {
+        const [x1, z1] = r[i], [x2, z2] = r[(i + 1) % r.length];
+        const dx = x2 - x1, dz = z2 - z1, l = Math.hypot(dx, dz) || 1;
+        const nx = (-dz / l) * w, nz = (dx / l) * w;
+        // etwas über die Ecken hinaus, damit keine Lücken entstehen
+        const ex = (dx / l) * w, ez = (dz / l) * w;
+        const a = [x1 - ex + nx, y, z1 - ez + nz], b = [x1 - ex - nx, y, z1 - ez - nz], c = [x2 + ex - nx, y, z2 + ez - nz], d = [x2 + ex + nx, y, z2 + ez + nz];
+        pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      return g;
+    }
     vertexMat() { return (this._vmat ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 })); }
     // Gebäude-Geometrie in Spielerfarbe (Teamteile eingefärbt), zwischengespeichert
     geo(name, farbe) {
@@ -205,7 +271,7 @@ window.Feldzug3D = (() => {
           if (alt && e.grund && !ruhig()) this.farbUebergang(e, c); else e.grund = c;
           if (alt) this.fahne(e, farbe);
         }
-        if (e.stufe !== stufe || e.gebaeudeFarbe !== farbe) {
+        if (!e.umriss && (e.stufe !== stufe || e.gebaeudeFarbe !== farbe)) {
           const neu = !!e.gebaeude;
           if (e.gebaeude) e.gruppe.remove(e.gebaeude);
           const m = new THREE.Mesh(this.geo(stufe, farbe), this.vertexMat());
@@ -222,8 +288,8 @@ window.Feldzug3D = (() => {
         const markiert = gid === info.sel || gid === info.ziel;
         const schildKey = `${x.t}|${farbe}|${markiert}`;
         if (e.schildKey !== schildKey) { e.schildKey = schildKey; this.schildMalen(e.schild, x.t, farbe, markiert); }
-        e.schild.position.y = 0.1 + LAND_H + (stufe === "burg" ? 2.55 : stufe === "turm" ? 1.95 : 1.4);
-        e.zielHoch = gid === info.sel ? 0.28 : gid === info.ziel ? 0.14 : 0;
+        e.schild.position.y = e.umriss ? this.landH + 1.1 : 0.1 + LAND_H + (stufe === "burg" ? 2.55 : stufe === "turm" ? 1.95 : 1.4);
+        e.zielHoch = (gid === info.sel ? 0.28 : gid === info.ziel ? 0.14 : 0) * (e.umriss ? 2 : 1);
         e.puls = info.angreifbar.has(gid) ? 1 : info.erreichbar.has(gid) ? 2 : 0;
         e.dunkel = info.dimmen && !info.waehlbar.has(gid) && !info.angreifbar.has(gid) && !info.erreichbar.has(gid) && gid !== info.sel && gid !== info.ziel;
       }
@@ -238,9 +304,11 @@ window.Feldzug3D = (() => {
       const f = new THREE.Mesh(this.geo("fahne", farbe), this.vertexMat());
       f.scale.setScalar(2.2); f.castShadow = true;
       const [x, z] = e.mitte;
+      const boden = e.umriss ? this.landH : 0.1 + LAND_H;
       f.position.set(x + 0.55, 3, z + 0.35);
+      if (e.umriss) f.scale.setScalar(4);
       e.gruppe.add(f);
-      this.animieren(600, (t) => { f.position.y = 0.1 + LAND_H + (1 - t * t) * 2.6; });
+      this.animieren(600, (t) => { f.position.y = boden + (1 - t * t) * 2.6; });
       setTimeout(() => this.animieren(500, (t) => f.scale.setScalar(2.2 * (1 - t)), () => e.gruppe.remove(f)), (GN.ms ? GN.ms(2600) : 2600));
     }
 
@@ -271,7 +339,7 @@ window.Feldzug3D = (() => {
     }
     treffer(e, gross) {
       const ring = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.32, 24), new THREE.MeshBasicMaterial({ color: "#ffcf5a", transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
-      ring.rotation.x = -Math.PI / 2; ring.position.set(e.mitte[0], 0.1 + LAND_H + 0.05, e.mitte[1]);
+      ring.rotation.x = -Math.PI / 2; ring.position.set(e.mitte[0], (e.umriss ? this.landH : 0.1 + LAND_H) + 0.05, e.mitte[1]);
       this.pfeilGruppe.add(ring);
       this.animieren(gross ? 700 : 450, (t) => { ring.scale.setScalar(1 + t * (gross ? 6 : 3)); ring.material.opacity = 0.9 * (1 - t); }, () => this.pfeilGruppe.remove(ring));
       if (e.gebaeude) { const s = e.gebaeude.scale.x; this.animieren(220, (t) => e.gebaeude.scale.set(s * (1 + Math.sin(t * Math.PI) * 0.12), s * (1 - Math.sin(t * Math.PI) * 0.12), s * (1 + Math.sin(t * Math.PI) * 0.12))); }
@@ -307,6 +375,11 @@ window.Feldzug3D = (() => {
     groesse() {
       const w = this.el.clientWidth || 1, h = this.el.clientHeight || 1;
       this.renderer.setSize(w, h, false);
+      if (this.umriss) {
+        const f = Math.max(1, Math.min(2.4, 900 / w));
+        for (const e of Object.values(this.gebiete)) e.schild.scale.set(1.9 * f, 1.9 * f, 1);
+        this.schildFaktor = f;
+      }
       this.kamera.aspect = w / h;
       this.kamera.updateProjectionMatrix();
       this.kameraSetzen();
@@ -317,19 +390,19 @@ window.Feldzug3D = (() => {
       // Abstand so, dass die ganze Karte (Breite und Tiefe, schräg gesehen) ins Bild passt
       const passtH = (bz * 0.92) / 2 / Math.tan(fov / 2), passtB = bx / 2 / Math.tan(fov / 2) / a;
       const d = Math.max(passtH, passtB) * 1.08 / this.zoom;
-      const neigung = 0.95; // ~54° von oben
+      const neigung = this.neigung || 0.95; // ~54° von oben (Weltkarte steiler)
       const [mx, mz] = this.mitte;
       const zx = mx + this.pan[0], zz = mz + this.pan[1];
       this.kamera.position.set(zx, Math.sin(neigung) * d + 1, zz + Math.cos(neigung) * d);
       this.kamera.lookAt(zx, 0, zz);
       const s = this.sonne;
-      s.position.set(mx - 12, 22, mz + 10); s.target.position.set(mx, 0, mz);
+      s.position.set(mx - bx * 0.25, Math.max(22, bx * 0.45), mz + bz * 0.3); s.target.position.set(mx, 0, mz);
       const r = Math.max(bx, bz) * 0.7;
-      Object.assign(s.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 70 });
+      Object.assign(s.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: Math.max(70, bx * 1.4) });
       s.shadow.camera.updateProjectionMatrix();
     }
     zoomen(f) {
-      this.zoom = Math.max(1, Math.min(3, this.zoom * f));
+      this.zoom = Math.max(1, Math.min(4, this.zoom * f));
       if (this.zoom === 1) this.pan = [0, 0];
       this.kameraSetzen();
     }
@@ -337,8 +410,24 @@ window.Feldzug3D = (() => {
       const dom = this.renderer.domElement;
       const ray = new THREE.Raycaster(), maus = new THREE.Vector2();
       let unten = null, gezogen = false;
-      dom.addEventListener("pointerdown", (ev) => { unten = { x: ev.clientX, y: ev.clientY, pan: [...this.pan] }; gezogen = false; });
+      const finger = new Map();
+      let pinch = null;
+      const abstand = () => { const [a, b] = [...finger.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+      dom.addEventListener("pointerdown", (ev) => {
+        finger.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        if (finger.size === 2) { pinch = { d: abstand(), zoom: this.zoom }; gezogen = true; return; }
+        unten = { x: ev.clientX, y: ev.clientY, pan: [...this.pan] }; gezogen = false;
+      });
+      const loslassen = (ev) => { finger.delete(ev.pointerId); if (finger.size < 2) pinch = null; };
+      dom.addEventListener("pointercancel", (ev) => { loslassen(ev); unten = null; });
       dom.addEventListener("pointermove", (ev) => {
+        if (finger.has(ev.pointerId)) finger.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        if (pinch && finger.size === 2) {
+          this.zoom = Math.max(1, Math.min(4, pinch.zoom * (abstand() / (pinch.d || 1))));
+          if (this.zoom === 1) this.pan = [0, 0];
+          this.kameraSetzen();
+          return;
+        }
         if (!unten || this.zoom <= 1) return;
         const dx = ev.clientX - unten.x, dy = ev.clientY - unten.y;
         if (Math.abs(dx) + Math.abs(dy) > 6) gezogen = true;
@@ -349,7 +438,10 @@ window.Feldzug3D = (() => {
         this.kameraSetzen();
       });
       dom.addEventListener("pointerup", (ev) => {
+        const warPinch = !!pinch || finger.size > 1;
+        loslassen(ev);
         const war = unten; unten = null;
+        if (warPinch) return;
         if (!war || gezogen) return;
         const b = dom.getBoundingClientRect();
         maus.set(((ev.clientX - b.left) / b.width) * 2 - 1, -((ev.clientY - b.top) / b.height) * 2 + 1);

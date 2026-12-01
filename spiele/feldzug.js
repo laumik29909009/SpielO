@@ -3,6 +3,10 @@
 //  Zug: Verstärken → Angreifen (Angreifer bis 3, Verteidiger bis 2 Würfel, Gleichstand hält der
 //  Verteidiger) → einmal Truppen verschieben. Wer erobert, zieht eine Karte; 3er-Sets bringen Truppen.
 //  Siegziele: Welteroberung, geheime Mission oder Rundenlimit (Punkte).
+//  Regeln wie im klassischen Brettspiel: Gebiete werden verteilt, Starttruppen reihum einzeln gesetzt,
+//  Gebietskarten (Symbol + Gebiet, 2 Joker) mit +2 für ein eigenes Gebiet auf einer getauschten Karte,
+//  Pflichttausch ab 5 Karten, Karten des Ausgelöschten übernehmen (ab 6 sofort tauschen),
+//  zu zweit mit neutraler Armee.
 // =============================================================
 const crypto = require("crypto");
 const { tf } = require("./tempo");
@@ -14,6 +18,9 @@ const FARBEN = ["#e5484d", "#3e8ef7", "#30a46c", "#f5c542", "#9b6bdf", "#f08c3a"
 const SYMBOLE = ["⚔️", "🐎", "💣", "⭐"]; // Soldat, Reiter, Kanone, Joker
 const BOT_NAMEN = [["General Grimm", "🎖️"], ["Feldmarschall Fuchs", "🦊"], ["Kaiserin Kralle", "🦅"], ["Hauptmann Hai", "🦈"], ["Baronin Bär", "🐻"], ["Ritter Rost", "🤖"]];
 const BONUS_STEIGEND = [4, 6, 8, 10, 12, 15];
+const START_TRUPPEN = { 2: 40, 3: 35, 4: 30, 5: 25, 6: 20 }; // je Spieler, für 42 Gebiete (wird an die Kartengröße angepasst)
+const NEUTRAL = "neutral";
+const misch = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = zufall(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const MAX_ZUEGE = 400; // Sicherheitsnetz gegen Endlosspiele
 
 const einst = (raum) => raum.einstellungen.feldzug;
@@ -37,9 +44,12 @@ function kontinentBonus(d, pid) {
 function verstaerkung(d, pid) {
   return Math.max(3, Math.floor(besitz(d, pid).length / 3)) + kontinentBonus(d, pid).bonus;
 }
+// Karten sind { g: Gebiet oder null (Joker), s: Symbol 0–2 oder 3 = Joker }
+const sym = (k) => (typeof k === "object" && k ? k.s : k);
 function setWert(d, karten) {
   // gültiges Set? 3 gleiche, 3 verschiedene, Joker ersetzt alles
   if (karten.length !== 3) return 0;
+  karten = karten.map(sym);
   const ohne = karten.filter((k) => k !== 3);
   const gleich = new Set(ohne).size <= 1;
   const verschieden = new Set(ohne).size === ohne.length;
@@ -55,7 +65,7 @@ function bestesSet(d, hand) {
   let best = null;
   for (let a = 0; a < hand.length; a++) for (let b = a + 1; b < hand.length; b++) for (let c = b + 1; c < hand.length; c++) {
     const s = [hand[a], hand[b], hand[c]];
-    if (setWert(d, s)) { const j = s.filter((x) => x === 3).length; if (!best || j < best.j) best = { idx: [a, b, c], j }; }
+    if (setWert(d, s)) { const j = s.filter((x) => sym(x) === 3).length; if (!best || j < best.j) best = { idx: [a, b, c], j }; }
   }
   return best?.idx || null;
 }
@@ -74,6 +84,23 @@ function verbunden(d, pid, von, nach) {
 const gebieteZiel = (k) => Math.ceil(k.gebiete.length * (k.gebiete.length < 20 ? 0.75 : 0.6));
 function missionVergeben(d) {
   const k = karteVon(d);
+  // Weltkarte: klassische Geheimaufträge
+  if (["na", "sa", "eu", "af", "as", "oz"].every((x) => k.kontinente[x])) {
+    const n = k.gebiete.length, viel = Math.round((n * 24) / 42), zwei = Math.round((n * 18) / 42);
+    const stapel = misch([
+      { typ: "gebiete", ziel: viel }, { typ: "gebiete", ziel: zwei, min: 2 },
+      { typ: "kontinente", ziel: ["na", "af"] }, { typ: "kontinente", ziel: ["na", "oz"] }, { typ: "kontinente", ziel: ["as", "sa"] }, { typ: "kontinente", ziel: ["as", "af"] },
+      { typ: "kontinente", ziel: ["eu", "sa"], plus: 1 }, { typ: "kontinente", ziel: ["eu", "oz"], plus: 1 },
+      ...imSpiel(d).map((x) => ({ typ: "vernichten", ziel: x })),
+    ]);
+    d.missionen = {};
+    for (const pid of imSpiel(d)) {
+      let m = stapel.pop();
+      if (m.typ === "vernichten" && m.ziel === pid) m = { typ: "gebiete", ziel: viel }; // eigene Farbe gezogen → 24er-Auftrag
+      d.missionen[pid] = m;
+    }
+    return;
+  }
   const konts = Object.keys(k.kontinente);
   const spieler = imSpiel(d);
   d.missionen = {};
@@ -93,7 +120,8 @@ function missionText(raum, m) {
   const d = raum.daten, k = karteVon(d);
   if (!m) return "";
   if (m.typ === "vernichten") return `Vernichte ${name(raum, m.ziel)}. (Ist das schon passiert, reichen ${gebieteZiel(k)} Gebiete.)`;
-  if (m.typ === "kontinente") return `Erobere ${m.ziel.map((x) => k.kontinente[x].name).join(" und ")} vollständig.`;
+  if (m.typ === "kontinente") return `Erobere ${m.ziel.map((x) => k.kontinente[x].name).join(" und ")} vollständig${m.plus ? " – und dazu einen weiteren Kontinent deiner Wahl" : ""}.`;
+  if (m.min) return `Besitze ${m.ziel} Gebiete mit jeweils mindestens ${m.min} Truppen.`;
   return `Besitze ${m.ziel} Gebiete gleichzeitig.`;
 }
 function missionErfuellt(d, pid) {
@@ -104,13 +132,63 @@ function missionErfuellt(d, pid) {
     if (d.raus.includes(m.ziel)) return d.vernichtetVon[m.ziel] === pid || besitz(d, pid).length >= gebieteZiel(k);
     return false;
   }
-  if (m.typ === "kontinente") return m.ziel.every((kid) => k.gebiete.filter((g) => g.kontinent === kid).every((g) => d.gebiete[g.id].b === pid));
+  const komplett = (kid) => k.gebiete.filter((g) => g.kontinent === kid).every((g) => d.gebiete[g.id].b === pid);
+  if (m.typ === "kontinente") return m.ziel.every(komplett) && Object.keys(k.kontinente).filter((x) => !m.ziel.includes(x) && komplett(x)).length >= (m.plus || 0);
+  if (m.min) return besitz(d, pid).filter((g) => d.gebiete[g].t >= m.min).length >= m.ziel;
   return besitz(d, pid).length >= m.ziel;
 }
 function missionenSenden(raum, ctx) {
   const d = raum.daten;
-  if (d.ziel !== "mission") return;
+  if (d.ziel !== "mission" || !d.missionen) return; // Missionen gibt es erst nach der Startaufstellung
   for (const pid of d.reihenfolge) if (raum.spieler[pid]) ctx.privat(raum, pid, "feldzug:mission", { text: missionText(raum, d.missionen[pid]), erfuellt: missionErfuellt(d, pid) });
+}
+
+// ---------- Startaufstellung: reihum je 1 Truppe (Original), frei (alle gleichzeitig) oder zufällig ----------
+const aufstellungOffen = (d) => d.reihenfolge.filter((id) => (d.start[id] || 0) > 0);
+function zufallSetzen(d, pid, n) {
+  // bevorzugt Grenzgebiete (auch für Neutral und Zeitablauf)
+  const meine = besitz(d, pid);
+  for (let i = 0; i < n; i++) {
+    const front = meine.filter((g) => geb(d, g).nachbarn.some((x) => d.gebiete[x].b !== pid));
+    const l = front.length && zufall(4) ? front : meine;
+    d.gebiete[l[zufall(l.length)]].t++;
+  }
+}
+function aufstellenWeiter(raum, ctx) {
+  const d = raum.daten;
+  clearTimeout(d.uhr); clearTimeout(d.botTimer);
+  const offen = aufstellungOffen(d);
+  if (!offen.length) return aufstellenEnde(raum, ctx);
+  if (d.aufstellung === "frei") {
+    // Computer setzen sofort alles, Menschen in Ruhe (mit Zeitlimit)
+    for (const id of offen) if (istBot(d, id)) { while (d.start[id] > 0) { d.gebiete[botZiel(d, id, einst(raum).stufe || "mittel")].t++; d.start[id]--; } }
+    if (!aufstellungOffen(d).length) return aufstellenEnde(raum, ctx);
+    const sek = einst(raum).sekunden;
+    d.endetUm = sek ? Date.now() + sek * 1000 * tf(raum) : null;
+    if (sek) d.uhr = setTimeout(() => { for (const id of aufstellungOffen(d)) { zufallSetzen(d, id, d.start[id]); d.start[id] = 0; } aufstellenEnde(raum, ctx); }, sek * 1000 * tf(raum));
+    return sende(raum, ctx);
+  }
+  // reihum: der Nächste mit Truppen übrig
+  const i = d.reihenfolge.indexOf(d.dran);
+  for (let k = 1; k <= d.reihenfolge.length; k++) { const id = d.reihenfolge[(i + k) % d.reihenfolge.length]; if (d.start[id] > 0) { d.dran = id; break; } }
+  d.endetUm = null;
+  const nr = ++d.zugNr;
+  if (istBot(d, d.dran)) {
+    d.botTimer = setTimeout(() => { if (d.zugNr !== nr || d.phase !== "aufstellen") return; d.gebiete[botZiel(d, d.dran, einst(raum).stufe || "mittel")].t++; d.start[d.dran]--; aufstellenWeiter(raum, ctx); }, 220 * tf(raum));
+  } else {
+    const ms = (einst(raum).sekunden ? 20000 : 60000) * tf(raum);
+    d.endetUm = Date.now() + ms;
+    d.uhr = setTimeout(() => { if (d.zugNr !== nr || d.phase !== "aufstellen") return; zufallSetzen(d, d.dran, 1); d.start[d.dran]--; aufstellenWeiter(raum, ctx); }, ms);
+  }
+  sende(raum, ctx);
+}
+function aufstellenEnde(raum, ctx) {
+  const d = raum.daten;
+  clearTimeout(d.uhr);
+  d.phase = "verstaerken"; d.endetUm = null;
+  d.dran = d.reihenfolge[0];
+  if (d.ziel === "mission") { missionVergeben(d); missionenSenden(raum, ctx); }
+  zugStarten(raum, ctx);
 }
 
 // ---------- Ablauf ----------
@@ -126,7 +204,7 @@ function zugStarten(raum, ctx) {
   const kb = kontinentBonus(d, d.dran);
   d.meldung = { typ: "zug", id: d.dran, reserve: d.reserve, kontinente: kb.liste, nr: d.zugNr };
   uhrStellen(raum, ctx);
-  ctx.sende(raum);
+  sende(raum, ctx);
   if (istBot(d, d.dran)) botPlanen(raum, ctx);
 }
 function uhrStellen(raum, ctx) {
@@ -146,7 +224,7 @@ function uhrStellen(raum, ctx) {
 function autoBeenden(raum, ctx) {
   const d = raum.daten, pid = d.dran;
   if (d.phase === "verstaerken") {
-    if ((d.karten[pid] || []).length >= 5) { const idx = bestesSet(d, d.karten[pid]); if (idx) tauschen(raum, pid, idx); }
+    while ((d.karten[pid] || []).length >= 5) { const idx = bestesSet(d, d.karten[pid]); if (!idx || tauschen(raum, pid, idx)) break; }
     while (d.reserve > 0) { const ziel = botZiel(d, pid, "mittel"); d.gebiete[ziel].t += d.reserve; d.reserve = 0; }
   }
   if (d.phase === "nachruecken") nachruecken(raum, pid, d.nachruecken.max, ctx, true);
@@ -156,10 +234,7 @@ function zugEnde(raum, ctx) {
   const d = raum.daten;
   if (d.phase === "ende") return;
   clearTimeout(d.uhr);
-  if (d.erobert) {
-    const r = zufall(100);
-    (d.karten[d.dran] ||= []).push(r < 5 ? 3 : r % 3);
-  }
+  if (d.erobert) { const k = karteZiehen(d); if (k) (d.karten[d.dran] ||= []).push(k); }
   if (d.ziel === "mission" && missionErfuellt(d, d.dran)) return ende(raum, ctx, d.dran, "mission");
   const ids = imSpiel(d);
   const i = ids.indexOf(d.dran);
@@ -174,13 +249,30 @@ function zugEnde(raum, ctx) {
 function tauschen(raum, pid, idx) {
   const d = raum.daten, hand = d.karten[pid] || [];
   if (!Array.isArray(idx) || idx.length !== 3 || new Set(idx).size !== 3 || idx.some((i) => !Number.isInteger(i) || i < 0 || i >= hand.length)) return "Wähle drei Karten.";
-  const wert = setWert(d, idx.map((i) => hand[i]));
+  const karten = idx.map((i) => hand[i]);
+  const wert = setWert(d, karten);
   if (!wert) return "Das ist kein gültiges Set (3 gleiche oder 3 verschiedene).";
   d.karten[pid] = hand.filter((_, i) => !idx.includes(i));
+  d.ablage.push(...karten);
   d.reserve += wert; d.tausch++;
-  d.meldung = { typ: "tausch", id: pid, wert, nr: ++d.meldNr };
+  // +2 Truppen direkt auf ein eigenes Gebiet, das auf einer der Karten abgebildet ist
+  const eigen = karten.find((k) => k?.g && d.gebiete[k.g]?.b === pid);
+  if (eigen) d.gebiete[eigen.g].t += 2;
+  d.meldung = { typ: "tausch", id: pid, wert, bonusGebiet: eigen?.g || null, nr: ++d.meldNr };
   return null;
 }
+// Karte vom Stapel ziehen (leer → Ablage mischen)
+function karteZiehen(d) {
+  if (!d.stapel.length && d.ablage.length) { d.stapel = misch(d.ablage); d.ablage = []; }
+  return d.stapel.pop() || null;
+}
+// Handkarten sind geheim: jeder bekommt nur seine eigenen
+function kartenSenden(raum, ctx) {
+  const d = raum.daten;
+  if (!d?.karten) return;
+  for (const pid of d.reihenfolge) if (raum.spieler[pid]) ctx.privat(raum, pid, "feldzug:karten", { hand: d.karten[pid] || [] });
+}
+function sende(raum, ctx) { ctx.sende(raum); kartenSenden(raum, ctx); }
 // halt: Blitz hört auf, sobald im Angriffsgebiet nur noch so viele Truppen stehen (Standard 1 = bis zum Schluss)
 function kampf(raum, pid, von, nach, blitz, anzahl, halt = 1) {
   const d = raum.daten;
@@ -222,6 +314,7 @@ function kampf(raum, pid, von, nach, blitz, anzahl, halt = 1) {
       (d.karten[pid] ||= []).push(...(d.karten[alter] || []));
       d.karten[alter] = [];
       ergebnis.vernichtet = alter;
+      if (d.karten[pid].length >= 6) d.pflichtTausch = true;
       d.stat[pid].vernichtet = (d.stat[pid].vernichtet || 0) + 1;
     }
   }
@@ -235,7 +328,7 @@ function nachruecken(raum, pid, n, ctx, still) {
   d.gebiete[nr.von].t -= extra; d.gebiete[nr.nach].t += extra;
   d.nachruecken = null;
   d.phase = "angriff";
-  if (!still) ctx.sende(raum);
+  if (!still) sende(raum, ctx);
 }
 function siegPruefen(raum, ctx) {
   const d = raum.daten;
@@ -261,7 +354,7 @@ function ende(raum, ctx, sieger, grund = "welt") {
   d.missionenOffen = d.ziel === "mission" ? Object.fromEntries(Object.entries(d.missionen).map(([pid, m]) => [pid, missionText(raum, m)])) : null;
   for (const s of Object.values(raum.spieler)) if (punkte[s.id] != null) s.punkte = punkte[s.id];
   d.auszeichnungen = auszeichnungen(raum);
-  ctx.sende(raum);
+  sende(raum, ctx);
 }
 function auszeichnungen(raum) {
   const d = raum.daten, l = [];
@@ -315,13 +408,17 @@ function botPlanen(raum, ctx) {
   const warte = (ms, fn) => { d.botTimer = setTimeout(() => { if (d.zugNr === nr && d.dran === pid && d.phase !== "ende") fn(); }, ms * tf(raum)); };
   // 1. Verstärken
   warte(900, () => {
-    if ((d.karten[pid] || []).length >= 3) { const idx = bestesSet(d, d.karten[pid]); if (idx && (stufe !== "einfach" || d.karten[pid].length >= 5)) tauschen(raum, pid, idx); }
+    while ((d.karten[pid] || []).length >= 3) {
+      const idx = bestesSet(d, d.karten[pid]);
+      if (!idx || (stufe === "einfach" && d.karten[pid].length < 5) || (d.karten[pid].length < 5 && d.tausch > 0 && stufe === "mittel" && zufall(2))) break;
+      if (tauschen(raum, pid, idx)) break;
+    }
     const ziel = botZiel(d, pid, stufe);
     d.gebiete[ziel].t += d.reserve;
     d.meldung = { typ: "setzen", id: pid, g: ziel, n: d.reserve, nr: ++d.meldNr };
     d.reserve = 0;
     d.phase = "angriff";
-    ctx.sende(raum);
+    sende(raum, ctx);
     let angriffe = 0;
     const angreifen = () => {
       const plan = botAngriff(d, pid, stufe, angriffe);
@@ -333,13 +430,18 @@ function botPlanen(raum, ctx) {
         const sicher = feindDruck(d, pid, plan.von) === 0;
         nachruecken(raum, pid, sicher ? d.nachruecken.max : Math.ceil((d.nachruecken.min + d.nachruecken.max) / 2), ctx, true);
       }
-      ctx.sende(raum);
+      if (d.pflichtTausch) {
+        while ((d.karten[pid] || []).length >= 5) { const idx = bestesSet(d, d.karten[pid]); if (!idx || tauschen(raum, pid, idx)) break; }
+        if (d.reserve > 0) { d.gebiete[botZiel(d, pid, stufe)].t += d.reserve; d.reserve = 0; }
+        d.pflichtTausch = false; d.phase = "angriff";
+      }
+      sende(raum, ctx);
       if (siegPruefen(raum, ctx)) return;
       warte(d.kampf.erobert ? 2600 : 2000, angreifen);
     };
     const verschieben = () => {
       const zug = botVerschieben(d, pid);
-      if (zug) { d.gebiete[zug.von].t -= zug.n; d.gebiete[zug.nach].t += zug.n; d.meldung = { typ: "verschieben", id: pid, ...zug, nr: ++d.meldNr }; ctx.sende(raum); }
+      if (zug) { d.gebiete[zug.von].t -= zug.n; d.gebiete[zug.nach].t += zug.n; d.meldung = { typ: "verschieben", id: pid, ...zug, nr: ++d.meldNr }; sende(raum, ctx); }
       warte(zug ? 1200 : 300, () => zugEnde(raum, ctx));
     };
     warte(1100, angreifen);
@@ -350,6 +452,8 @@ function botAngriff(d, pid, stufe, anzahl) {
   const dabei = d.reihenfolge.filter((x) => !d.raus.includes(x)).length;
   if (anzahl >= grenze) return null;
   const zk = zielKontinent(d, pid);
+  const k = karteVon(d);
+  const staerkster = imSpiel(d).filter((x) => x !== pid).sort((a, b) => besitz(d, b).length - besitz(d, a).length)[0];
   let best = null;
   for (const von of besitz(d, pid)) {
     const A = d.gebiete[von].t;
@@ -359,12 +463,16 @@ function botAngriff(d, pid, stufe, anzahl) {
       if (V.b === pid) continue;
       const verh = (A - 1) / Math.max(1, V.t);
       // Je länger die Partie, desto mutiger (verhindert Stellungskriege)
-      const mut = Math.max(0.7, 1 - (d.runde - 1) * 0.025);
+      const mut = Math.max(0.55, 1 - (d.runde - 1) * 0.03);
       const noetig = (stufe === "einfach" ? 1.2 : stufe === "mittel" ? 1.5 : 1.35) * mut;
       if (verh < noetig) continue;
       let wert = verh;
       if (geb(d, nach).kontinent === zk) wert += stufe === "einfach" ? 0 : 1.5;
       if (V.b && besitz(d, V.b).length <= 2) wert += 2; // Gegner fast raus
+      // Fremden Kontinent aufbrechen (nimmt dem Gegner den Bonus) – wie echte Spieler es tun
+      if (V.b && stufe !== "einfach" && kontinentBonus(d, V.b).liste.includes(geb(d, nach).kontinent)) wert += 1.2 + k.kontinente[geb(d, nach).kontinent].bonus * 0.15;
+      // Den Stärksten bremsen
+      if (V.b && V.b === staerkster && stufe === "schwer") wert += 0.6;
       if (dabei === 2 && d.runde > 8) wert += 0.5; // Endkampf: dranbleiben
       if (stufe === "schwer" && d.ziel === "mission" && d.missionen?.[pid]?.typ === "vernichten" && d.missionen[pid].ziel === V.b) wert += 3;
       if (stufe === "einfach") wert += Math.random() * 2;
@@ -386,10 +494,12 @@ function botVerschieben(d, pid) {
 // =============================================================
 module.exports = {
   meta: () => ({
-    karten: Object.values(KARTEN).map((k) => ({ id: k.id, name: k.name, text: k.text, spieler: k.spieler, breite: k.breite, hoehe: k.hoehe, kontinente: k.kontinente, seewege: k.seewege, gebiete: k.gebiete })),
+    // Umriss-Karten (Welt) schicken ihre Umrisse nicht mit, der Browser lädt sie bei Bedarf (/feldzug/<id>.json)
+    karten: Object.values(KARTEN).map((k) => ({ id: k.id, name: k.name, text: k.text, spieler: k.spieler, breite: k.breite, hoehe: k.hoehe, kontinente: k.kontinente, seewege: k.seewege, form: k.form || "raster",
+      gebiete: k.form === "umriss" ? k.gebiete.map(({ umriss, ...g }) => g) : k.gebiete })),
     farben: FARBEN, symbole: SYMBOLE,
   }),
-  standardEinstellungen: () => ({ karte: "deutschland", bots: 2, ziel: "welt", runden: 12, kartenBonus: "steigend", sekunden: 120, stufe: "mittel" }),
+  standardEinstellungen: () => ({ karte: KARTEN.welt ? "welt" : "deutschland", bots: 2, ziel: "mission", runden: 12, kartenBonus: "steigend", sekunden: 120, stufe: "mittel", aufstellung: "reihum", neutral: true }),
   einstellungenSetzen(alt, e) {
     const n = { ...alt };
     if (KARTEN[e.karte]) n.karte = e.karte;
@@ -398,6 +508,8 @@ module.exports = {
     if ([6, 8, 12, 16, 20].includes(e.runden)) n.runden = e.runden;
     if (["steigend", "fest"].includes(e.kartenBonus)) n.kartenBonus = e.kartenBonus;
     if ([0, 60, 120, 180].includes(e.sekunden)) n.sekunden = e.sekunden;
+    if (["reihum", "frei", "zufall"].includes(e.aufstellung)) n.aufstellung = e.aufstellung;
+    if (typeof e.neutral === "boolean") n.neutral = e.neutral;
     return n;
   },
   starten(raum, ctx) {
@@ -408,32 +520,29 @@ module.exports = {
     if (menschen.length > maxSpieler) return `Auf „${k.name}“ passen höchstens ${maxSpieler} Spieler.`;
     let anzBots = Math.min(e.bots, maxSpieler - menschen.length);
     if (menschen.length + anzBots < 2) anzBots = 1;
+    const mitNeutral = menschen.length + anzBots === 2 && e.neutral !== false;
     const bots = BOT_NAMEN.slice(0, anzBots).map(([n, a], i) => ({ id: "bot" + (i + 1), name: n, avatar: a }));
     const ids = [...menschen.map((s) => s.id), ...bots.map((b) => b.id)];
     for (let i = ids.length - 1; i > 0; i--) { const j = zufall(i + 1); [ids[i], ids[j]] = [ids[j], ids[i]]; }
     const d = (raum.daten = {
       karte: k.id, ziel: e.ziel, kartenBonus: e.kartenBonus, reihenfolge: ids, bots, vertreten: [], raus: [], platz: [], vernichtetVon: {},
-      farben: Object.fromEntries(ids.map((id, i) => [id, FARBEN[i]])), gebiete: {}, karten: {}, tausch: 0, stat: {},
-      phase: "verstaerken", dran: ids[0], reserve: 0, runde: 1, zuege: 0, zugNr: 0, kampfNr: 0, meldNr: 0, kampf: null, meldung: null, nachruecken: null,
+      farben: Object.fromEntries([...ids.map((id, i) => [id, FARBEN[i]]), [NEUTRAL, "#9a9a9a"]]), gebiete: {}, karten: {}, tausch: 0, stat: {},
+      phase: "aufstellen", aufstellung: e.aufstellung || "reihum", start: {}, neutral: mitNeutral ? NEUTRAL : null,
+      stapel: [], ablage: [], pflichtTausch: false,
+      dran: ids[ids.length - 1], reserve: 0, runde: 1, zuege: 0, zugNr: 0, kampfNr: 0, meldNr: 0, kampf: null, meldung: null, nachruecken: null,
     });
-    // Gebiete reihum verteilen
-    const gs = k.gebiete.map((g) => g.id);
-    for (let i = gs.length - 1; i > 0; i--) { const j = zufall(i + 1); [gs[i], gs[j]] = [gs[j], gs[i]]; }
-    gs.forEach((g, i) => (d.gebiete[g] = { b: ids[i % ids.length], t: 1 }));
-    // Starttruppen verteilen (bevorzugt Grenzgebiete)
-    const start = Math.ceil((k.gebiete.length * 2.6) / ids.length);
-    for (const pid of ids) {
-      const meine = besitz(d, pid);
-      let rest = start - meine.length;
-      while (rest-- > 0) {
-        const front = meine.filter((g) => geb(d, g).nachbarn.some((n) => d.gebiete[n].b !== pid));
-        const l = front.length && zufall(4) ? front : meine;
-        d.gebiete[l[zufall(l.length)]].t++;
-      }
-    }
+    // Kartenstapel: jedes Gebiet eine Karte (Soldat, Reiter, Kanone gleich verteilt) + 2 Joker
+    d.stapel = misch([...misch(k.gebiete.map((g) => g.id)).map((g, i) => ({ g, s: i % 3 })), { g: null, s: 3 }, { g: null, s: 3 }]);
+    // Gebiete reihum verteilen (zu zweit bekommt die neutrale Armee ein Drittel)
+    const besitzer = mitNeutral ? [...ids, NEUTRAL] : ids;
+    misch(k.gebiete.map((g) => g.id)).forEach((g, i) => (d.gebiete[g] = { b: besitzer[i % besitzer.length], t: 1 }));
+    // Starttruppen wie im Original (2: 40, 3: 35, 4: 30, 5: 25, 6: 20), an die Kartengröße angepasst
+    const proSpieler = Math.max(Math.ceil(k.gebiete.length / besitzer.length) + 2, Math.round((START_TRUPPEN[ids.length] * k.gebiete.length) / 42));
+    for (const pid of besitzer) d.start[pid] = Math.max(0, proSpieler - besitz(d, pid).length);
+    if (mitNeutral) { zufallSetzen(d, NEUTRAL, d.start[NEUTRAL]); delete d.start[NEUTRAL]; }
     for (const s of Object.values(raum.spieler)) { s.punkte = 0; }
-    if (d.ziel === "mission") { missionVergeben(d); missionenSenden(raum, ctx); }
-    zugStarten(raum, ctx);
+    if (d.aufstellung === "zufall") { for (const pid of ids) { zufallSetzen(d, pid, d.start[pid]); d.start[pid] = 0; } return aufstellenEnde(raum, ctx); }
+    aufstellenWeiter(raum, ctx);
   },
   beenden(raum) { const d = raum.daten; if (d) { clearTimeout(d.uhr); clearTimeout(d.botTimer); } },
   istVorbei: (raum) => raum.daten?.phase === "ende",
@@ -441,6 +550,24 @@ module.exports = {
     const d = raum.daten;
     if (!d || d.phase === "ende") return;
     if (typ === "mission") return missionenSenden(raum, ctx);
+    if (typ === "karten") return kartenSenden(raum, ctx);
+    // Startaufstellung
+    if (d.phase === "aufstellen") {
+      if (typ !== "setzen" || !(d.start[pid] > 0)) return;
+      const id = typeof x?.g === "string" && d.gebiete[x.g] ? x.g : null;
+      if (!id || d.gebiete[id].b !== pid) return "Setz Truppen nur in deine eigenen Gebiete.";
+      if (d.aufstellung === "frei") {
+        const m = Math.max(1, Math.min(d.start[pid], Math.floor(+x?.n || 1)));
+        d.gebiete[id].t += m; d.start[pid] -= m;
+        d.meldung = { typ: "setzen", id: pid, g: id, n: m, nr: ++d.meldNr };
+        if (!aufstellungOffen(d).length) return aufstellenEnde(raum, ctx);
+        return sende(raum, ctx);
+      }
+      if (d.dran !== pid) return "Warte, bis du dran bist.";
+      d.gebiete[id].t++; d.start[pid]--;
+      d.meldung = { typ: "setzen", id: pid, g: id, n: 1, nr: ++d.meldNr };
+      return aufstellenWeiter(raum, ctx);
+    }
     if (d.dran !== pid || istBot(d, pid)) return;
     const g = (id) => (typeof id === "string" && d.gebiete[id] ? id : null);
     if (typ === "tauschen") {
@@ -449,17 +576,17 @@ module.exports = {
       if (f) return f;
     } else if (typ === "setzen") {
       if (d.phase !== "verstaerken") return;
-      if ((d.karten[pid] || []).length >= 5) return "Du hast 5 Karten – tausch zuerst ein Set ein.";
+      if ((d.karten[pid] || []).length >= 5) return `Du hast ${d.karten[pid].length} Karten – tausch zuerst ein Set ein.`;
       const id = g(x?.g), n = Math.floor(+x?.n || 1);
       if (!id || d.gebiete[id].b !== pid) return "Setz Truppen nur in deine eigenen Gebiete.";
       const m = Math.max(1, Math.min(d.reserve, n));
       d.gebiete[id].t += m; d.reserve -= m;
       d.gesetzt.push({ g: id, n: m });
       d.meldung = { typ: "setzen", id: pid, g: id, n: m, nr: ++d.meldNr };
-      if (d.reserve <= 0) d.phase = "angriff";
+      if (d.reserve <= 0) { d.phase = "angriff"; d.pflichtTausch = false; }
     } else if (typ === "zurueck") {
       // Letztes Setzen zurücknehmen – geht nur, solange in diesem Zug noch nicht gewürfelt wurde
-      if (!(d.phase === "verstaerken" || (d.phase === "angriff" && !d.gekaempft)) || !d.gesetzt?.length) return "Rückgängig geht nur vor dem ersten Würfeln.";
+      if (d.gekaempft || !["verstaerken", "angriff"].includes(d.phase) || !d.gesetzt?.length) return "Rückgängig geht nur vor dem ersten Würfeln.";
       const l = d.gesetzt.pop();
       d.gebiete[l.g].t -= l.n; d.reserve += l.n;
       d.phase = "verstaerken";
@@ -477,10 +604,13 @@ module.exports = {
         if (d.phase === "angriff") d.nachruecken = null;
       }
       if (siegPruefen(raum, ctx)) return;
+      // Gegner ausgelöscht und 6+ Karten: sofort tauschen und setzen (nach dem Nachrücken)
+      if (d.pflichtTausch && d.phase === "angriff") d.phase = "verstaerken";
       missionenSenden(raum, ctx);
     } else if (typ === "nachruecken") {
       if (d.phase !== "nachruecken") return;
       nachruecken(raum, pid, x, ctx, true);
+      if (d.pflichtTausch) d.phase = "verstaerken";
     } else if (typ === "weiter") {
       if (d.phase === "angriff") d.phase = "verschieben";
       else if (d.phase === "verschieben") return zugEnde(raum, ctx);
@@ -495,12 +625,17 @@ module.exports = {
       d.meldung = { typ: "verschieben", id: pid, von, nach, n, nr: ++d.meldNr };
       return zugEnde(raum, ctx);
     } else return;
-    ctx.sende(raum);
+    sende(raum, ctx);
   },
   spielerWeg(raum, id, ctx) {
     const d = raum.daten;
     if (!d || d.phase === "ende" || !d.reihenfolge.includes(id)) return;
     if (!d.vertreten.includes(id)) d.vertreten.push(id);
+    if (d.phase === "aufstellen") {
+      if (d.aufstellung === "frei") { zufallSetzen(d, id, d.start[id] || 0); d.start[id] = 0; if (!aufstellungOffen(d).length) return aufstellenEnde(raum, ctx); return sende(raum, ctx); }
+      if (d.dran === id) { zufallSetzen(d, id, 1); d.start[id]--; aufstellenWeiter(raum, ctx); }
+      return;
+    }
     if (d.dran === id) { clearTimeout(d.uhr); if (d.phase === "nachruecken") nachruecken(raum, id, d.nachruecken.max, ctx, true); if (d.phase === "verstaerken") botPlanen(raum, ctx); else zugEnde(raum, ctx); }
   },
   spielerZurueck(raum, id, ctx) {
@@ -517,10 +652,12 @@ module.exports = {
       gebiete: d.gebiete, reihenfolge: d.reihenfolge, raus: d.raus, farben: d.farben, vertreten: d.vertreten,
       bots: d.bots.map((b) => ({ ...b, bot: true, online: true, punkte: d.punkte?.[b.id] ?? besitz(d, b.id).length })),
       kartenAnzahl: Object.fromEntries(d.reihenfolge.map((id) => [id, (d.karten[id] || []).length])),
-      karten: d.karten, // Karten sind keine Geheimnisse mit Folgen (Symbole), alle dürfen sie sehen
+      // Handkarten sind geheim (kommen per „feldzug:karten“), hier nur die Anzahl
+      aufstellung: d.phase === "aufstellen" ? { art: d.aufstellung, offen: d.start } : null, neutral: d.neutral, pflichtTausch: !!d.pflichtTausch,
+      stapel: d.stapel.length,
       naechsterTausch: setWert(d, [0, 0, 0]),
       kampf: d.kampf, meldung: d.meldung, nachruecken: d.nachruecken, erobert: d.erobert,
-      rueckgaengig: !!d.gesetzt?.length && (d.phase === "verstaerken" || (d.phase === "angriff" && !d.gekaempft)),
+      rueckgaengig: !!d.gesetzt?.length && !d.gekaempft && ["verstaerken", "angriff"].includes(d.phase),
       truppen: Object.fromEntries(d.reihenfolge.map((id) => [id, besitz(d, id).reduce((a, g) => a + d.gebiete[g].t, 0)])),
       verstaerkung: Object.fromEntries(d.reihenfolge.map((id) => [id, verstaerkung(d, id)])),
       restMs: d.endetUm ? Math.max(0, d.endetUm - Date.now()) : 0,
