@@ -1,5 +1,45 @@
 # Merkzettel: geplante Arbeiten
 
+## 0q. Plan 01.12.2026: God-Mode 2.0 (Admin-Werkzeuge) – eigenes Update, NICHT Teil von „Figürle“, noch NICHTS umsetzen
+Problem heute: God-Mode läuft im eigenen Profil → Level/Ayris-Änderungen landen im eigenen (Google-verknüpften) Spielstand; Eingriffe gehen nur im eigenen Raum
+und nur allgemein (Zustand sehen, beenden, Turbo); Spielstände anderer kann man nur ansehen/löschen (Bearbeiten würde vom Gerät überschrieben).
+
+### 1. Getrenntes Admin-Ich
+- Umschalter „🛠 Als Admin spielen / 👤 Als ich spielen“. Im Admin-Modus nutzt das Gerät ein **eigenes Test-Profil** (eigener Speicherbereich `admin:` für Profil, Ayris, später Figur/Inventar),
+  **keine Synchronisierung** mit Spielstand/Google, keine Einträge in Bestenlisten/Beliebtheit/Erfolgsstatistik. Zurückschalten = eigenes echtes Profil unverändert.
+- Test-Profil frei einstellbar (Level, Ayris, Erfolge, später Figur/Inventar) und mit einem Knopf zurücksetzbar.
+
+### 2. Jeden Raum steuern (auch ohne mitzuspielen)
+- Admin-Seite → Live-Räume → **„Beobachten“**: unsichtbar als Zuschauer beitreten (zählt nicht als Spieler), Spielansicht wie ein Spieler + God-Leiste.
+- **Allgemeine Befehle (alle Spiele):** Pause/Weiter, Timer stoppen/verlängern, Zug überspringen, beliebigen Spieler an den Zug setzen, Punkte setzen,
+  Spiel mit gewähltem Sieger beenden, Bot hinzufügen/entfernen, Spieler entfernen/stummschalten, Tempo (inkl. Turbo), Zustand ansehen (alles, auch Geheimes).
+- **Spiel-eigene Befehle** über eine neue Modul-Schnittstelle `god(raum, befehl, daten, ctx)` (je Spiel nur, was sinnvoll ist), z. B.:
+  Würfel festlegen (Kiffel, Raus da!, Baulöwe, Knaben, Feldzug), nächste Karte bestimmen (Blackjack, Jonkler, GoonO), Roulette-Zahl/Walzen festlegen,
+  Feldzug: Truppen/Besitzer eines Gebiets ändern, Quiz: richtige Antwort zeigen/Frage tauschen, Casino: Guthaben eines Spielers setzen.
+- **Experten-Feld:** Zustand als JSON bearbeiten (nur Admin, mit Prüfung + Rückgängig-Schnappschuss vor jeder Änderung).
+
+### 3. Konten anderer bearbeiten (Fehler beheben)
+- Admin-Seite → Konto öffnen → **Bearbeiten**: Name, Level/XP, Ayris, Erfolge an/aus, Wochen-Aufgaben, später Figur und Inventar; Teile zurücksetzen; Konto sperren/entsperren.
+- Damit das Gerät die Änderung nicht überschreibt: Server setzt `adminStand` (Zeitstempel) im Spielstand; das Gerät fragt beim Verbinden den Stand ab
+  und übernimmt einen neueren Admin-Stand (Hinweis an den Spieler: „Dein Profil wurde vom Support angepasst“).
+- Live im Raum: Figur/Name eines Spielers sofort korrigieren (z. B. anstößiger Name).
+
+### 4. Protokoll und Sicherheit
+- Jede God-Aktion wird protokolliert (Zeit, Raum/Konto, Befehl, vorher/nachher) → Admin-Seite „📜 Protokoll“, dauerhaft in Supabase.
+- God-Schlüssel pro Gerät mit Ablauf (z. B. 30 Tage) und Liste „angemeldete Admin-Geräte“ zum Abmelden; Befehle serverseitig geprüft, begrenzt.
+
+### 5. Test-Werkzeuge
+- **Testraum per Knopf:** Spiel wählen, Anzahl Bots, Turbo → Raum startet sofort (eigenes Admin-Ich).
+- **Test-Mitspieler:** simulierte „Menschen“ (Bots, die sich wie echte Spieler verhalten: Abwesenheit, Verbindung trennen/wiederkommen, Zuschauer) – zum Testen von Mehrspieler-Fällen allein am PC.
+- Szenarien speichern/laden (Zustand eines Spiels merken und später genau dort weitertesten).
+
+### Reihenfolge (Vorschlag)
+1 getrenntes Admin-Ich → 2 Beobachten + allgemeine Befehle + Protokoll → 3 Konten bearbeiten (mit `adminStand`) → 4 Spiel-eigene Befehle Spiel für Spiel → 5 Test-Werkzeuge.
+
+### Offene Fragen
+- Sollen Mitspieler sehen, dass ein Admin im Raum ist / eingegriffen hat (z. B. „🛠 Admin hat den Würfel gesetzt“), oder bleibt das unsichtbar?
+- Konto sperren: nur sperren (kein Spielen) oder auch Hinweis mit Grund?
+
 ## 0p. Plan 01.12.2026 (überarbeitet): „SpielO-Laden“, Sammeln, Geschenke, Adventskalender – nur Plan, NICHTS umsetzen
 **Reihenfolge-Regel vom Nutzer: Der Laden kommt erst, wenn die SpielO-Figur (0o) vollständig fertig ist.**
 Grundsätze bleiben: nur Spielgeld (Ayris nie für Echtgeld, nie auszahlbar), **keine Zufallskisten**, feste Preise, nur Kosmetik.
