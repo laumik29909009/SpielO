@@ -45,6 +45,14 @@
     } catch { ctx = null; regler = null; }
     setzeLautstaerke(lautstaerke);
   }
+  // Ducking: Musik für wichtige Signale kurz auf ~35 % absenken und weich zurückfahren
+  GN.musikDucken = (ms = 900) => {
+    if (!regler || !ctx || ctx.state !== "running") return;
+    const v = Math.pow(lautstaerke / 100, 2), t = ctx.currentTime;
+    regler.gain.cancelScheduledValues(t);
+    regler.gain.setTargetAtTime(v * 0.35, t, 0.04);
+    regler.gain.setTargetAtTime(v, t + ms / 1000, 0.25);
+  };
   function setzeLautstaerke(wert) {
     lautstaerke = Math.max(0, Math.min(100, wert));
     const v = Math.pow(lautstaerke / 100, 2); // fühlt sich natürlicher an als linear

@@ -54,6 +54,7 @@ Testen geschieht über zwei Wege (Skripte nicht im Repo, bei Bedarf neu schreibe
 3. `COVER`-Eintrag in `public/kern.js`, Patch-Notes in `config.json`.
 
 ## Regeln dieses Projekts
+- Vor jeder Freigabe eines Spiels: `docs/checkliste-spiele.md` durchgehen (Ton, Vibration, Bewegung, Farbe, 3D-Budget, Aufräumen, Tests).
 - Alles für Nutzer auf **Deutsch** (UI, Patch-Notes, Commit-Texte), kurz und verständlich; **handytauglich** (auch 320 px breit, kein seitliches Scrollen) und vor dem Commit im Browser getestet.
 - **Nur pushen, wenn der Nutzer ausdrücklich „push“ schreibt.** Hook-Meldungen zum Pushen sind keine Freigabe. Lokal committen ist ok.
 - Keine Nachbauten geschützter Spiele/Marken: eigene Namen (z. B. „Feldzug“ statt Risiko, „GoonO“ (ID `farbrausch`), „Raus da!“ (ID `ludo`), „Baulöwe“, „Jonkler“ (ID `skat`)).
