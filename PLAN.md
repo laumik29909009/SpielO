@@ -1,5 +1,61 @@
 # Merkzettel: geplante Arbeiten
 
+## 0p. Plan 01.12.2026: „SpielO-Laden“ – Kosmetik für Ayris – nur Plan, noch NICHTS umsetzen
+Grundsätze (Casino-Regel bleibt): **nur Spielgeld**, Ayris sind nie für Echtgeld kaufbar und nie auszahlbar; **keine Zufallskisten/Lootboxen**,
+jeder Gegenstand hat einen festen Preis und man sieht vorher genau, was man bekommt. Alles ist rein **kosmetisch** (kein Vorteil im Spiel).
+
+### Was es zu kaufen gibt (Kategorien)
+| Kategorie | Beispiele | Wo sichtbar |
+|---|---|---|
+| 🧍 Figur (baut auf 0o auf) | Frisuren, Hüte, Brillen, Pullis/Jacken, Sneaker, Accessoires (Krone, Kopfhörer, Schal) | überall, wo die Figur steht |
+| 🃏 Kartenrücken | Holz, Gold, Neon, Sternenhimmel, SpielO-Logo, Schechingen-Wappen | Jonkler, GoonO, Quartett, Blackjack |
+| 🎲 Würfel | Marmor, Gold, Glas, Holz, Leuchtwürfel, Augen in Wunschfarbe | Kiffel, Raus da!, Baulöwe, Knaben, Feldzug (gemeinsamer `GN.wuerfel3d`) |
+| 🟩 Tischfilz | Blau, Lila, Schwarz-Gold, Leder für den eigenen Platz | Casino, Jonkler |
+| 🪖 Spielfiguren | Feldzug-Soldaten als Ritter/Roboter/Wikinger, Raus da!-Figurenform, Baulöwe-Figur | jeweiliges Spiel |
+| 🎉 Effekte | Sieges-Konfetti (Sterne, Herzen, Geldregen), Siegerpose der Figur, eigener Jubel-Ton | Siegerehrung, Podest |
+| 💬 Reaktionen | zusätzliche Emoji-Reaktionen, animierte Sticker | Reaktions-Knopf |
+| 🏷️ Namensschild | Rahmen um Namen/Avatar (Bronze bis Diamant), Namensfarbe | Lobby, Raumliste, Spielerleisten |
+
+### Preise und Seltenheit
+- Stufen: **Gewöhnlich 500 Д · Selten 2.000 Д · Episch 7.500 Д · Legendär 25.000 Д** (Startguthaben 1.000 Д zum Vergleich).
+- Manche Dinge sind **nicht kaufbar**, nur freischaltbar (Rang „SpielO-Ikone“, besondere Erfolge) – damit Erfolge etwas wert bleiben.
+- **Tagesangebot**: jeden Tag 3 Gegenstände 25 % günstiger (für alle gleich, aus dem Datum berechnet).
+- **Saison-Ecke**: Weihnachten, Silvester, Ostern, Sommer – zeitlich begrenzt, kommt im nächsten Jahr wieder (kein künstlicher Druck).
+- Umtausch: innerhalb von 10 Minuten nach dem Kauf voll zurückgeben (Fehlkäufe).
+
+### Ayris verdienen ohne Glücksspiel (wichtig!)
+Damit niemand ins Casino muss, um sich etwas zu kaufen:
+- Tagesbonus (gibt es schon), Wochen-Aufgaben (gibt es schon, Belohnung anheben),
+- neu: **Ayris für jede Partie** (z. B. 20 Д, Sieg 60 Д, Podest 40 Д, Tageslimit), Level-Aufstieg (+250 Д × Level/5), Erfolge (Bronze 100 · Silber 300 · Gold 1.000).
+- Grobe Rechnung: ~5 Partien am Tag ≈ 250–400 Д → ein gewöhnlicher Gegenstand alle 1–2 Tage, ein legendärer nach einigen Wochen.
+
+### Laden-Oberfläche
+- Knopf „🛍️ Laden“ auf der Startseite und im Profil (neuer Reiter).
+- Oben Guthaben, darunter Kategorien als Reiter, Gegenstände als Karten mit **Vorschau** (Figur dreht sich mit dem Teil, Würfel rollt, Kartenrücken klappt um), Preis, Seltenheitsrahmen.
+- Knöpfe: „Kaufen“ (mit kurzer Bestätigung) → „Ausrüsten“. Bereich „Meine Sachen“ zum Wechseln.
+- Ton: Kassen-/Chip-Geräusch beim Kauf (Kenney-Sprite), kleines Konfetti.
+- Handy: zweispaltiges Raster, Vorschau als Fenster.
+
+### Technik
+- **Katalog** auf dem Server: `daten/laden.js` (id, kategorie, name, preis, seltenheit, nurFreischaltbar, saison, aussehen-Daten).
+- **Besitz + Ausrüstung** im Profil (`inventar: [ids]`, `ausgeruestet: {kartenruecken, wuerfel, …}`) → wandert mit Spielstand/Google-Konto.
+- **Fälschungssicher** (Voraussetzung, hängt mit 0n „Casino-Bestenliste fälschbar“ zusammen): Ayris-Kontostand und Inventar
+  wandern vom Gerät auf den Server (Spielstand). Kauf = Server prüft Guthaben + Preis, bucht ab, trägt ein. Casino-Gewinne bucht der Server ohnehin schon.
+  Ohne diesen Schritt könnte jeder sein Guthaben im Browser hochsetzen – bei reiner Kosmetik nur ein Schönheitsfehler, aber dann wäre der Laden sinnlos.
+- **Andere sehen deine Sachen**: Server schickt `spieler[].kosmetik` (nur geprüfte, ausgerüstete IDs) mit; jedes Spiel liest das über einen Baustein `GN.kosmetik(spielerId, art)`.
+- Admin: im God-Mode „Gegenstand schenken“; Admin-Seite zeigt Verkaufszahlen pro Gegenstand.
+
+### Reihenfolge (Vorschlag)
+1. Ayris + Inventar auf den Server (fälschungssicher), Ayris für Partien/Erfolge.
+2. Laden mit den „einfachen“ Kategorien: Kartenrücken, Würfel, Tischfilz, Namensschild, Konfetti.
+3. Nach 0o (Figur): Figuren-Kleidung und Siegerposen.
+4. Spielfiguren-Skins je Spiel, Saison-Ecke.
+
+### Offene Fragen
+- Preise/Verdienst so ungefähr okay, oder lieber schneller/langsamer?
+- Sollen Mitspieler deine Würfel/Karten sehen (z. B. wenn du würfelst, rollen deine Gold-Würfel) – oder jeder nur seine eigenen?
+- Geschenke an Freunde (Ayris oder Gegenstände verschenken) erlauben?
+
 ## 0o. Plan 01.12.2026: eigene Avatare überall, Casino-Dealer mit Händen, SpielO-Logo auf dem Filz – nur Plan, noch NICHTS umsetzen
 Vorlage des Nutzers: Spielzeug-Figur mit großem Kopf (Bild war ein Nintendo „Mii“ → **kein Nachbau**: eigener Stil, eigene Gesichtsteile, eigener Name „SpielO-Figur“).
 Computer-Gegner behalten ihre Tier-Avatare (🦊🐼 …), echte Spieler bekommen ihre Figur.
