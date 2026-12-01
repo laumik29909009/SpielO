@@ -434,7 +434,7 @@ window.Feldzug3D = (() => {
       this.renderer.setSize(w, h, false);
       if (this.umriss) {
         const f = Math.max(1, Math.min(2.4, 900 / w));
-        const g = f * (this.kartenFaktor || 1);
+        const g = Math.min(2.8, f * (this.kartenFaktor || 1));
         for (const e of Object.values(this.gebiete)) e.schild.scale.set(1.9 * g, 1.9 * g, 1);
         this.schildFaktor = g;
       }

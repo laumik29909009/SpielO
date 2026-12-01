@@ -811,6 +811,7 @@
     const w = z.zug.wurf;
     const sieben = w[0] + w[1] === 7;
     box.className = "sc-wurf gross";
+    Ton.wuerfel?.();
     box.innerHTML = `${wuerfel3d()}${wuerfel3d()}<b class="sc-summe ${sieben ? "sieben" : ""}">${w[0] + w[1]}</b>`;
     const ruhig = matchMedia("(prefers-reduced-motion: reduce)").matches;
     $$(".w-kubus", box).forEach((k, i) => {

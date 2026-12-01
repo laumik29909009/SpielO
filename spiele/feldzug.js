@@ -177,7 +177,7 @@ function aufstellenWeiter(raum, ctx) {
     d.botTimer = setTimeout(() => { if (d.zugNr !== nr || d.phase !== "aufstellen") return; d.gebiete[botZiel(d, d.dran, einst(raum).stufe || "mittel")].t++; d.start[d.dran]--; aufstellenWeiter(raum, ctx); }, 220 * tf(raum));
   } else {
     const ms = (einst(raum).sekunden ? 20000 : 60000) * tf(raum);
-    d.endetUm = Date.now() + ms;
+    // kein Zeitbalken pro einzelner Truppe (er würde bei jedem Setzen neu starten und flackern); die Uhr läuft nur im Hintergrund
     d.uhr = setTimeout(() => { if (d.zugNr !== nr || d.phase !== "aufstellen") return; zufallSetzen(d, d.dran, 1); d.start[d.dran]--; aufstellenWeiter(raum, ctx); }, ms);
   }
   sende(raum, ctx);

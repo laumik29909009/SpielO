@@ -1,5 +1,6 @@
 // =============================================================
-//  Sounds – komplett im Browser erzeugt (Web Audio), keine Dateien nötig
+//  Sounds – im Browser erzeugt (Web Audio); echte Geräusche für Karten, Chips und Würfel
+//  aus einem kleinen MP3-Sprite (Kenney „Casino Audio“, CC0 – gebaut mit scripts/geraeusche.py)
 // =============================================================
 const Ton = (() => {
   let ctx = null, master = null;
@@ -68,8 +69,45 @@ const Ton = (() => {
     quelle.start(c.currentTime + start);
   }
 
+  // Geräusche-Sprite: erst beim ersten Bedarf laden; bis dahin bleibt es still
+  let sprite = null, spriteLaden = null;
+  function geraeuschLaden() {
+    const c = kontext();
+    if (!c || spriteLaden) return;
+    spriteLaden = Promise.all([fetch("/ton/geraeusche.mp3").then((r) => r.arrayBuffer()).then((b) => new Promise((ok, f) => c.decodeAudioData(b, ok, f))), fetch("/ton/geraeusche.json").then((r) => r.json())])
+      .then(([puffer, karte]) => { sprite = { puffer, karte }; }).catch(() => { spriteLaden = null; });
+  }
+  function geraeusch(name, { laut = 0.8, start = 0, rate = 1 } = {}) {
+    const c = kontext();
+    if (!c) return;
+    if (!sprite) return geraeuschLaden();
+    const teile = sprite.karte[name];
+    if (!teile) return;
+    const ms = performance.now();
+    if (ms - startFenster > 50) { startFenster = ms; jetztStarts = 0; }
+    if (++jetztStarts > 24) return;
+    const [ab, dauer] = teile[Math.floor(Math.random() * teile.length)]; // zufällige Variante, damit es nicht maschinell klingt
+    const q = c.createBufferSource(), g = c.createGain();
+    q.buffer = sprite.puffer; q.playbackRate.value = rate * (0.96 + Math.random() * 0.08);
+    g.gain.value = laut;
+    q.connect(g).connect(master);
+    q.start(c.currentTime + start, ab, dauer);
+  }
+
   return {
     get an() { return an; },
+    geraeusch,
+    // Karten, Chips, Würfel (echte Aufnahmen)
+    karte(start = 0) { geraeusch("karte", { start }); },
+    // Karte fliegt (Kartenspiele): echte Aufnahme, solange die noch lädt der erzeugte „Wusch“
+    austeilen(start = 0) { if (!sprite && !start) this.wusch(); geraeusch("austeilen", { start, laut: 0.7 }); },
+    mischen() { geraeusch("mischen", { laut: 0.6 }); },
+    chip(start = 0) { geraeusch("chip", { start }); },
+    chips(start = 0) { geraeusch("chips", { start }); },
+    gewinnChips() { geraeusch("gewinn"); geraeusch("chips", { start: 0.18 }); },
+    wuerfel() { geraeusch("wuerfel"); },
+    schuetteln() { geraeusch("schuetteln"); },
+    einWuerfel() { geraeusch("einWuerfel"); },
     get lautstaerke() { return lautstaerke; },
     set lautstaerke(v) {
       lautstaerke = Math.max(0, Math.min(1, v));
@@ -86,6 +124,7 @@ const Ton = (() => {
       const c = kontext();
       if (!c || c._entsperrt) return;
       c._entsperrt = true;
+      geraeuschLaden();
       try { const q = c.createBufferSource(); q.buffer = c.createBuffer(1, 1, 22050); q.connect(c.destination); q.start(0); } catch {}
     },
     // Klick mit minimaler Zufallsstimmung, damit viele Klicks nicht maschinell klingen

@@ -194,7 +194,7 @@
     // Würfel
     if (z.wurfNr !== letzterWurf && z.wurf) {
       letzterWurf = z.wurfNr;
-      Ton.wusch();
+      Ton.einWuerfel?.();
       wuerfelZeigen(z.wurf, false);
       brett3d?.wuerfeln(z.wurf);
       setTimeout(() => { Ton.klopf?.(); if (z.wurf === 6) { Ton.serie(); GN.fx?.funken($("#luWuerfel"), { anzahl: 12 }); } }, 900);

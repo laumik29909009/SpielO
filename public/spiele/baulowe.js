@@ -229,7 +229,7 @@
     // Würfel
     if (z.wurfNr !== letzterWurf) {
       letzterWurf = z.wurfNr;
-      Ton.wusch(); wuerfelLaeuft = true;
+      Ton.wuerfel?.(); wuerfelLaeuft = true;
       const pasch = z.wuerfel[0] === z.wuerfel[1];
       const werte = z.tempo != null ? [...z.wuerfel, tempoSeite(z.tempo)] : z.wuerfel;
       const tempoKnall = () => {

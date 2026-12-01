@@ -45,7 +45,10 @@ body[data-spiel="feldzug"], [data-farbe="feldzug"] {
 @keyframes fz-rein { from { transform: translate(-50%, 20px); opacity: 0; } }
 .fz-w-reihe { display: flex; gap: 6px; align-items: center; }
 .fz-w-reihe span { font-size: 1.3rem; }
-.fz-w-reihe b { font-size: 2.2rem; line-height: 1; color: var(--f); animation: fz-roll 0.5s ease-out backwards; animation-delay: calc(var(--i) * 0.08s); }
+.fz-w-reihe b { --g: 40px; display: block; transition: opacity 0.3s 0.7s; }
+/* Würfel in Spielerfarbe, weiße Augen */
+.fz-w-reihe .w-seite, .fz-w-reihe .w-kern { background: color-mix(in srgb, var(--f) 80%, #fff); }
+.fz-w-reihe .w-seite i.an { background: radial-gradient(circle at 35% 30%, #fff, #e8e8e8 70%); box-shadow: 0 1px 1px rgba(0, 0, 0, 0.35); }
 .fz-w-reihe b.nied { opacity: 0.45; }
 .fz-w-reihe em { font-style: normal; font-weight: 900; color: #ff8a80; min-width: 2.4em; }
 @keyframes fz-roll { from { transform: rotate(-200deg) scale(0.4); opacity: 0; } }
@@ -95,7 +98,7 @@ body[data-spiel="feldzug"], [data-farbe="feldzug"] {
 @media (max-width: 640px) {
   .fz-name { display: none; }
   .fz-karte-box { border-radius: 12px; }
-  .fz-w-reihe b { font-size: 1.8rem; }
+  .fz-w-reihe b { --g: 32px; }
 }
 @media (prefers-reduced-motion: reduce) { .fz-gebiet.angreifbar, .fz-pfeil, .fz-w-reihe b { animation: none; } }
 @media (max-width: 640px) {

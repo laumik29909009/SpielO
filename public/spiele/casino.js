@@ -160,7 +160,9 @@
   // =============================================================
   const RAD = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
   const SCHRITT = 360 / 37;
-  const istRot = (n) => (M().rot || []).includes(n);
+  // Rote Zahlen sind fest (europäisches Roulette); nicht aus GN.meta, das beim Laden der Seite noch fehlt
+  const ROT = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+  const istRot = (n) => ROT.has(n);
   function radSvg() {
     const teile = RAD.map((n, i) => {
       const a0 = ((i - 0.5) * SCHRITT - 90) * Math.PI / 180, a1 = ((i + 0.5) * SCHRITT - 90) * Math.PI / 180;
@@ -213,7 +215,7 @@
         f.style.setProperty("--lh", `${hr} / ${hc} / span ${hrs} / span ${hcs}`);
         f.onclick = () => {
           const vor = GN.zustand?.roulette?.phase !== "setzen";
-          Ton.klick?.(); navigator.vibrate?.(15);
+          Ton.chip?.(); navigator.vibrate?.(15);
           GN.aktion("rSetzen", { art: f.dataset.art, wert: f.dataset.wert === "" ? null : +f.dataset.wert, betrag: chip });
           if (vor) GN.toast?.("Für die nächste Runde vorgemerkt");
         };
@@ -228,7 +230,7 @@
       rad3d?.entsorgen?.(); rad3d = null;
       if (window.Roulette3D?.moeglich() && GN.speicher("rlAnsicht") !== "2d") {
         const huelle = $(".rl-rad", box);
-        window.Roulette3D.einhaengen(huelle, { rot: M().rot || [], rad: RAD }).then((k) => {
+        window.Roulette3D.einhaengen(huelle, { rot: [...ROT], rad: RAD }).then((k) => {
           if (!huelle.isConnected) return k.entsorgen();
           rad3d = k; huelle.classList.add("drei");
           k.stellen(GN.zustand?.roulette?.verlauf?.[0] ?? 0, false);
@@ -264,7 +266,7 @@
       if (rad.nr !== r.nr) { rad.nr = r.nr; radStellen(r.zahl, false); }
       const g = r.gewinne[ich];
       const farbe = r.zahl === 0 ? "🟢" : istRot(r.zahl) ? "🔴" : "⚫";
-      if (g && g.rueck > 0) { GN.fx?.knall?.(`${farbe} ${r.zahl}`, 2, `Du gewinnst ${D(g.rueck)}`); Ton.richtig?.(); chipsFliegen($(".cs-konto"), 5); if (g.rueck - g.einsatz >= 1000) GN.fx?.konfetti?.(); }
+      if (g && g.rueck > 0) { GN.fx?.knall?.(`${farbe} ${r.zahl}`, 2, `Du gewinnst ${D(g.rueck)}`); Ton.richtig?.(); Ton.gewinnChips?.(); chipsFliegen($(".cs-konto"), 5); if (g.rueck - g.einsatz >= 1000) GN.fx?.konfetti?.(); }
       else { GN.fx?.knall?.(`${farbe} ${r.zahl}`, 1, g ? "Diesmal nicht" : ""); if (g) Ton.falsch?.(); }
     }
     // Status
@@ -343,7 +345,10 @@
     if (!$(".bj-wrap", box)) {
       box.innerHTML = `<div class="bj-wrap"><div class="bj-filz">
         <div class="bj-dealer"><div class="bj-titel">🎩 Dealer <b id="bjDealerWert"></b></div><div class="bj-hand" id="bjDealer"></div></div>
-        <div class="bj-regel">BLACKJACK ZAHLT 3 ZU 2 · DEALER STEHT AUF 17</div>
+        <div class="bj-ablage" aria-hidden="true">${["#1f5fbf", "#c62828", "#7b3fb5", "#d99a12", "#1f9d55", "#2a2a2a", "#c62828", "#1f5fbf"].map((c) => `<i style="--c:${c}"></i>`).join("")}</div>
+        <svg class="bj-bogen" viewBox="0 0 1000 260" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><path id="bjB1" d="M70 30 Q500 250 930 30"/><path id="bjB2" d="M150 80 Q500 270 850 80"/></defs>
+          <text class="b1"><textPath href="#bjB1" startOffset="50%" text-anchor="middle">BLACKJACK ZAHLT 3 ZU 2</textPath></text>
+          <text class="b2"><textPath href="#bjB2" startOffset="50%" text-anchor="middle">Dealer zieht bis 16 · steht ab 17</textPath></text></svg>
         <div class="bj-plaetze" id="bjPlaetze"></div>
       </div>
       <div class="bj-steuer" id="bjSteuer"></div></div>`;
@@ -363,13 +368,14 @@
       dBox.innerHTML = dh.map((k, i) => karteHtml(k, i >= altZahl, i === 1 && warVerdeckt && k)).join("");
       bjKarten.dealerVerdeckt = dh[1] === null;
       bjKarten.dealer = dh.length;
-      if (dh.length > 2 || (dh[1] && altZahl === 2)) Ton.klick?.();
+      if (dh.length > altZahl || (dh[1] && altZahl === 2)) Ton.austeilen?.();
     }
     const dw = punkteHtml(b.dealerWert, { unklar: b.phase === "spielen", bj: b.dealerBJ });
     if ($("#bjDealerWert").innerHTML !== dw) $("#bjDealerWert").innerHTML = dw;
     // Plätze
     const ids = [...new Set([...(b.phase === "setzen" ? Object.keys(b.einsatz) : Object.keys(b.haende)), ...Object.keys(b.naechste || {}), ich])];
-    ids.sort((x, y) => (x === ich) - (y === ich));
+    // „Du“ sitzt in der Mitte des Halbkreises
+    ids.splice(ids.indexOf(ich), 1); ids.splice(Math.floor(ids.length / 2), 0, ich);
     const pHtml = ids.map((id) => {
       const s = GN.spieler(id), haende = b.haende[id];
       const dran = b.dran?.id === id;
@@ -385,7 +391,10 @@
     if (pBox.dataset.html !== pHtml) {
       const neueKarte = pHtml.includes("bj-karte neu");
       pBox.dataset.html = pHtml; pBox.innerHTML = pHtml;
-      if (neueKarte) Ton.klick?.();
+      // Plätze entlang des Tischbogens: außen höher, Mitte tiefer
+      const kids = [...pBox.children], m = (kids.length - 1) / 2;
+      kids.forEach((k, i) => k.style.setProperty("--bogen", `${m ? (1 - ((i - m) / m) ** 2) : 1}`));
+      if (neueKarte) { Ton.austeilen?.(); if (pHtml.split("bj-karte neu").length > 2) Ton.austeilen?.(0.22); }
     }
     // Ergebnis-Effekt
     if (b.phase === "ergebnis" && bjKarten._erg !== b.nr) {
@@ -393,7 +402,7 @@
       const l = b.haende[ich];
       if (l) {
         const einsatz = l.reduce((a, h) => a + h.einsatz, 0), rueck = l.reduce((a, h) => a + h.rueck, 0);
-        if (rueck > einsatz) { GN.fx?.knall?.(l.some((h) => h.bj) ? "♠️ BLACKJACK" : "✅ Gewonnen", 2, `+${D(rueck)}`); Ton.richtig?.(); chipsFliegen($(".bj-platz.ich"), Math.min(8, 3 + Math.round(Math.log10(rueck)))); }
+        if (rueck > einsatz) { GN.fx?.knall?.(l.some((h) => h.bj) ? "♠️ BLACKJACK" : "✅ Gewonnen", 2, `+${D(rueck)}`); Ton.richtig?.(); Ton.gewinnChips?.(); chipsFliegen($(".bj-platz.ich"), Math.min(8, 3 + Math.round(Math.log10(rueck)))); }
         else if (rueck === einsatz) GN.fx?.knall?.("🤝 Unentschieden", 1, "Einsatz zurück");
         else { GN.fx?.knall?.(b.dealerBJ ? "🎩 Dealer-Blackjack" : "❌ Verloren", 1, ""); Ton.falsch?.(); }
       }
@@ -408,6 +417,7 @@
         ${!meinE && b.letzte?.[ich] ? `<button class="btn zweit klein" id="bjWieder">🔁 ${D(b.letzte[ich])}</button>` : ""}
         <button class="btn" id="bjGeben" ${meinE && !b.bereit.includes(ich) ? "" : "disabled"}>${b.bereit.includes(ich) ? "⏳ Warte auf andere" : "🃏 Austeilen"}</button></div>
         ${b.restMs ? `<small class="leise">Automatisch in ${uhrText(b.restMs)}</small>` : ""}${b.neuGemischt ? `<small class="leise">🔀 Neuer Kartenschlitten (6 Decks)</small>` : ""}`;
+      if (b.neuGemischt && bjKarten._misch !== b.nr) { bjKarten._misch = b.nr; Ton.mischen?.(); }
     } else if (b.phase === "spielen" && b.dran?.id === ich) {
       const h = b.haende[ich][b.dran.h];
       st = `<div class="bj-knoepfe gross"><button class="btn" id="bjKarte">➕ Karte</button><button class="btn zweit" id="bjStehen">✋ Stehen</button>
@@ -427,7 +437,7 @@
       sBox.dataset.html = st; sBox.innerHTML = st;
       chipBinden(sBox);
       $("#bjChips") && $$("[data-chip]", sBox).forEach((x) => x.addEventListener("click", () => { const p = $("#bjPlus"); if (p) p.textContent = `➕ ${D(chip)}`; }));
-      $("#bjPlus")?.addEventListener("click", () => { Ton.klick(); GN.aktion("bEinsatz", Math.min(10000, meinE + chip)); });
+      $("#bjPlus")?.addEventListener("click", () => { Ton.chip?.(); GN.aktion("bEinsatz", Math.min(10000, meinE + chip)); });
       $("#bjLeer")?.addEventListener("click", () => GN.aktion("bEinsatz", 0));
       $("#bjWieder")?.addEventListener("click", () => GN.aktion("bEinsatz", b.letzte[ich]));
       $("#bjGeben")?.addEventListener("click", () => { Ton.abgeben?.(); GN.aktion("bAusteilen"); });
@@ -435,7 +445,7 @@
       $("#bjStehen")?.addEventListener("click", () => GN.aktion("bStehen"));
       $("#bjDoppel")?.addEventListener("click", () => GN.aktion("bVerdoppeln"));
       $("#bjTeilen")?.addEventListener("click", () => GN.aktion("bTeilen"));
-      $("#bjVor")?.addEventListener("click", () => { Ton.klick(); GN.aktion("bEinsatz", Math.min(10000, (GN.zustand.blackjack.naechste?.[GN.ich] || 0) + chip)); GN.toast?.("Für die nächste Runde vorgemerkt"); });
+      $("#bjVor")?.addEventListener("click", () => { Ton.chip?.(); GN.aktion("bEinsatz", Math.min(10000, (GN.zustand.blackjack.naechste?.[GN.ich] || 0) + chip)); GN.toast?.("Für die nächste Runde vorgemerkt"); });
       $("#bjVorLeer")?.addEventListener("click", () => GN.aktion("bEinsatz", 0));
     }
   }
@@ -477,7 +487,7 @@
         if (s.rueck > 0) {
           a.innerHTML = `🎉 <b>${D(s.rueck)}</b> gewonnen!`; a.classList.add("gewinn");
           GN.fx?.knall?.(s.rueck >= s.einsatz * 40 ? "🎰 JACKPOT!" : `+${D(s.rueck)}`, s.rueck >= s.einsatz * 40 ? 3 : 1, s.walzen.join(" "));
-          Ton.richtig?.(); if (s.rueck >= s.einsatz * 40) GN.fx?.konfetti?.();
+          Ton.richtig?.(); Ton.gewinnChips?.(); if (s.rueck >= s.einsatz * 40) GN.fx?.konfetti?.();
         } else { a.textContent = "Leider nichts – nochmal?"; a.classList.remove("gewinn"); }
       });
       $("#slAnzeige").textContent = "…";

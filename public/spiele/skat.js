@@ -272,7 +272,7 @@
         <div class="fr-ansage">${z.phase !== "spielen" ? "Hand vorbei" : ichDran ? `<b>Du bist dran!</b>${z.einsatzHoehe - (z.runBet?.[GN.ich] || 0) > 0 ? ` ${z.einsatzHoehe - (z.runBet?.[GN.ich] || 0)} zum Mitgehen` : ""}` : `${person(z, z.dran).avatar} ${esc(person(z, z.dran).name)} ist dran${GN.wartePunkte()}`}</div>`;
     }
     box.innerHTML = html;
-    $("#skMmStapel")?.addEventListener("click", () => { Ton.wusch(); GN.aktion("ziehen"); });
+    $("#skMmStapel")?.addEventListener("click", () => { Ton.austeilen(); GN.aktion("ziehen"); });
     $$("[data-mitte]", box).forEach((b) => (b.onclick = () => { Ton.klick(); mitteAuswahl = mitteAuswahl === b.dataset.mitte ? null : b.dataset.mitte; zeichneMitte(GN.zustand); zeichneHand(GN.zustand); }));
     $$("[data-angriff]", box).forEach((b) => (b.onclick = () => { Ton.klick(); angriffAuswahl = b.dataset.angriff; zeichneMitte(GN.zustand); zeichneHand(GN.zustand); }));
   }
@@ -481,7 +481,7 @@
     $("#skPassen")?.addEventListener("click", () => { Ton.klick(); GN.aktion("passen"); auswahl.clear(); });
     $("#skNehmen")?.addEventListener("click", () => { Ton.falsch(); GN.aktion("nehmen"); });
     $("#skFertig")?.addEventListener("click", () => { Ton.klick(); GN.aktion("fertig"); });
-    $("#skZiehen")?.addEventListener("click", () => { Ton.wusch(); GN.aktion("ziehen"); });
+    $("#skZiehen")?.addEventListener("click", () => { Ton.austeilen(); GN.aktion("ziehen"); });
     $("#skWeiter")?.addEventListener("click", () => { Ton.klick(); GN.aktion("weiter"); });
     $("#skMau")?.addEventListener("click", (ev) => { mauGerufen = !mauGerufen; ev.currentTarget.classList.toggle("aktiv", mauGerufen); if (mauGerufen) { Ton.treffer(); GN.toast("📣 Mau! – jetzt deine vorletzte Karte legen"); } else Ton.klick(); });
     $$("[data-setzen]", a).forEach((b) => b.addEventListener("click", () => { Ton.abgeben(); GN.aktion("setzen", { betrag: +b.dataset.setzen }); }));
@@ -553,11 +553,11 @@
       setTimeout(() => el.remove(), dauer);
     };
     const wer = esc(nameVon(z, a.spieler));
-    if (a.typ === "austeilen" && (z.modus === "poker" || z.modus === "siebzehn")) { Ton.wusch(); return; }
-    if (a.typ === "austeilen") { austeilenZeigen(z); Ton.wusch(); zeige("<b>🃏 Karten werden verteilt</b>"); if (a.tausch?.length) a.tausch.forEach((t) => zeige(`<b>🔁 Kartentausch</b><span>${esc(nameVon(z, t.von))} gibt ${esc(nameVon(z, t.an))} ${t.karten.length === 2 ? "die 2 besten Karten" : "die beste Karte"}</span>`, "gold", 2400)); return; }
-    if (a.typ === "getauscht") { Ton.wusch(); zeige("<b>🔁 Tausch erledigt</b><span>Das Arschloch spielt aus</span>", "gold", 2000); return; }
+    if (a.typ === "austeilen" && (z.modus === "poker" || z.modus === "siebzehn")) { Ton.austeilen(); return; }
+    if (a.typ === "austeilen") { austeilenZeigen(z); Ton.austeilen(); zeige("<b>🃏 Karten werden verteilt</b>"); if (a.tausch?.length) a.tausch.forEach((t) => zeige(`<b>🔁 Kartentausch</b><span>${esc(nameVon(z, t.von))} gibt ${esc(nameVon(z, t.an))} ${t.karten.length === 2 ? "die 2 besten Karten" : "die beste Karte"}</span>`, "gold", 2400)); return; }
+    if (a.typ === "getauscht") { Ton.austeilen(); zeige("<b>🔁 Tausch erledigt</b><span>Das Arschloch spielt aus</span>", "gold", 2000); return; }
     if (a.typ === "klopfen") { Ton.klopf(); GN.fx?.wackeln(2); zeige(`<b class="riesig">✊</b><span>${wer} ${a.spieler === GN.ich ? "klopfst" : "klopft"}! Letzte Runde</span>`, "gold", 1800); }
-    if (a.typ === "neueMitte") { Ton.wusch(); zeige("<b>🔄 Alle haben geschoben: neue Mitte</b>"); }
+    if (a.typ === "neueMitte") { Ton.austeilen(); zeige("<b>🔄 Alle haben geschoben: neue Mitte</b>"); }
     // Aufdecken: groß ansagen, warum die Runde endet und wer was verliert
     if (a.typ === "aufdecken" && z.modus === "schwimmen" && z.ergebnis) {
       const e = z.ergebnis, besterWert = Math.max(...Object.values(e.punkte));
@@ -569,7 +569,7 @@
         for (const id of e.verlierer) GN.ansage?.(e.ausgeschieden.includes(id) ? `☠️ ${nameVon(z, id)} ist raus!` : `💔 ${nameVon(z, id)} verliert ein Leben (${String(e.punkte[id]).replace(".", ",")})`);
       }, 1600);
     }
-    if (a.typ === "alleTauschen") { Ton.wusch(); zeige(`<b>🔁 ${wer} ${a.spieler === GN.ich ? "tauschst" : "tauscht"} alle 3</b>`); }
+    if (a.typ === "alleTauschen") { Ton.austeilen(); zeige(`<b>🔁 ${wer} ${a.spieler === GN.ich ? "tauschst" : "tauscht"} alle 3</b>`); }
     if (a.typ === "tauschen" || a.typ === "legen" || a.typ === "angreifen" || a.typ === "schlagen") Ton.abgeben();
     if (a.typ === "legen" && a.bombe) { zeige(`<b class="riesig">💣 BOMBE!</b><span>${wer} · 4× ${a.karten[0].wert} räumt ab</span>`, "gold", 1800); GN.fx?.wackeln?.(2); Ton.volltreffer?.(); navigator.vibrate?.([60, 30, 120]); }
     else if (a.typ === "legen" && a.karten?.length >= 3) zeige(`<b class="riesig">${a.karten.length}×${a.karten[0].wert}</b><span>${wer}</span>`, "gold", 1400);
@@ -586,19 +586,19 @@
       if (a.vergessen) { Ton.falsch(); zeige(`<b>🤐 Mau vergessen!</b><span>${wer} ${a.spieler === GN.ich ? "ziehst" : "zieht"} eine Strafkarte</span>`, "plus2", 1800); }
       if (a.mauMau) { GN.konfetti(90); zeige(`<b class="riesig">🎉 Mau-Mau!</b><span>${wer}</span>`, "gold", 2000); }
       if (a.typ === "zieht" && a.anzahl > 1) { Ton.falsch(); zeige(`<b>🎒 +${a.anzahl}</b><span>${wer}</span>`, "plus2"); }
-      if (a.typ === "zieht" && a.anzahl === 1) Ton.wusch();
+      if (a.typ === "zieht" && a.anzahl === 1) Ton.austeilen();
     }
     // 17 und 4
     if (z.modus === "siebzehn") {
-      if (a.typ === "setzen") { Ton.wusch(); zeige("<b>🪙 Einsätze bitte!</b>"); }
+      if (a.typ === "setzen") { Ton.austeilen(); zeige("<b>🪙 Einsätze bitte!</b>"); }
       if (a.typ === "karte" || a.typ === "bankZieht") Ton.abgeben();
       if (a.typ === "verdoppeln") zeige(`<b class="riesig">✌️</b><span>${wer} ${a.spieler === GN.ich ? "verdoppelst" : "verdoppelt"}</span>`, "gold", 1300);
       if (a.drueber) { Ton.falsch(); zeige(`<b class="riesig">💥</b><span>${wer}: über 21!</span>`, "plus2", 1500); }
-      if (a.typ === "bankAufdecken") { Ton.wusch(); zeige("<b>🏦 Die Bank deckt auf</b>"); }
+      if (a.typ === "bankAufdecken") { Ton.austeilen(); zeige("<b>🏦 Die Bank deckt auf</b>"); }
     }
     // Poker
     if (z.modus === "poker") {
-      if (a.typ === "strasse") { Ton.wusch(); zeige(`<b class="riesig">${a.name}</b>`, "info", 1100); }
+      if (a.typ === "strasse") { Ton.austeilen(); zeige(`<b class="riesig">${a.name}</b>`, "info", 1100); }
       if (a.typ === "allin") { Ton.treffer(); zeige(`<b class="riesig">🔥 All-in!</b><span>${wer}</span>`, "gold", 1600); }
       if (a.typ === "erhoehen") { Ton.abgeben(); zeige(`<b>⬆️ ${wer} ${a.spieler === GN.ich ? "erhöhst" : "erhöht"} auf ${a.betrag}</b>`, "info", 1200); }
       if (a.typ === "mitgehen") Ton.abgeben();

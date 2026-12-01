@@ -249,7 +249,7 @@
     // 2) Schütteln
     setTimeout(() => {
       becher.classList.remove("schuetteln", "kippen"); void becher.offsetWidth; becher.classList.add("schuetteln");
-      Ton.trommel(SCHUETTELN / 1000);
+      Ton.schuetteln?.();
       navigator.vibrate?.([30, 40, 30, 40, 30]);
     }, EIN);
     // 3) Ausschütten und Rollen

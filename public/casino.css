@@ -212,3 +212,53 @@ body[data-spiel="casino"], [data-farbe="casino"] {
 .rl-rad.drei .rl-rad-innen, .rl-rad.drei .rl-bahn, .rl-rad.drei .rl-zeiger { visibility: hidden; }
 .rl-3d { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; }
 @media (prefers-reduced-motion: reduce) { .bj-karte.neu, .bj-karte.aufdecken, .cs-flug, .bj-h.gewonnen, .cs-chip.gross[data-chipwert] { animation: none; } }
+
+/* =============================================================
+   Casino-Überarbeitung (Dez. 2026): Blackjack auf rotem Filz mit Bogenschrift und Chip-Ablage,
+   Roulette mit großem Rad oben und klassischem Filz mit weißen Linien
+   ============================================================= */
+.bj-filz { --filz-rot: radial-gradient(ellipse at 50% 18%, #c8212b, #a3131c 45%, #6e0a10); background: var(--filz-rot); padding: 64px 18px 34px; min-height: 470px;
+  border-radius: 18px 18px 50% 50% / 18px 18px 30% 30%; box-shadow: inset 0 0 0 10px #2a1408, inset 0 0 0 13px #8a6114, inset 0 20px 60px rgba(0, 0, 0, 0.35), 0 24px 50px rgba(0, 0, 0, 0.55); }
+.bj-ablage { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 3px; padding: 6px 8px; border-radius: 6px; background: linear-gradient(180deg, #d8b25c, #8a6114); box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45); z-index: 1; }
+.bj-ablage i { width: 18px; height: 30px; border-radius: 3px; background: repeating-linear-gradient(180deg, var(--c) 0 3px, color-mix(in srgb, var(--c) 60%, #fff) 3px 4px); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.3); }
+.bj-bogen { position: absolute; left: 6%; top: 250px; width: 88%; height: auto; pointer-events: none; z-index: 0; }
+.bj-bogen text { font-family: "Playfair Display", Georgia, serif; font-weight: 800; letter-spacing: 3px; }
+.bj-bogen .b1 { font-size: 38px; fill: #f2c94c; }
+.bj-bogen .b2 { font-size: 22px; fill: rgba(255, 236, 190, 0.75); font-style: italic; }
+.bj-dealer, .bj-plaetze { position: relative; z-index: 2; }
+.bj-titel { color: #fff3d6; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
+.bj-plaetze { margin-top: clamp(150px, 19vw, 250px); gap: 18px; align-items: flex-start; flex-wrap: nowrap; }
+.bj-dealer { min-height: 130px; }
+.bj-platz { margin-top: calc((1 - var(--bogen, 1)) * -56px); min-width: 110px; background: none !important; order: 0 !important; }
+.bj-platz.ich .bj-name { color: var(--gold); }
+.bj-leer { width: 86px; height: 86px; border-radius: 50%; box-shadow: inset 0 0 0 3px rgba(255, 236, 190, 0.7); align-content: center; font-size: 0.78rem; text-align: center; }
+.bj-karte { width: clamp(56px, 7vw, 84px); margin-left: calc(clamp(56px, 7vw, 84px) * -0.38); filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.5)); }
+.bj-platz:not(.ich) .bj-karte { width: clamp(44px, 5.5vw, 62px); margin-left: calc(clamp(44px, 5.5vw, 62px) * -0.42); }
+.bj-punkte { background: rgba(40, 30, 30, 0.72); color: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
+.bj-chips { background: rgba(0, 0, 0, 0.35); }
+.bj-karte.neu { animation-name: bj-schlitten; }
+@keyframes bj-schlitten { from { transform: translate(38vw, -34vh) rotate(-28deg) scale(0.8); opacity: 0; } 60% { opacity: 1; } }
+@media (max-width: 700px) {
+  .bj-filz { min-height: 380px; padding: 56px 8px 26px; border-radius: 14px 14px 45% 45% / 14px 14px 18% 18%; }
+  .bj-bogen { top: 205px; left: 2%; width: 96%; }
+  .bj-plaetze { margin-top: 100px; gap: 6px; flex-wrap: wrap; }
+  .bj-platz { min-width: 0; margin-top: 0; }
+  .bj-ablage i { width: 12px; height: 22px; }
+}
+
+/* Roulette: Rad groß oben in der Mitte, rechts die letzten Zahlen; darunter der Filz mit weißen Linien */
+.rl-oben { grid-template-columns: 1fr minmax(240px, 400px) 1fr; align-items: start; }
+.rl-rad { grid-column: 2; border-radius: 50%; padding: 3%; background: radial-gradient(circle, #3b220c 66%, #5a3415 70%, #2a1408 74%, #8a6114 75%, #2a1408 77%); }
+.rl-info { grid-column: 3; justify-self: end; padding: 12px 14px; border-radius: 12px; background: rgba(10, 8, 6, 0.6); box-shadow: inset 0 0 0 1px rgba(231, 195, 90, 0.3); max-width: 230px; }
+.rl-info::before { content: "Letzte Zahlen"; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--leise); }
+.rl-status { grid-column: 1 / -1; }
+.rl-filz { border-radius: 10px; padding: 12px; background: radial-gradient(ellipse at 50% 40%, #2f8a4a, #1d6a36 70%, #134d26); }
+.rl-brett { gap: 0; }
+.rl-f { border-radius: 0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.85); font-family: "Playfair Display", Georgia, serif; font-size: 1rem; }
+.rl-f.aussen { background: transparent; font-family: inherit; font-weight: 800; }
+.rl-f.gruen { border-radius: 40px 0 0 40px; }
+@media (max-width: 700px) {
+  .rl-oben { grid-template-columns: 130px 1fr; }
+  .rl-rad, .rl-info { grid-column: auto; justify-self: stretch; max-width: none; }
+  .rl-f.gruen { border-radius: 30px 30px 0 0; }
+}

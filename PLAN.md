@@ -8,7 +8,7 @@ Offen daraus / neu gefunden:
 - Supabase: Tabellen aus `daten/supabase.sql` im SQL-Editor anlegen – die Admin-Seite zeigt jetzt oben, ob eine fehlt.
 - ✅ (01.12.) Feldzug: Soldaten-Figuren in 3D, Umriss-Karten Europa, Deutschland (ersetzt Sechseck-Karte) und Heimatkarte „Ländle“ (BW-Kreise).
   Ideen für weitere: Ostalbkreis mit Gemeinden (braucht Gemeindegrenzen, z. B. BKG VG250), Fantasia als Umrisskarte.
-- **Spieler-Meldung 01.12. (Feldzug, PC 1180×688):** „Beim Truppen Verteilen wird der Zeit-Balken resettet, dabei wirkt das alles verbuggt.“
+- ✅ (01.12.) **Spieler-Meldung (Feldzug, PC 1180×688):** „Beim Truppen Verteilen wird der Zeit-Balken resettet, dabei wirkt das alles verbuggt.“
   → In der Aufstell-/Verstärkungsphase startet der Zug-Timer bei jeder gesetzten Truppe neu. Prüfen: Timer nur bei Spielerwechsel neu starten.
 - **Casino-Bestenliste fälschbar** (Prüfbericht 01.12., Punkt 6): Das Gerät meldet sein Startguthaben selbst (`spiele/casino.js`, Aktion `konto`, bis 1e9) –
   wer `ayris` im Browser hochsetzt, steht auf Platz 1. Lösung: Guthaben nur noch serverseitig führen (aus dem Server-Spielstand) oder die Liste nach am Tisch gewonnenem Geld (`bilanz`) sortieren.

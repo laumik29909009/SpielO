@@ -103,7 +103,8 @@
   // Ansage-Zeile: die letzten 3 Ereignisse des Spiels oben am Bildschirmrand (neueste zuerst, leuchtet kurz auf)
   const ticker = document.createElement("div");
   ticker.id = "ansageTicker"; ticker.className = "ansage-ticker"; ticker.setAttribute("aria-live", "polite");
-  document.body.appendChild(ticker);
+  // Eigener Streifen unter der Kopfzeile (im Seitenfluss): überdeckt nie das Spiel
+  (document.getElementById("app") || document.body.lastChild).before(ticker);
   let letzteAnsage = "", letzteZeit = 0;
   GN.ansage = (html) => {
     let text = String(html || "").replace(/<br\s*\/?>/g, " · ").replace(/<\/(b|span|em|small)>\s*<(b|span|em|small)[^>]*>/g, " · ").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
@@ -118,8 +119,20 @@
     ticker.prepend(z);
     ticker.classList.add("an");
     setTimeout(() => z.classList.remove("neu"), 1200);
-    [...ticker.children].slice(3).forEach((e) => e.remove());
+    [...ticker.children].slice(1).forEach((e) => e.remove()); // immer nur die neueste Meldung
     clearTimeout(ticker.aus); ticker.aus = setTimeout(() => ticker.classList.remove("an"), innerWidth < 700 ? 4500 : 9000);
+  };
+  // Gemeinsamer 3D-Würfel (CSS, Aussehen aus wuerfel.css): GN.wuerfel3d(zahl) → HTML, GN.wuerfelRollen(box) lässt alle Würfel darin auf ihre Zahl rollen
+  const AUGEN = { 1: [5], 2: [3, 7], 3: [3, 5, 7], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
+  const DREH = { 1: [0, 0], 2: [0, -90], 3: [-90, 0], 4: [90, 0], 5: [0, 90], 6: [0, 180] };
+  GN.wuerfel3d = (n) => `<span class="w-wuerfel" data-n="${n}"><span class="w-kubus" style="transform:rotateX(${DREH[n][0]}deg) rotateY(${DREH[n][1]}deg)"><span class="w-kern k1"></span><span class="w-kern k2"></span><span class="w-kern k3"></span>${[1, 2, 3, 4, 5, 6].map((s) => `<span class="w-seite s${s}">${Array.from({ length: 9 }, (_, i) => `<i class="${AUGEN[s].includes(i + 1) ? "an" : ""}"></i>`).join("")}</span>`).join("")}</span></span>`;
+  GN.wuerfelRollen = (box, ms = 650) => {
+    if (wenigBewegung()) return;
+    box.querySelectorAll(".w-wuerfel[data-n]").forEach((w, i) => {
+      const k = w.firstElementChild, [x, y] = DREH[w.dataset.n];
+      k.animate([{ transform: `rotateX(${x + 720 + i * 90}deg) rotateY(${y - 540 - i * 90}deg) translateY(-30%)` }, { transform: `rotateX(${x}deg) rotateY(${y}deg)` }],
+        { duration: ms + i * 90, easing: "cubic-bezier(.2,.8,.3,1)" });
+    });
   };
   GN.ansageLeeren = () => { ticker.innerHTML = ""; ticker.classList.remove("an"); };
   // Einheitliche Einblendung in drei Stufen: 1 klein, 2 mittel, 3 groß (mit Wackeln und Funken)

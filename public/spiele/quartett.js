@@ -551,7 +551,7 @@
           { duration: 650, delay: i * 70, easing: "cubic-bezier(.5,0,.75,0)", fill: "forwards" });
       });
       $(".q-ergebnis", ov).classList.add("weg");
-      if (!schnell) Ton.wusch();
+      if (!schnell) Ton.austeilen();
     });
     spaeter(6000, () => {
       clearInterval(beobachter);
@@ -566,7 +566,7 @@
     if (arten.includes("blitz")) Ton.feuerstoss("blitz");
     else if (arten.includes("eis")) Ton.feuerstoss("eis");
     if (arten.some((a) => ["strahl", "feuerball", "nebel", "wirbel"].includes(a))) Ton.feuerstoss("feuer");
-    if (arten.some((a) => ["sprung", "krallen", "schlag", "peitsche", "werfen"].includes(a))) Ton.wusch();
+    if (arten.some((a) => ["sprung", "krallen", "schlag", "peitsche", "werfen"].includes(a))) Ton.austeilen();
     if (arten.includes("beben")) Ton.treffer();
   }
 

@@ -298,7 +298,7 @@
   function ziehen() {
     const z = GN.zustand;
     if (z.dran !== GN.ich || z.gezogenDiesenZug) return;
-    Ton.wusch();
+    Ton.austeilen();
     GN.aktion("ziehen");
   }
 
@@ -363,7 +363,7 @@
       return;
     }
     if (a.typ === "legen") {
-      Ton.wusch();
+      Ton.austeilen();
       const k = a.karte;
       if (a.einwurf) zeige(`<b>⚡ Eingeworfen!</b><span>${esc(nameVon(z, a.spieler))}</span>`, "gold");
       const e = a.effekt;

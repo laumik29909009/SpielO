@@ -12,7 +12,6 @@
   let sel = null, ziel = null, menge = 1, zoom = 1, mission = null, kampfNr = 0, meldNr = 0, letzteZugNr = 0;
   let karte3d = null, mit3d = false; // 3D-Diorama (feldzug-3d.js), Rückfall: 2D-Karte
   GN.feldzugKarte3d = () => karte3d; // für Tests
-  const WUERFEL = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
 
   // ---------- Siegchance: exakt aus allen Würfelausgängen (wie der Server würfelt) ----------
   const AUSGANG = {};
@@ -499,11 +498,13 @@
     if (!box) return;
     const r = k.runden[k.runden.length - 1];
     const a = GN.spieler(k.angreifer), v = GN.spieler(k.verteidiger);
-    box.innerHTML = `<div class="fz-w-reihe angreifer" style="--f:${farbe(z, k.angreifer)}"><span>${a.avatar}</span>${r.wa.map((w, i) => `<b class="${i < r.wv.length ? (w > r.wv[i] ? "sieg" : "nied") : ""}" style="--i:${i}">${WUERFEL[w]}</b>`).join("")}<em>−${k.verlusteA}</em></div>
-      <div class="fz-w-reihe verteidiger" style="--f:${farbe(z, k.verteidiger)}"><span>${v.avatar}</span>${r.wv.map((w, i) => `<b class="${w >= r.wa[i] ? "sieg" : "nied"}" style="--i:${i}">${WUERFEL[w]}</b>`).join("")}<em>−${k.verlusteV}</em></div>
+    box.innerHTML = `<div class="fz-w-reihe angreifer" style="--f:${farbe(z, k.angreifer)}"><span>${a.avatar}</span>${r.wa.map((w, i) => `<b class="${i < r.wv.length ? (w > r.wv[i] ? "sieg" : "nied") : ""}">${GN.wuerfel3d(w)}</b>`).join("")}<em>−${k.verlusteA}</em></div>
+      <div class="fz-w-reihe verteidiger" style="--f:${farbe(z, k.verteidiger)}"><span>${v.avatar}</span>${r.wv.map((w, i) => `<b class="${w >= r.wa[i] ? "sieg" : "nied"}">${GN.wuerfel3d(w)}</b>`).join("")}<em>−${k.verlusteV}</em></div>
       ${k.runden.length > 1 ? `<small>⚡ ${k.runden.length} Würfe</small>` : ""}${k.erobert ? `<div class="fz-w-erobert">🚩 Erobert!</div>` : ""}`;
     box.hidden = false;
     box.classList.remove("rein"); void box.offsetWidth; box.classList.add("rein");
+    GN.wuerfelRollen(box);
+    Ton.wuerfel?.();
     clearTimeout(wuerfelZeigen.t);
     wuerfelZeigen.t = setTimeout(() => (box.hidden = true), GN.ms ? GN.ms(2600) : 2600);
   }
