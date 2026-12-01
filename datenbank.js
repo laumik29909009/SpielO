@@ -58,6 +58,16 @@ const DB = {
     const zeilen = await rest(`casino_bestenliste?select=geraet,name,konto&order=konto.desc&limit=${Math.min(50, anzahl)}`);
     return Array.isArray(zeilen) ? zeilen : null;
   },
+  // Spielstand (Profil) – Schlüssel ist ein Hash des Spielstand-Codes, nie der Code selbst
+  async spielstandLaden(hash) {
+    const zeilen = await rest(`spielstand?select=daten,aktualisiert&schluessel=eq.${encodeURIComponent(hash)}&limit=1`);
+    return Array.isArray(zeilen) ? zeilen[0] || false : null;
+  },
+  spielstandSpeichern: (hash, daten) => rest("spielstand?on_conflict=schluessel", {
+    methode: "POST",
+    daten: { schluessel: hash, daten, aktualisiert: new Date().toISOString() },
+    prefer: "resolution=merge-duplicates,return=minimal",
+  }),
   // Kostenlose Supabase-Projekte pausieren bei langer Ruhe → einmal am Tag kurz anfragen
   wachHalten() {
     if (!aktiv) return;

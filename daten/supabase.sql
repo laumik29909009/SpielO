@@ -50,3 +50,12 @@ grant execute on function public.beliebtheit_plus(text) to service_role;
 grant select, insert, update, delete on table public.beliebtheit to service_role;
 grant select, insert, update, delete on table public.meldungen to service_role;
 grant select, insert, update, delete on table public.casino_bestenliste to service_role;
+
+-- Spielstand (Profil mit Level, Erfolgen, Statistiken) – Schlüssel ist ein Hash des Spielstand-Codes
+create table if not exists public.spielstand (
+  schluessel text primary key,        -- SHA-256 des Codes, der Code selbst wird nie gespeichert
+  daten jsonb not null,
+  aktualisiert timestamptz not null default now()
+);
+alter table public.spielstand enable row level security;
+grant select, insert, update, delete on table public.spielstand to service_role;

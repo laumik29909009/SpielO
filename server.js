@@ -77,6 +77,34 @@ if (DB.aktiv) {
   DB.meldungenLaden().then((l) => { if (l) { const da = new Set(MELDUNGEN.map((m) => m.zeit)); MELDUNGEN = [...MELDUNGEN, ...l.filter((m) => !da.has(m.zeit))].sort((a, b) => String(a.zeit).localeCompare(String(b.zeit))).slice(-500); } });
   DB.wachHalten();
 }
+// ---------- Spielstand (Profil) ----------
+// Gespeichert unter einem Hash des Spielstand-Codes (Supabase, sonst Datei im Temp-Ordner).
+// Ein älterer Stand (weniger XP) überschreibt nie einen neueren.
+const SPIELSTAND_DATEI = process.env.SPIELSTAND_DATEI || require("path").join(require("os").tmpdir(), "spielo-spielstaende.json");
+let SPIELSTAENDE = {};
+try { SPIELSTAENDE = JSON.parse(require("fs").readFileSync(SPIELSTAND_DATEI, "utf8")) || {}; } catch {}
+let spielstandTimer = null;
+const spielstandHash = (code) => require("crypto").createHash("sha256").update("spielo:" + code).digest("hex");
+const gueltigerCode = (c) => typeof c === "string" && /^[A-Z2-9]{12}$/.test(c);
+async function spielstandLaden(code) {
+  const h = spielstandHash(code);
+  if (DB.aktiv) { const z = await DB.spielstandLaden(h); if (z) return z.daten; if (z === false) return SPIELSTAENDE[h]?.daten || null; }
+  return SPIELSTAENDE[h]?.daten || null;
+}
+async function spielstandSpeichern(code, daten) {
+  const h = spielstandHash(code);
+  const alt = await spielstandLaden(code);
+  if (alt && (alt.profil?.xp || 0) > (daten.profil?.xp || 0)) return { ok: false, veraltet: true };
+  SPIELSTAENDE[h] = { daten, t: Date.now() };
+  // Datei klein halten: höchstens 2000 Spielstände
+  const keys = Object.keys(SPIELSTAENDE);
+  if (keys.length > 2000) for (const k of keys.sort((a, b) => SPIELSTAENDE[a].t - SPIELSTAENDE[b].t).slice(0, keys.length - 2000)) delete SPIELSTAENDE[k];
+  clearTimeout(spielstandTimer);
+  spielstandTimer = setTimeout(() => require("fs").writeFile(SPIELSTAND_DATEI, JSON.stringify(SPIELSTAENDE), () => {}), 3000);
+  if (DB.aktiv) await DB.spielstandSpeichern(h, daten);
+  return { ok: true };
+}
+
 // Casino-Bestenliste: höchstens alle 30 s frisch aus der Datenbank
 let bestenliste = { zeit: 0, liste: null };
 async function casinoBestenliste() {
@@ -474,6 +502,25 @@ io.on("connection", (socket) => {
   });
 
   // Casino: reichste Spieler (Spieler-IDs bleiben auf dem Server, nur „ich“ wird markiert)
+  // Spielstand speichern/laden (Profil). Begrenzt: Größe, Häufigkeit
+  let spielstandZeit = 0, spielstandLadeZahl = 0;
+  auf("spielstandSpeichern", (x) => {
+    const code = x?.code, daten = x?.daten;
+    if (!gueltigerCode(code) || !daten || typeof daten !== "object") return;
+    if (Date.now() - spielstandZeit < 4000) return socket.emit("spielstand", { ok: false, grund: "zu schnell" });
+    spielstandZeit = Date.now();
+    let text = "";
+    try { text = JSON.stringify(daten); } catch { return; }
+    if (text.length > 120000) return socket.emit("spielstand", { ok: false, grund: "zu groß" });
+    spielstandSpeichern(code, JSON.parse(text)).then((r) => socket.emit("spielstand", r)).catch(() => socket.emit("spielstand", { ok: false }));
+  });
+  auf("spielstandLaden", (x) => {
+    const code = x?.code;
+    if (!gueltigerCode(code)) return socket.emit("spielstandGeladen", { ok: false, grund: "Der Code hat 12 Zeichen (Buchstaben und Ziffern)." });
+    if (++spielstandLadeZahl > 20) return socket.emit("spielstandGeladen", { ok: false, grund: "Zu viele Versuche. Bitte später noch einmal." });
+    spielstandLaden(code).then((daten) => socket.emit("spielstandGeladen", daten ? { ok: true, daten } : { ok: false, grund: "Zu diesem Code gibt es keinen Spielstand." }))
+      .catch(() => socket.emit("spielstandGeladen", { ok: false, grund: "Gerade nicht erreichbar." }));
+  });
   auf("casinoBestenliste", () => {
     casinoBestenliste().then((liste) => socket.emit("casinoBestenliste", {
       aktiv: DB.aktiv,
