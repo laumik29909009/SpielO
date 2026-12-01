@@ -36,7 +36,7 @@ Grundsätze bleiben: nur Spielgeld (Ayris nie für Echtgeld, nie auszahlbar), **
 | Tisch | heute | Plan | Vorteil Bank |
 |---|---|---|---|
 | Roulette | europäisch (eine 0) | bleibt so | 2,7 % |
-| Blackjack | 6 Decks, BJ 3:2, Dealer steht auf weicher 17 | Dealer **zieht** auf weicher 17 (H17), sonst gleich | ≈ 0,6 % bei perfektem Spiel, im Alltag 1–2 % |
+| Blackjack | 6 Decks, BJ 3:2, Dealer steht ab 17 | **bleibt so** (Nutzer: „bei 17 ist Schluss“) | ≈ 0,4 % bei perfektem Spiel, im Alltag 1–2 % |
 | Spielautomat | rund 97 % Auszahlung (gerechnet: 97,0 %) | **94 %** (Kirsche/Zitrone etwas weniger) | 6 % |
 - Auszahlungsquoten offen in den Regeln anzeigen. Tischlimits bleiben, Nachschub nur bei fast leerem Konto (wie heute).
 - Prüfung per Simulation (1 Mio. Runden je Tisch), bevor es live geht.
