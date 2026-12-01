@@ -90,12 +90,13 @@
       <div class="fig-start-karte">
         <div class="fig-start-bild">${f ? F.html(f, { art: "kopf", px: 64 }) : "🧍"}</div>
         <div class="fig-start-text"><b>${f ? "Dein Figürle" : "Neu: Gestalte dein Figürle!"}</b><small>${f ? "Ändern, Gesten ausprobieren, Sammlung ansehen" : "Eigene Sammelfigur für alle Spiele – Vorschau"}</small></div>
-        <button class="btn ${f ? "zweit" : ""} klein" id="figStartEditor">${f ? "Bearbeiten" : "Los geht’s"}</button></div>
+        <button class="btn ${f ? "zweit" : ""} klein" id="figStartEditor">${f ? "Bearbeiten" : "Los geht’s"}</button><button class="btn zweit klein" id="figStartLaden">🛍️ Laden</button></div>
       ${h ? `<div class="fig-start-karte advent ${bereit ? "bereit" : ""}"><div class="fig-start-bild">🎄</div>
         <div class="fig-start-text"><b>Adventskalender</b><small>${bereit ? `${bereit} Türchen ${bereit === 1 ? "wartet" : "warten"} auf dich` : "Heute schon alles geöffnet"}</small></div>
         <button class="btn klein" id="figStartAdvent">Öffnen</button></div>` : ""}</section>`;
     box.insertAdjacentHTML("afterbegin", html);
     $("#figStartEditor", box)?.addEventListener("click", () => { Ton.klick(); GN.figurEditor(); });
+    $("#figStartLaden", box)?.addEventListener("click", () => { Ton.klick(); GN.ladenFenster?.(); });
     $("#figStartAdvent", box)?.addEventListener("click", () => { Ton.klick(); GN.adventFenster(); });
   };
   GN.startSeiteNeu = () => { const box = $("#startExtra"); if (!box) return; $$(".fig-start", box).forEach((e) => e.remove()); GN.startErgaenzen(box); };

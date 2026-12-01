@@ -134,12 +134,18 @@
   function brille(s, stil, hr) {
     const [rx, ry, rz] = hr, ex = 0.47 * rx, ey = -0.06 * ry, ez = 0.88 * rz + 0.07, dk = "#2b2b33";
     if (stil === "x") return;
+    if (stil === "herz") {
+      for (const sg of [-1, 1]) { const sh = new THREE.Shape(); sh.moveTo(0, -0.13); sh.bezierCurveTo(-0.2, 0.02, -0.12, 0.17, 0, 0.07); sh.bezierCurveTo(0.12, 0.17, 0.2, 0.02, 0, -0.13);
+        s.add(new THREE.ExtrudeGeometry(sh, { depth: 0.03, bevelEnabled: false }), "#e8467c", mat(sg * ex, ey, ez - 0.01)); s.add(new THREE.ExtrudeGeometry(sh, { depth: 0.03, bevelEnabled: false }), "#ff9ab8", mat(sg * ex, ey, ez + 0.012, 0.65, 0.65, 1)); }
+      s.add(TORUS(0.05, 0.016, Math.PI), "#e8467c", mat(0, ey + 0.035, ez + 0.005)); return;
+    }
     if (stil === "zucker") {
       for (const sg of [-1, 1]) { s.add(TORUS(0.15, 0.028), "#d8423a", mat(sg * ex, ey, ez, 1, 1, 1, 0, 0, 0)); s.add(TORUS(0.15, 0.018), "#ffffff", mat(sg * ex, ey, ez + 0.012, 1, 1, 1, 0, 0, 0)); }
       s.add(TORUS(0.05, 0.02, Math.PI), "#d8423a", mat(0, ey + 0.03, ez + 0.01, 1, 1, 1, 0, 0, 0)); return;
     }
     for (const sg of [-1, 1]) {
       if (stil === "rund") s.add(TORUS(0.14, 0.022), dk, mat(sg * ex, ey, ez, 1, 1, 1));
+      else if (stil === "sonne") s.add(new THREE.BoxGeometry(0.34, 0.27, 0.035), "#15151a", mat(sg * ex, ey, ez + 0.005));
       else for (const [a, b, w, h] of [[0, 0.135, 0.17, 0.02], [0, -0.135, 0.17, 0.02], [-0.16, 0, 0.02, 0.15], [0.16, 0, 0.02, 0.15]]) s.add(new THREE.BoxGeometry(w * 2, h * 2, 0.04), dk, mat(sg * ex + a, ey + b, ez));
       { const ax = sg * (ex + 0.15), az = ez, bx = sg * rx * 0.99, bz = 0.0, l = Math.hypot(bx - ax, bz - az); kaps(s, dk, 0.012, l - 0.024, (ax + bx) / 2, ey, (az + bz) / 2, Math.PI / 2, Math.atan2(bx - ax, bz - az) * 1, 0); }
     }
@@ -156,6 +162,14 @@
         s.add(SPH(), dunkler(hex, 0.78), mat(0, 0.4 * ry, 1.0 * rz, 0.56 * rx, 0.05, 0.5 * rz, 0.22, 0, 0)); return;
       case "weihnacht": kappe(s, rot, hr, { dicke: 1.1, theta: 0.5, kipp: 0.3 }); s.add(TORUS(1, 0.12), weiss, mat(0, 0.28 * ry, -0.02, rx * 1.1, rz * 1.1, 1, Math.PI / 2 - 0.3, 0, 0));
         s.add(ZYL(0.02, 0.82 * rx, 0.95, 24), rot, mat(0, 1.4 * ry, -0.3 * rz, 1, 1, 1, -0.55, 0, 0)); kugel(s, weiss, 0, 1.52 * ry, -0.95 * rz, 0.13); return;
+      case "koch": s.add(ZYL(0.4 * rx, 0.36 * rx, 0.3, 24), weiss, mat(0, 0.98 * ry, 0)); kugel(s, weiss, 0, 1.28 * ry, 0, 0.5 * rx, 0.3, 0.5 * rz); return;
+      case "propeller": kappe(s, hex, hr, { dicke: 1.08, theta: 0.47, kipp: 0.18 }); kugel(s, dunkler(hex, 0.8), 0, 1.07 * ry, 0, 0.05); kaps(s, "#8a8a92", 0.012, 0.08, 0, 1.17 * ry, 0);
+        for (const w of [0, Math.PI / 2]) s.add(new THREE.BoxGeometry(0.5, 0.018, 0.07), w ? "#4a74d4" : "#d8423a", mat(0, 1.24 * ry, 0, 1, 1, 1, 0, w + 0.4, 0)); return;
+      case "cowboy": kappe(s, hex, hr, { dicke: 1.06, theta: 0.45, kipp: 0.1 }); s.add(SPH(), dunkler(hex, 0.9), mat(0, 0.46 * ry, 0, 1.28 * rx, 0.05, 1.28 * rz, 0.05, 0, 0)); s.add(TORUS(1, 0.03), "#5a3a22", mat(0, 0.56 * ry, 0, rx * 1.05, rz * 1.05, 1, Math.PI / 2 - 0.1, 0, 0)); return;
+      case "pirat": kappe(s, "#2b2b33", hr, { dicke: 1.08, theta: 0.5, kipp: 0.22 }); s.add(SPH(), "#2b2b33", mat(0, 0.62 * ry, 0.35 * rz, 1.3 * rx, 0.1, 0.55 * rz, -0.3, 0, 0)); kugel(s, weiss, 0, 0.78 * ry, 1.0 * rz, 0.07, 0.07, 0.03); kaps(s, weiss, 0.012, 0.1, 0, 0.7 * ry, 1.0 * rz, 0, 0, Math.PI / 2); return;
+      case "zylinder": s.add(ZYL(0.62 * rx, 0.62 * rx, 0.04, 28), "#1d1d24", mat(0, 0.9 * ry, 0)); s.add(ZYL(0.4 * rx, 0.42 * rx, 0.5, 26), "#1d1d24", mat(0, 0.9 * ry + 0.27, 0)); s.add(ZYL(0.425 * rx, 0.43 * rx, 0.1, 26), hex, mat(0, 0.9 * ry + 0.07, 0)); return;
+      case "krone": s.add(ZYL(0.36 * rx, 0.4 * rx, 0.16, 24), "#e5c04a", mat(0, 1.0 * ry, 0));
+        for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; s.add(ZYL(0, 0.06, 0.2, 8), "#ffd84a", mat(Math.sin(a) * 0.38 * rx, 1.0 * ry + 0.16, Math.cos(a) * 0.38 * rz)); kugel(s, k % 2 ? "#d8423a" : "#4a74d4", Math.sin(a) * 0.4 * rx, 1.0 * ry + 0.02, Math.cos(a) * 0.4 * rz, 0.035); } return;
       case "geweih": s.add(TORUS(1, 0.03, Math.PI), "#6a4a2a", mat(0, 0.0, 0, rx * 1.02, ry * 1.12, 1, 0, 0, 0));
         for (const sg of [-1, 1]) { kaps(s, "#8a6a3a", 0.035, 0.42, sg * 0.5 * rx, 1.22 * ry, -0.05, 0, 0, -sg * 0.35); kaps(s, "#8a6a3a", 0.03, 0.2, sg * 0.66 * rx, 1.38 * ry, -0.05, 0, 0, -sg * 1.0); kaps(s, "#8a6a3a", 0.028, 0.16, sg * 0.5 * rx, 1.46 * ry, -0.05, 0, 0, sg * 0.3); }
         return;
@@ -180,6 +194,9 @@
       case "schal": K.add(TORUS(0.115, 0.05), rot, mat(0, 0.5, 0, 1, 1, 1, Math.PI / 2, 0, 0)); K.add(TORUS(0.115, 0.052, Math.PI / 3), weiss, mat(0, 0.502, 0, 1, 1, 1, Math.PI / 2, 0, 0.6));
         K.add(TORUS(0.115, 0.052, Math.PI / 3), weiss, mat(0, 0.502, 0, 1, 1, 1, Math.PI / 2, 0, 2.7)); K.add(TORUS(0.115, 0.052, Math.PI / 3), weiss, mat(0, 0.502, 0, 1, 1, 1, Math.PI / 2, 0, 4.8));
         K.add(KAPSEL(0.05, 0.2), rot, mat(0.07, 0.34, 0.15, 1, 1, 0.5, 0.1, 0, 0.12)); K.add(KAPSEL(0.05, 0.03), weiss, mat(0.074, 0.19, 0.16, 1.02, 1, 0.55, 0.1, 0, 0.12)); return;
+      case "kopfhoerer": s.add(TORUS(1, 0.03, Math.PI), "#2b2b33", mat(0, 0.0, 0, rx * 1.04, ry * 1.1, 1, 0, 0, 0)); for (const sg of [-1, 1]) kugel(s, "#d8423a", sg * 1.04 * rx, -0.05 * ry, 0, 0.14, 0.19, 0.13); return;
+      case "heiligenschein": s.add(TORUS(0.3, 0.03), "#ffe27a", mat(0, 1.3 * ry, -0.02, 1, 1, 1, Math.PI / 2, 0, 0)); return;
+      case "cape": K.add(new THREE.BoxGeometry(0.4, 0.6, 0.03), "#d8423a", mat(0, 0.27, -0.2, 1, 1, 1, 0.1, 0, 0)); K.add(TORUS(0.115, 0.03), "#e5c04a", mat(0, 0.5, 0, 1, 1, 1, Math.PI / 2, 0, 0)); return;
       case "glocke": K.add(TORUS(0.1, 0.022), rot, mat(0, 0.52, 0, 1, 1, 1, Math.PI / 2, 0, 0)); K.add(SPH(), "#ffd84a", mat(0, 0.47, 0.11, 0.045)); return;
       case "fluegel": for (const sg of [-1, 1]) { for (let k = 0; k < 4; k++) K.add(SPH(), k % 2 ? "#ffffff" : "#fff3c0", mat(sg * (0.17 + k * 0.09), 0.45 + k * 0.09, -0.15 - k * 0.02, 0.09, 0.3 - k * 0.04, 0.022, 0, sg * 0.3, -sg * (0.5 + k * 0.1)));
         K.add(SPH(), "#ffd84a", mat(sg * 0.15, 0.42, -0.14, 0.05, 0.07, 0.02)); } return;
@@ -380,7 +397,7 @@
     const ober = f.oberteil;
     const oberFarbe = ober === "lebkuchen" ? "#a8642e" : ober === "schneemann" ? "#f4f1ea" : oHex;
     const dunkelO = dunkler(oberFarbe, 0.86);
-    const langerArm = ober !== "tshirt";
+    const langerArm = ober !== "tshirt" && ober !== "ringel";
     if (ober === "jacke") {
       // offene Jacke: Drehkörper mit Spalt vorn, darunter ein helles Hemd
       rumpfBasis(taille - 0.03, T_H - 0.02, "#ece8df", 0.006);
@@ -391,7 +408,8 @@
       rumpfBasis(taille - 0.04, T_H - 0.02, oberFarbe, 0.016);
     }
     if (ober === "pulli" || ober === "lebkuchen" || ober === "schneemann") rumpfS.add(ZYL(0.074, 0.088, 0.075, 20), oberFarbe, mat(0, T_H, 0));
-    if (ober === "tshirt") rumpfS.add(TORUS(0.082, 0.014), dunkelO, mat(0, T_H - 0.01, 0, 1, 1, 1, Math.PI / 2, 0, 0));
+    if (ober === "ringel") for (const y of [0.1, 0.18, 0.26, 0.34, 0.42]) rumpfS.add(TORUS(rr(y) + 0.02, 0.016), "#f6f6f2", mat(0, y, 0, 1, 1, 1, Math.PI / 2, 0, 0));
+    if (ober === "tshirt" || ober === "ringel") rumpfS.add(TORUS(0.082, 0.014), dunkelO, mat(0, T_H - 0.01, 0, 1, 1, 1, Math.PI / 2, 0, 0));
     if (ober === "hoodie") {
       rumpfS.add(TORUS(0.1, 0.045), oberFarbe, mat(0, T_H - 0.02, -0.05, 1, 1, 1, Math.PI / 2 - 0.55, 0, 0));
       rumpfS.add(SPH(), dunkelO, mat(0, 0.12, rr(0.12) + 0.004, 0.11, 0.05, 0.04));
@@ -436,9 +454,9 @@
       else if (kurz) { b.add(KAPSEL(0.08, 0.1), hoHex, mat(0, -0.14, 0)); b.add(TORUS(0.08, 0.022), dunkler(hoHex, 0.82), mat(0, -0.235, 0, 1, 1, 1, Math.PI / 2, 0, 0)); }
       if (sch !== "stiefel" && !lang) { b.add(ZYL(0.07, 0.074, 0.1, 18), strumpf, mat(0, -0.56, 0)); b.add(TORUS(0.072, 0.02), strumpf, mat(0, -0.5, 0, 1, 1, 1, Math.PI / 2, 0, 0)); }
       if (sch === "stiefel") b.add(ZYL(0.088, 0.092, 0.17, 20), dunkler(sHex, 0.95), mat(0, -0.55, 0));
-      const farbeSchuh = sch === "wichtel" ? "#4aa35a" : sHex;
+      const farbeSchuh = sch === "wichtel" ? "#4aa35a" : sch === "gold" ? "#e5c04a" : sHex;
       b.add(SPH(), farbeSchuh, mat(0, -0.645, 0.045, 0.082, sch === "halb" ? 0.045 : 0.062, 0.145));
-      if (sch === "sneaker") {
+      if (sch === "sneaker" || sch === "gold") {
         b.add(SPH(), "#f4f1ea", mat(0, -0.69, 0.045, 0.086, 0.028, 0.15)); b.add(SPH(), heller(farbeSchuh, 0.25), mat(0, -0.655, 0.12, 0.062, 0.05, 0.06));
         for (let k = 0; k < 3; k++) b.add(KAPSEL(0.007, 0.06), "#f4f1ea", mat(0, -0.6 - k * 0.0, 0.0 + k * 0.032, 1, 1, 1, 0, 0, Math.PI / 2));
       }

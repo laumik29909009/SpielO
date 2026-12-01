@@ -180,10 +180,6 @@
           <span class="leise">${new Date(k.aktualisiert).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>
           <span class="zahlen">Lv ${level(k.xp)} · ${zahl(k.gespielt)} Spiele · ${zahl(k.siege)} Siege · ${zahl(k.ayris)} Д</span></div>`).join("") || '<div class="leer">Keine Spielstände.</div>'}` : '<div class="leer">Konten werden auf Knopfdruck geladen.</div>'}
 
-      <h2>🛠 God-Mode</h2>
-      <div class="karte">Auf diesem Gerät mit Sonderrechten spielen: Spielzustand mit allen geheimen Daten sehen, Spiele sofort beenden, Turbo-Tempo, eigenes Level/Ayris setzen.
-        <div style="margin-top:8px"><button class="gold" id="godAn">🛠 God-Mode auf diesem Gerät aktivieren</button></div></div>
-
       <h2>📊 Beliebteste Spiele</h2>
       <div class="karte">${d.gespielt.length ? d.gespielt.map((g) => `<div class="balken"><span>${esc(titel(g.id))}</span><div><i style="width:${(g.n / maxN) * 100}%"></i></div><em>${g.n}</em></div>`).join("") : '<span class="leise">Noch keine Spiele.</span>'}</div>
 
@@ -195,9 +191,6 @@
     const such = document.getElementById("kontoSuche");
     if (such) such.oninput = () => { suche = such.value; zeichnen(); const n = document.getElementById("kontoSuche"); n.focus(); n.setSelectionRange(suche.length, suche.length); };
     document.querySelectorAll("[data-konto]").forEach((k) => (k.onclick = () => kontoZeigen(k.dataset.konto)));
-    document.getElementById("godAn").onclick = async () => {
-      try { const { schluessel } = await api("/api/admin/godmode"); localStorage.setItem("godToken", schluessel); location.href = "/"; } catch (e) { alert(e.message); }
-    };
     document.getElementById("abmelden").onclick = () => { sessionStorage.removeItem("adminPw"); pw = ""; login(); };
     document.getElementById("export")?.addEventListener("click", () => {
       const a = document.createElement("a");

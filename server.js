@@ -109,7 +109,7 @@ async function spielstandSpeichern(code, daten) {
   const alt = await spielstandLaden(code);
   if (alt && (alt.profil?.xp || 0) > (daten.profil?.xp || 0)) return { ok: false, veraltet: true };
   // Besitz und Kalender kommen nie vom Gerät, sonst könnte sich jeder alles „schenken“
-  daten.inventar = alt?.inventar || []; daten.advent = alt?.advent || {};
+  daten.inventar = alt?.inventar || []; daten.advent = alt?.advent || {}; daten.laden = alt?.laden;
   if (daten.figur) daten.figur = FT.pruefen(daten.figur, besitzVon(alt)); else delete daten.figur;
   await rohSpeichern(spielstandHash(code), daten);
   return { ok: true, inventar: daten.inventar, advent: daten.advent };
@@ -135,6 +135,25 @@ async function adventOeffnen(code, tag, datumTest) {
   const neu = !d.advent[tag];
   if (neu) { d.advent[tag] = Date.now(); const k = eintrag.kat + ":" + eintrag.id; if (!d.inventar.includes(k)) d.inventar.push(k); await rohSpeichern(h, d); }
   return { ok: true, tag, neu, eintrag: { kat: eintrag.kat, id: eintrag.id, name: eintrag.name, selten: eintrag.selten || "selten" }, advent: d.advent, inventar: d.inventar, heute };
+}
+// SpielO-Laden: feste Preise aus dem Katalog, Besitz schreibt nur der Server.
+// shortcut: Der Ayris-Kontostand kommt noch vom Gerät (Ayris liegt im localStorage), ein manipuliertes Gerät könnte also „genug“ melden – nur Kosmetik, kein Echtgeld.
+// Upgrade: Ayris-Konto und Verdienst auf den Server verlegen (Plan 0p, Schritt 2).
+async function ladenKaufen(code, kat, id, konto) {
+  const eintrag = FT.LADEN.find((a) => a.kat === kat && a.id === id);
+  if (!eintrag) return { ok: false, grund: "Diesen Gegenstand gibt es nicht." };
+  const h = spielstandHash(code);
+  let d = await rohLaden(h);
+  if (d && !aktuell(d)) d = null;
+  d ||= { v: 2, reset: PROFIL_RESET, name: "", profil: { seit: Date.now(), spiele: {}, gesamt: { gespielt: 0, siege: 0, podest: 0 }, xp: 0, erfolge: {}, letzte: [] } };
+  d.inventar ||= [];
+  const key = kat + ":" + id;
+  if (d.inventar.includes(key)) return { ok: false, grund: "Das hast du schon.", inventar: d.inventar };
+  if (!(Number.isFinite(konto) && konto >= eintrag.preis)) return { ok: false, grund: "Dafür reicht dein Ayris-Guthaben noch nicht." };
+  d.inventar.push(key);
+  d.laden = { ausgegeben: (d.laden?.ausgegeben || 0) + eintrag.preis };
+  await rohSpeichern(h, d);
+  return { ok: true, kat, id, name: eintrag.name, preis: eintrag.preis, inventar: d.inventar };
 }
 // Google-Konto → Spielstand-Code (Schlüssel = Hash der Google-Konto-Nummer, keine E-Mail)
 const kontoHash = (sub) => require("crypto").createHash("sha256").update("spielo-google:" + sub).digest("hex");
@@ -419,7 +438,8 @@ function adminPasswortOk(eingabe) {
   return a.length === b.length && require("crypto").timingSafeEqual(a, b);
 }
 // God-Mode: Schlüssel fürs eigene Gerät, aus dem Passwort abgeleitet (neues Passwort = alle God-Mode-Geräte abgemeldet)
-const godSchluessel = () => process.env.ADMIN_PASSWORT ? require("crypto").createHmac("sha256", process.env.ADMIN_PASSWORT).update("spielo-godmode").digest("hex") : "";
+// God-Mode ist abgeschaltet (zu unsauber): leerer Schlüssel = niemand wird je „Gott“. Alte Fassung (HMAC aus ADMIN_PASSWORT) steht im Git-Verlauf.
+const godSchluessel = () => "";
 function adminOk(req, res) {
   const pw = process.env.ADMIN_PASSWORT;
   if (!pw) { res.status(503).json({ fehler: "Admin-Seite ist nicht eingerichtet (ADMIN_PASSWORT fehlt)." }); return false; }
@@ -520,7 +540,6 @@ app.post("/api/admin/konto/:hash/geschenk", express.json(), async (req, res) => 
   res.json({ ok: true, inventar: d.inventar });
 });
 // God-Mode-Schlüssel für dieses Gerät abholen
-app.get("/api/admin/godmode", (req, res) => { if (adminOk(req, res)) res.set("Cache-Control", "no-store").json({ schluessel: godSchluessel() }); });
 app.post("/api/admin/raumSchliessen", express.json(), (req, res) => {
   if (!adminOk(req, res)) return;
   const r = raeume[String(req.body?.code || "")];
@@ -654,6 +673,12 @@ io.on("connection", (socket) => {
       if (!hat) return;
     }
     if (meinRaum) io.to(meinRaum.code).emit("figurGeste", { id: meineId, name: x.name });
+  });
+  let kaufZeit = 0;
+  auf("kaufen", (x) => {
+    if (!gueltigerCode(x?.code) || typeof x.kat !== "string" || typeof x.id !== "string") return;
+    if (Date.now() - kaufZeit < 500) return; kaufZeit = Date.now();
+    ladenKaufen(x.code, x.kat, x.id, Math.floor(Number(x.konto))).then((r) => socket.emit("kaufErgebnis", r)).catch(() => socket.emit("kaufErgebnis", { ok: false, grund: "Gerade nicht erreichbar." }));
   });
   auf("adventStand", (x) => {
     if (!gueltigerCode(x?.code)) return;

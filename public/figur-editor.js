@@ -6,7 +6,7 @@
 // =============================================================
 (() => {
   const F = GN.figur, T = F.T, { $, $$, esc } = GN;
-  const TITEL = { wichtel: "Wichtel", lebkuchenprofi: "Lebkuchen-Profi", christkindhelfer: "Christkind-Helfer" };
+  const TITEL = T.TITEL;
   const ICON = { hut: "🎅", extra: "🧣", oberteil: "🧥", brille: "👓", schuhe: "🥾", bart: "🎅", augen: "⭐", geste: "🎬", titel: "🏷️" };
   GN.figurIcon = ICON;
 
@@ -72,11 +72,12 @@
         const art = KAT_ART[k.id] || "kopf", px = art === "kopf" ? 62 : 52;
         box.innerHTML = T.TEILE[k.id].map((t) => {
           const frei = T.frei(k.id, t, besitz);
-          return `<button class="fe-kachel ${f[k.id] === t.id ? "aktiv" : ""} ${frei ? "" : "gesperrt"}" data-id="${esc(t.id)}" ${frei ? "" : `data-tuer="${t.advent || 0}"`}>
-            ${F.html({ ...f, [k.id]: frei ? t.id : T.STANDARD[k.id] }, { art, px, klasse: frei ? "" : "grau" })}<span>${esc(t.name)}</span>${frei ? "" : `<i class="fe-schloss">🔒 Tür ${t.advent || "?"}</i>`}${t.selten === "legendaer" ? '<b class="fe-legende">Legendär</b>' : ""}</button>`;
+          return `<button class="fe-kachel ${f[k.id] === t.id ? "aktiv" : ""} ${frei ? "" : "gesperrt"}" data-id="${esc(t.id)}" ${frei ? "" : t.laden ? 'data-laden="1"' : `data-tuer="${t.advent || 0}"`}>
+            ${F.html({ ...f, [k.id]: frei ? t.id : T.STANDARD[k.id] }, { art, px, klasse: frei ? "" : "grau" })}<span>${esc(t.name)}</span>${frei ? "" : t.laden ? '<i class="fe-schloss">🛍️ Laden</i>' : `<i class="fe-schloss">🔒 Tür ${t.advent || "?"}</i>`}${t.selten === "legendaer" ? '<b class="fe-legende">Legendär</b>' : ""}</button>`;
         }).join("");
       }
       $$("[data-id]", box).forEach((b) => (b.onclick = () => {
+        if (b.dataset.laden) { Ton.klick(); return GN.ladenFenster?.(); }
         if (b.dataset.tuer !== undefined) { Ton.falsch?.(); return GN.toast(`🎄 Das gibt es nur im Adventskalender (Tür ${b.dataset.tuer})`); }
         Ton.klick(); aendern(k.id, b.dataset.id);
       }));
@@ -114,7 +115,7 @@
         <div class="ft-bild">${f ? F.html(f, { art: "ganz", px: 150 }) : '<span class="ft-leer">🧍</span>'}</div>
         <div class="ft-text"><h3>Dein Figürle</h3>
           <p>${f ? "So sehen dich deine Mitspieler in den Lobbys." : "Du hast noch kein Figürle. Gestalte dein eigenes oder nimm eine Startfigur."}</p>
-          <div class="ft-knoepfe"><button class="btn" id="ftEditor">✏️ ${f ? "Bearbeiten" : "Gestalten"}</button><button class="btn zweit" id="ftAdvent">🎄 Adventskalender</button></div></div></div>
+          <div class="ft-knoepfe"><button class="btn" id="ftEditor">✏️ ${f ? "Bearbeiten" : "Gestalten"}</button><button class="btn zweit" id="ftAdvent">🎄 Adventskalender</button><button class="btn zweit" id="ftLaden">🛍️ Laden</button></div></div></div>
       <h3>🎒 Sammlung <small>${geoeffnet} von 24 Türchen geöffnet</small></h3><div class="ft-sammlung">${sammlung}</div>
       <h3>🎁 Startfiguren</h3><div class="ft-startreihe">${T.START.map((s, i) => `<button data-ftstart="${i}" aria-label="Startfigur ${i + 1}">${F.html(s, { art: "kopf", px: 52 })}</button>`).join("")}</div>
       <p class="leise klein-text">Dein Figürle wird mit deinem Spielstand gesichert.</p>`;
@@ -122,6 +123,7 @@
   GN.figurTabBinden = (d) => {
     $("#ftEditor", d)?.addEventListener("click", () => { Ton.klick(); d.close(); GN.figurEditor(); });
     $("#ftAdvent", d)?.addEventListener("click", () => { Ton.klick(); d.close(); GN.adventFenster?.(); });
+    $("#ftLaden", d)?.addEventListener("click", () => { Ton.klick(); d.close(); GN.ladenFenster?.(); });
     $$("[data-ftstart]", d).forEach((b) => (b.onclick = () => { Ton.klick(); GN.figurSpeichern(T.START[+b.dataset.ftstart]); GN.toast("✅ Startfigur übernommen"); GN.profilOeffnen?.(); }));
   };
   // ---------- Lobby-Bühne: alle Figuren im Raum in EINEM 3D-Fenster (bleibt beim Neuzeichnen der Lobby erhalten) ----------

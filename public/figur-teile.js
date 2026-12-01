@@ -96,6 +96,21 @@
   ];
   for (const a of ADVENT) if (TEILE[a.kat]) TEILE[a.kat].push({ id: a.id, name: a.name, advent: a.tag, selten: a.selten || "selten", jahr: 2026 });
 
+  // SpielO-Laden: feste Preise in Ayris (Д), keine Zufallskisten. Weitere Teile später einfach hier anhängen.
+  const PREIS = { gewoehnlich: 800, selten: 3000, episch: 12000, legendaer: 60000 };
+  const LADEN_DEF = [
+    ["hut", "koch", "Kochmütze", "gewoehnlich"], ["hut", "propeller", "Propeller-Kappe", "gewoehnlich"], ["hut", "cowboy", "Cowboyhut", "selten"],
+    ["hut", "pirat", "Piratenhut", "selten"], ["hut", "zylinder", "Zylinder", "selten"], ["hut", "krone", "Krone", "episch"],
+    ["brille", "sonne", "Sonnenbrille", "gewoehnlich"], ["brille", "herz", "Herzchen-Brille", "selten"],
+    ["extra", "kopfhoerer", "Kopfhörer", "gewoehnlich"], ["extra", "cape", "Heldencape", "selten"], ["extra", "heiligenschein", "Heiligenschein", "episch"],
+    ["oberteil", "ringel", "Ringelshirt", "gewoehnlich"], ["schuhe", "gold", "Goldene Sneaker", "episch"],
+    ["titel", "kartenhai", "Kartenhai", "gewoehnlich"], ["titel", "wuerfelkoenig", "Würfelkönig", "gewoehnlich"], ["titel", "quizprofi", "Quiz-Profi", "gewoehnlich"],
+    ["titel", "glueckspilz", "Glückspilz", "selten"], ["titel", "stratege", "Stratege", "selten"], ["titel", "spieleabendkoenig", "König des Spieleabends", "episch"],
+  ];
+  const LADEN = LADEN_DEF.map(([kat, id, name, selten]) => ({ kat, id, name, selten, preis: PREIS[selten] }));
+  for (const a of LADEN) if (TEILE[a.kat]) TEILE[a.kat].push({ id: a.id, name: a.name, laden: true, selten: a.selten, preis: a.preis });
+  const TITEL = { wichtel: "Wichtel", lebkuchenprofi: "Lebkuchen-Profi", christkindhelfer: "Christkind-Helfer", ...Object.fromEntries(LADEN.filter((a) => a.kat === "titel").map((a) => [a.id, a.name])) };
+
   const STANDARD = {
     haut: "2", kopf: "rund", statur: "normal", augen: "gross", augenfarbe: "1", brauen: "bogen", nase: "knopf", mund: "laecheln",
     frisur: "kurz", haarfarbe: "2", bart: "x", oberteil: "tshirt", oberteilfarbe: "5", hose: "lang", hosenfarbe: "6",
@@ -143,5 +158,5 @@
     if (f.hosenfarbe === f.oberteilfarbe) f.hosenfarbe = String((+f.hosenfarbe + 5) % FARBEN.kleid.length);
     return f;
   };
-  return { FARBEN, KATEGORIEN, GRUPPEN, TEILE, STANDARD, START, TIERE, ADVENT, finde, frei, pruefen, schluessel, zufall };
+  return { FARBEN, KATEGORIEN, GRUPPEN, TEILE, STANDARD, START, TIERE, ADVENT, LADEN, PREIS, TITEL, finde, frei, pruefen, schluessel, zufall };
 });

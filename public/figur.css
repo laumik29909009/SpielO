@@ -116,3 +116,16 @@ dialog.advent-fenster { width: min(760px, calc(100% - 16px)); max-height: min(94
 #schnee.an { display: block; }
 #schnee i { position: absolute; top: -10px; width: var(--g); height: var(--g); border-radius: 50%; background: rgba(255,255,255,.8); animation: schneefall var(--d) linear var(--v) infinite; }
 @keyframes schneefall { to { transform: translate(var(--x), 105vh); } }
+
+/* SpielO-Laden */
+dialog.laden-fenster { width: min(760px, calc(100% - 16px)); max-height: min(92vh, 860px); }
+.ld-kopf { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 4px; font-size: 1.1rem; }
+.ld-kopf span { font-size: 0.85rem; opacity: .8; }
+.ld-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.ld-karte { display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; padding: 8px 6px; border-radius: 14px; background: var(--flaeche-2, rgba(255,255,255,.06)); border: 2px solid transparent; }
+.ld-karte.selten { border-color: #4a74d4; } .ld-karte.episch { border-color: #a259e6; } .ld-karte.legendaer { border-color: #e5c04a; }
+.ld-karte small { opacity: .7; font-size: .72rem; }
+.ld-bild { min-height: 90px; display: grid; place-items: center; }
+.ld-titel { font-weight: 800; font-size: .9rem; }
+.ld-hat { color: #5fd18a; font-weight: 800; font-size: .85rem; }
+.ld-karte .btn { margin-top: auto; }

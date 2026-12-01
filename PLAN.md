@@ -40,6 +40,10 @@ und nur allgemein (Zustand sehen, beenden, Turbo); Spielstände anderer kann man
 - Admin-Eingriffe und beobachtende Admins bleiben für Mitspieler **unsichtbar** (nur im Protokoll).
 - Konto sperren: Admin gibt einen **Grund** an, der gesperrte Spieler sieht ihn beim Versuch zu spielen.
 
+## 0p-Stand 02.12.2026: Laden gestartet (19 Teile statt 250), God-Mode abgeschaltet
+Gebaut: Laden-Fenster (Profil → Figürle → 🛍️ Laden, Startseite, gesperrte Kacheln im Editor), 13 Figürle-Teile (Hüte, Brillen, Extras, Ringelshirt, goldene Sneaker) + 6 Titel, Preise 800/3.000/12.000 Д, Sammelstand „x von 19“, Anziehen nach Kauf, Server schreibt Besitz.
+**Noch offen aus 0p:** Ayris-Konto + Verdienst-Regeln auf den Server (Käufe sind bis dahin mit manipuliertem Gerät fälschbar), Legendäre Teile, Sets + Belohnungen, Sammelalbum mit Silhouetten, Tagesangebot, Kartenrücken/Würfel/Filz, Geschenke, Casino-Chancen (Automat 94 %), mehr Teile. God-Mode (0q) ist aus, bis es sauber neu gebaut wird.
+
 ## 0p. Plan 01.12.2026 (überarbeitet): „SpielO-Laden“, Sammeln, Geschenke, Adventskalender – nur Plan, NICHTS umsetzen
 **Reihenfolge-Regel vom Nutzer: Der Laden kommt erst, wenn die SpielO-Figur (0o) vollständig fertig ist.**
 Grundsätze bleiben: nur Spielgeld (Ayris nie für Echtgeld, nie auszahlbar), **keine Zufallskisten**, feste Preise, nur Kosmetik.
