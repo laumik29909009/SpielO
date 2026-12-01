@@ -217,6 +217,7 @@ const QuartettTisch3D = (() => {
       host.appendChild(r.domElement);
       this.schilder = document.createElement("div"); this.schilder.className = "q3d-schilder"; host.appendChild(this.schilder);
       const s = this.szene = new THREE.Scene();
+      GN.material3d?.studioLicht(THREE, r, s, 0.5);
       s.fog = new THREE.Fog(0x120a1a, 9, 18);
       this.kamera = new THREE.PerspectiveCamera(38, 1, 0.1, 50);
       this.kamera.position.set(0, 4.4, 6.4);
@@ -233,12 +234,15 @@ const QuartettTisch3D = (() => {
       const boden = new THREE.Mesh(new THREE.CircleGeometry(12, 48), new THREE.MeshStandardMaterial({ color: 0x1c1026, roughness: 0.95 }));
       boden.rotation.x = -Math.PI / 2; boden.receiveShadow = true; s.add(boden);
       // Tisch: Holzrand, Filz, Fuß
-      const holz = new THREE.MeshStandardMaterial({ map: holzTextur(), roughness: 0.55, metalness: 0.05 });
+      const holz = new THREE.MeshStandardMaterial({ map: holzTextur(), roughness: 0.45, metalness: 0.05 });
+      GN.material3d?.auflegen(THREE, holz, "holz", { wiederholen: [6, 1] }); // echtes Holz (ambientCG)
       const platte = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.0, 0.22, 64), holz);
       platte.position.y = 0.78; platte.castShadow = platte.receiveShadow = true; s.add(platte);
       const rand2 = new THREE.Mesh(new THREE.TorusGeometry(3.05, 0.09, 12, 64), holz);
       rand2.rotation.x = Math.PI / 2; rand2.position.y = 0.9; rand2.castShadow = true; s.add(rand2);
-      this.filz = new THREE.Mesh(new THREE.CylinderGeometry(2.78, 2.78, 0.03, 64), new THREE.MeshStandardMaterial({ map: filzTextur("#1f6a45"), roughness: 1 }));
+      const filzMat = new THREE.MeshStandardMaterial({ map: filzTextur("#1f6a45"), roughness: 1 });
+      GN.material3d?.auflegen(THREE, filzMat, "filz", { wiederholen: [10, 10], nurNormal: true, normal: 0.5 }); // Filz-Struktur, Logo/Farbe bleiben
+      this.filz = new THREE.Mesh(new THREE.CylinderGeometry(2.78, 2.78, 0.03, 64), filzMat);
       this.filz.position.y = 0.9; this.filz.rotation.y = Math.PI / 2; this.filz.receiveShadow = true; s.add(this.filz);
       const fuss = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.7, 0.7, 24), holz); fuss.position.y = 0.35; fuss.castShadow = true; s.add(fuss);
       this.kartenGeo = new THREE.BoxGeometry(0.42, 0.015, 0.6);

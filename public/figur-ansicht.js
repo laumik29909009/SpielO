@@ -48,6 +48,7 @@
   function szene(THREE, renderer) {
     const sz = new THREE.Scene();
     sz.environment = umgebung(THREE, renderer);
+    GN.material3d?.studioLicht(THREE, renderer, sz, 0.9); // echtes Studio-Licht (Poly Haven), sobald geladen
     sz.add(new THREE.HemisphereLight("#ffffff", "#c9b49c", 0.55));
     const key = new THREE.DirectionalLight("#fff4e4", 2.1); key.position.set(2.6, 4.2, 3.6); sz.add(key);
     const rim = new THREE.DirectionalLight("#cfe0ff", 0.9); rim.position.set(-3, 2.4, -3); sz.add(rim);

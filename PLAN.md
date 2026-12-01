@@ -40,6 +40,25 @@ und nur allgemein (Zustand sehen, beenden, Turbo); Spielstände anderer kann man
 - Admin-Eingriffe und beobachtende Admins bleiben für Mitspieler **unsichtbar** (nur im Protokoll).
 - Konto sperren: Admin gibt einen **Grund** an, der gesperrte Spieler sieht ihn beim Versuch zu spielen.
 
+## 0r. Qualitäts-Update mit echten Materialien (abgestimmt 01.12.2026, Grill-Runde Q1–Q14)
+**Schon gebaut (01.12.):** Stil-Grundlage = echte Materialien + Studio-Licht (`public/material3d.js`, Texturen ambientCG Filz/Holz/Leder, HDRI Poly Haven „studio_small_09“ → `public/material/`, Skript `scripts/material-import.py`; Handy 512er ≈ 0,5 MB, „Sehr hoch“ 1024er ≈ 1 MB), angewendet auf Kartentisch (Holz + Filz-Struktur), Roulette-Kessel und Figürle-Licht; Grund-Palette in `style.css` (`--erfolg/--fehler/--warnung/--hinweis`, `--grau-1…5`, `--sel-*`, `--muenze`), Spiel-Farbwelten bleiben.
+**Noch offen (in dieser Reihenfolge):**
+1. **Kartentisch** (Quartett, GoonO, Jonkler): Figuren **sitzen auf Stühlen** am Tisch und halten die Karten; Stuhl-/Tisch-Formen im verspielten Stil (Quaternius/KayKit oder selbst gebaut), Leder-Polster.
+2. **Casino-Tische** (Roulette-Tisch mit Filz, Blackjack-Tisch, Automat).
+3. **Millionenfrage-Studio** (Materialien, Licht, Publikum).
+4. **Baulöwe, Raus da!, Feldzug** (Bretter, Spielfiguren, Würfel).
+5. **Startseite + Lobby-Bühne** (Hintergrund, Licht).
+- **Ladezeit-Grenze:** pro Szene am Handy ≤ 1 MB extra, PC bei „Sehr hoch“ ≤ 4 MB; erst beim Spielstart laden.
+- **Geräusche:** UI-Klicks (eigener Schalter „Klick-Geräusche“, Standard an, leise), kurze Jingles (Sieg, Podest, Level-up, Laden-Kauf, Adventstür), 3–4 Varianten beim Kartenlegen; Vorhandenes bleibt. Quelle: OpenGameArt CC0 (s. unten).
+- Keine Quellen-Angabe in den Einstellungen (Nutzer-Entscheidung).
+
+## 0s. Blender-Umbau der Figürle (nur geplant, NICHT ohne Startsignal bauen)
+- **Ziel:** modellierte Grundfigur (weicher Körper, echte Hände mit Fingern, Gesicht mit leichter Wangen-/Nasenform) + modulare Teile (Frisuren, Kleidung, Hüte, Brillen, Schuhe) – verspielter Stil bleibt, wirkt „wie aus einem gekauften Spiel“.
+- **Gleiche Namen** wie heute (`hut:krone` …): gespeicherte Figuren, Inventar, Laden-Käufe bleiben gültig.
+- **Weg:** Blender-Python-Skript in der Cloud (Blender ≈ 300 MB einmalig), erzeugt alle Modelle reproduzierbar und exportiert eine kompakte Datei (wie `feldzug3d/`); neue Laden-Teile = Skript erweitern. Keine Handarbeit nötig.
+- **Tiere:** die 16 Tier-Figürle der Computer-Gegner werden im selben Projekt mitgebaut.
+- **Zeitpunkt:** später, vom Nutzer festgelegt (vorgesehen: nach dem neuen Kartentisch, damit die sitzenden Figuren gleich die neuen Modelle sind).
+
 ## Quellen für 3D, Farben, Geräusche (geprüft 01.12.2026, aus der Cloud-Umgebung erreichbar, alles CC0 oder frei)
 - **3D:** Poly Haven (522 Modelle, glTF bis 8k, z. B. chess_set, dartboard, WoodenTable, Stühle, Lampen, Pflanzen; 302 Innen-HDRIs für Licht/Spiegelung), Quaternius (Low-Poly-Packs), KayKit (itch.io, schon für Feldzug), Khronos glTF-Beispiele. Kenney/Poly Pizza/GitHub-Seiten sind gesperrt (403), Kenney-Dateien nur über den Nutzer.
 - **Texturen:** ambientCG (Stoff/Filz, Holz, Leder, Metall; 1k–8k).

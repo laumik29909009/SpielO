@@ -21,6 +21,7 @@ python3 scripts/bilder_import.py                    # Quartett-Bilder aus bilder
 python3 scripts/feldzug-modelle.py <KayKit-Ordner>  # Feldzug-3D-Modelle (KayKit Medieval Hexagon, CC0) → public/feldzug3d/
 python3 scripts/feldzug-welt.py <quelle.geojson> [--karte welt|europa|deutschland|laendle] [--bild x.png]  # Feldzug-Umrisskarten → daten/feldzug/<karte>.json (Quellen im Skriptkopf, braucht shapely)
 node scripts/anmeldung-pruefen.js                   # Selbsttest Google-Anmeldung (ohne Netz)
+python3 scripts/material-import.py <ambientcg-ordner> <studio.hdr>  # echte Materialien (Filz/Holz/Leder) + Studio-HDRI → public/material/ (GN.material3d)
 python3 scripts/geraeusche.py <Kenney-Casino-Audio-Ordner>  # Geräusche-Sprite → public/ton/geraeusche.mp3/.json (Ton.karte/chip/wuerfel …, braucht ffmpeg)
 node scripts/kreuz-daten.js                         # Kreuz & Quiz: vollständige Antwortlisten aus Wikidata → daten/kreuz/wikidata.json (Proxy-Variablen wie unten)
 ```

@@ -16,9 +16,14 @@
   --glow-1: rgba(197, 139, 255, 0.30);
   --glow-2: rgba(255, 95, 168, 0.16);
   --glow-3: rgba(92, 200, 255, 0.14);
-  --gruen: #3ee08f;
-  --rot: #ff5d73;
-  --blau: #5cc8ff;
+  /* Grund-Palette (gilt überall, Spiele ändern sie nicht): Zustände, Neutraltöne, Seltenheit, echtes Gold */
+  --erfolg: #3ee08f; --fehler: #ff5d73; --warnung: #ffb547; --hinweis: #5cc8ff;
+  --grau-1: #f4f2fa; --grau-2: #cfcade; --grau-3: #9a94b3; --grau-4: #5e587a; --grau-5: #2a2640;
+  --sel-gewoehnlich: #9aa3ad; --sel-selten: #4a8ff0; --sel-episch: #a259e6; --sel-legendaer: #e5c04a;
+  --muenze: #f2c14e; --muenze-dunkel: #b8862b;
+  --gruen: var(--erfolg);
+  --rot: var(--fehler);
+  --blau: var(--hinweis);
   --lila: #a77bff;
   --konfetti: #c58bff, #ff5fa8, #3ee08f, #5cc8ff, #ffcb47;
   --radius: 20px;

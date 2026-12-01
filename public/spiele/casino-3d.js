@@ -52,7 +52,9 @@ window.Roulette3D = (() => {
       licht.position.set(0.8, 4, 1.4); licht.castShadow = true; licht.shadow.mapSize.set(1024, 1024);
       sz.add(licht, licht.target);
       // Kessel: Holzschüssel mit goldener Kante
-      const holz = new THREE.MeshStandardMaterial({ color: "#4a2a10", roughness: 0.55, metalness: 0.05 });
+      const holz = new THREE.MeshStandardMaterial({ color: "#8a6a50", roughness: 0.42, metalness: 0.05 });
+      GN.material3d?.auflegen(THREE, holz, "holz", { wiederholen: [8, 1] });
+      GN.material3d?.studioLicht(THREE, r, sz, 0.55);
       const profil = [[0.62, -0.18], [1.05, -0.16], [R_RAND, -0.02], [R_RAND + 0.02, 0.14], [R_RAND + 0.2, 0.16], [R_RAND + 0.24, 0.02], [R_RAND + 0.24, -0.25], [0.6, -0.3]].map(([x, y]) => new THREE.Vector2(x, y));
       const kessel = new THREE.Mesh(new THREE.LatheGeometry(profil, 96), holz);
       kessel.receiveShadow = true; sz.add(kessel);
