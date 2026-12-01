@@ -36,9 +36,14 @@ function speicher(key, wert) {
   } catch { return null; }
 }
 GN.speicher = speicher;
+// crypto.getRandomValues geht auch ohne https (z. B. im WLAN über die IP), randomUUID nicht
+const zufall = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
 let spielerId = speicher("spielerId");
+// Geheimer Schlüssel: nur er (nicht die sichtbare ID) erlaubt das Zurückkehren auf den eigenen Platz
+let schluessel = speicher("spielerSchluessel");
+if (!/^[a-f0-9]{32}$/.test(schluessel || "")) { schluessel = zufall(); speicher("spielerSchluessel", schluessel); }
 if (!spielerId) {
-  spielerId = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  spielerId = zufall();
   speicher("spielerId", spielerId);
 }
 GN.ich = spielerId;
@@ -91,7 +96,7 @@ socket.on("connect_error", (err) => { if (err.message === "wartung") location.re
 socket.on("connect", () => {
   GN.timerNeu = true; // nach (Neu-)Verbindung den Countdown neu starten
   const raum = speicher("raum");
-  if (raum) socket.emit("raumBeitreten", { code: raum, name: speicher("name"), spielerId });
+  if (raum) socket.emit("raumBeitreten", { code: raum, name: speicher("name"), spielerId, schluessel });
 });
 
 socket.on("beigetreten", ({ code }) => {
@@ -422,7 +427,7 @@ function sofortSpiel() {
   return l && ALLEIN_OK.includes(l) && GN.spiele[l] && !imAufbau(l) ? l : GN.spiele.duell ? "duell" : null;
 }
 // Raum direkt mit einem bestimmten Spiel erstellen (z. B. Casino-Eingang auf der Startseite)
-GN.raumErstellen = (name, spiel) => socket.emit("raumErstellen", { name, spielerId, spiel, vorschau: vorschauModus() });
+GN.raumErstellen = (name, spiel) => socket.emit("raumErstellen", { name, spielerId, schluessel, spiel, vorschau: vorschauModus() });
 GN.zufallsName = () => zufallsName();
 function zufallsName() {
   const a = ["Flinker", "Schlauer", "Wilder", "Lustiger", "Mutiger", "Cooler", "Fixer"], b = ["Fuchs", "Dachs", "Falke", "Otter", "Panda", "Tiger", "Pinguin"];
@@ -503,27 +508,27 @@ function zeigeStart() {
   $("#erstellenBtn")?.addEventListener("click", () => {
     Ton.entsperren();
     const n = name();
-    if (n) socket.emit("raumErstellen", { name: n, spielerId, spiel: speicher("letztesSpiel") || "preis", vorschau: vorschauModus() });
+    if (n) socket.emit("raumErstellen", { name: n, spielerId, schluessel, spiel: speicher("letztesSpiel") || "preis", vorschau: vorschauModus() });
   });
   $("#sofortBtn")?.addEventListener("click", () => {
     Ton.entsperren();
     const n = name(true);
     if (!n) return;
     GN.sofortStart = true;
-    socket.emit("raumErstellen", { name: n, spielerId, spiel: sofortSpiel() || "duell", vorschau: vorschauModus() });
+    socket.emit("raumErstellen", { name: n, spielerId, schluessel, spiel: sofortSpiel() || "duell", vorschau: vorschauModus() });
   });
   // Spiele dürfen eigene Blöcke auf der Startseite zeigen (z. B. die Tagesarena)
   GN.raumMitSpiel = (spiel) => {
     Ton.entsperren();
     const n = name();
-    if (n) socket.emit("raumErstellen", { name: n, spielerId, spiel, vorschau: vorschauModus() });
+    if (n) socket.emit("raumErstellen", { name: n, spielerId, schluessel, spiel, vorschau: vorschauModus() });
     return !!n;
   };
   for (const [id, s] of Object.entries(GN.spiele)) if (s.startseite && (!imAufbau(id) || vorschauModus())) s.startseite($("#startExtra"));
   $("#beitretenBtn").onclick = () => {
     Ton.entsperren();
     const n = name();
-    if (n) socket.emit("raumBeitreten", { code: $("#codeInput").value, name: n, spielerId });
+    if (n) socket.emit("raumBeitreten", { code: $("#codeInput").value, name: n, spielerId, schluessel });
   };
   $("#codeInput").addEventListener("keydown", (e) => e.key === "Enter" && $("#beitretenBtn").click());
   $("#nameInput").addEventListener("keydown", (e) => {

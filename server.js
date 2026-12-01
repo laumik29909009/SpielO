@@ -56,7 +56,11 @@ let beliebtTimer = null;
 const MELDUNG_DATEI = process.env.MELDUNG_DATEI || require("path").join(require("os").tmpdir(), "spielo-meldungen.json");
 let MELDUNGEN = [];
 try { MELDUNGEN = JSON.parse(require("fs").readFileSync(MELDUNG_DATEI, "utf8")) || []; } catch {}
+let meldungenMinute = [];
 function meldungSpeichern(m) {
+  meldungenMinute = meldungenMinute.filter((t) => t > Date.now() - 60000);
+  if (meldungenMinute.length >= 30) return; // Schutz vor Massen-Meldungen, die echte verdrängen
+  meldungenMinute.push(Date.now());
   MELDUNGEN.push(m);
   if (MELDUNGEN.length > 500) MELDUNGEN.shift();
   console.log("⚑ Frage gemeldet:", JSON.stringify(m));
@@ -113,7 +117,7 @@ async function rohSpeichern(h, daten) {
   if (keys.length > 2000) for (const k of keys.sort((a, b) => SPIELSTAENDE[a].t - SPIELSTAENDE[b].t).slice(0, keys.length - 2000)) delete SPIELSTAENDE[k];
   clearTimeout(spielstandTimer);
   spielstandTimer = setTimeout(() => require("fs").writeFile(SPIELSTAND_DATEI, JSON.stringify(SPIELSTAENDE), () => {}), 3000);
-  if (DB.aktiv) await DB.spielstandSpeichern(h, daten);
+  if (DB.aktiv && !(await DB.spielstandSpeichern(h, daten))) throw new Error("Datenbank hat nicht gespeichert");
 }
 
 // Casino-Bestenliste: höchstens alle 30 s frisch aus der Datenbank
@@ -240,6 +244,8 @@ function neuerRaumCode() {
 }
 
 const saubereId = (id) => String(id || "").replace(/[^a-z0-9]/gi, "").slice(0, 40);
+// Die Spieler-ID ist im Raum für alle sichtbar; zurück auf den eigenen Platz kommt nur, wer den geheimen Schlüssel hat
+const gueltigerSchluessel = (k) => typeof k === "string" && /^[a-f0-9]{32}$/.test(k);
 const daten = (d) => (d && typeof d === "object" ? d : {});
 
 function modul(raum) {
@@ -388,11 +394,14 @@ const godSchluessel = () => process.env.ADMIN_PASSWORT ? require("crypto").creat
 function adminOk(req, res) {
   const pw = process.env.ADMIN_PASSWORT;
   if (!pw) { res.status(503).json({ fehler: "Admin-Seite ist nicht eingerichtet (ADMIN_PASSWORT fehlt)." }); return false; }
-  const ip = String(req.headers["x-forwarded-for"] || req.ip || "").split(",")[0].trim();
-  const f = fehlversuche.get(ip);
-  if (f && f.n >= 8 && Date.now() - f.t < 10 * 60 * 1000) { res.status(429).json({ fehler: "Zu viele Fehlversuche. Bitte 10 Minuten warten." }); return false; }
+  // Letzter Eintrag = vom Render-Proxy gesetzt; den ersten kann jeder selbst mitschicken
+  const ip = String(req.headers["x-forwarded-for"] || req.ip || "").split(",").pop().trim();
+  const f = fehlversuche.get(ip), zehnMin = Date.now() - 10 * 60 * 1000;
+  fehlversuche.alle = (fehlversuche.alle || []).filter((t) => t > zehnMin);
+  if ((f && f.n >= 8 && f.t > zehnMin) || fehlversuche.alle.length >= 50) { res.status(429).json({ fehler: "Zu viele Fehlversuche. Bitte 10 Minuten warten." }); return false; }
   if (!adminPasswortOk(req.headers["x-admin"] || req.headers["x-admin-key"])) {
     fehlversuche.set(ip, { n: (f && Date.now() - f.t < 10 * 60 * 1000 ? f.n : 0) + 1, t: Date.now() });
+    fehlversuche.alle.push(Date.now());
     res.status(401).json({ fehler: "Falsches Passwort." });
     return false;
   }
@@ -520,7 +529,7 @@ io.on("connection", (socket) => {
     try { fn(...args); } catch (err) { console.error(`Fehler bei "${ereignis}":`, err.message); }
   });
 
-  function beitreten(raum, spielerId, name) {
+  function beitreten(raum, spielerId, name, schluessel) {
     // Wer schon in einem anderen Raum ist, verlässt ihn zuerst (sonst bleibt dort ein "Geist" online)
     if (meinRaum && meinRaum !== raum) entfernen(true);
     meinRaum = raum;
@@ -535,6 +544,7 @@ io.on("connection", (socket) => {
       const frei = AVATARE.filter((a) => !Object.values(raum.spieler).some((x) => x.avatar === a));
       raum.spieler[spielerId] = {
         id: spielerId,
+        schluessel,
         name,
         avatar: frei[Math.floor(Math.random() * frei.length)] || AVATARE[0],
         punkte: 0,
@@ -624,11 +634,11 @@ io.on("connection", (socket) => {
   });
 
   auf("raumErstellen", (d) => {
-    let { name, spielerId, spiel, vorschau } = daten(d);
+    let { name, spielerId, spiel, vorschau, schluessel } = daten(d);
     name = String(name || "").trim().slice(0, 16);
     spielerId = saubereId(spielerId);
     if (!name) return socket.emit("fehler", "Bitte gib einen Namen ein.");
-    if (!spielerId) return;
+    if (!spielerId || !gueltigerSchluessel(schluessel)) return socket.emit("fehler", "Bitte lade die Seite neu.");
     const code = neuerRaumCode();
     raeume[code] = {
       code,
@@ -642,24 +652,25 @@ io.on("connection", (socket) => {
       einstellungen: Object.fromEntries(Object.entries(SPIELE).map(([id, m]) => [id, m.standardEinstellungen()])),
       daten: null,
     };
-    beitreten(raeume[code], spielerId, name);
+    beitreten(raeume[code], spielerId, name, schluessel);
   });
 
   auf("raumBeitreten", (d) => {
-    let { code, name, spielerId } = daten(d);
+    let { code, name, spielerId, schluessel } = daten(d);
     code = String(code || "").trim().toUpperCase().slice(0, 4);
     name = String(name || "").trim().slice(0, 16);
     spielerId = saubereId(spielerId);
     const raum = Object.hasOwn(raeume, code) ? raeume[code] : null;
     // "abgelehnt": der Browser setzt sich zurück auf die Startseite (statt eingefroren stehen zu bleiben)
     if (!raum) return socket.emit("abgelehnt", `Raum "${code}" gibt es nicht (mehr).`);
-    if (!spielerId) return;
+    if (!spielerId || !gueltigerSchluessel(schluessel)) return socket.emit("abgelehnt", "Bitte lade die Seite neu.");
+    if (raum.spieler[spielerId] && raum.spieler[spielerId].schluessel !== schluessel) return socket.emit("abgelehnt", "Dieser Platz gehört jemand anderem.");
     if (raum.gesperrt?.[spielerId] > Date.now()) return socket.emit("abgelehnt", "Der Host hat dich aus diesem Raum entfernt.");
     if (!raum.spieler[spielerId]) {
       if (!name) return socket.emit("fehler", "Bitte gib einen Namen ein.");
       if (Object.keys(raum.spieler).length >= MAX_SPIELER) return socket.emit("abgelehnt", `Der Raum ist voll (max. ${MAX_SPIELER}).`);
     }
-    beitreten(raum, spielerId, name);
+    beitreten(raum, spielerId, name, schluessel);
   });
 
   // Raumliste: offene Räume zum Beitreten (ohne Spieler-IDs; nur Code, Spiel, Host-Name, Anzahl, Zustand)
@@ -786,6 +797,7 @@ io.on("connection", (socket) => {
     setTimeout(() => { raum.laedt = false; spielWirklichStarten(raum, socket); }, LADE_MS);
   });
   function spielWirklichStarten(raum, socket) {
+    if (raeume[raum.code] !== raum) return; // Raum wurde während des Ladebildschirms aufgelöst
     if (raum.phase === "spiel" && !modul(raum).istVorbei?.(raum)) return;
     for (const s of Object.values(raum.spieler)) {
       if (!s.online) delete raum.spieler[s.id];

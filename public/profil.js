@@ -282,9 +282,10 @@
     if (r?.ok) { gesichertUm = Date.now(); GN.speicher("spielstandGesichert", String(gesichertUm)); sicherStatus = ""; }
     else if (r?.veraltet) sicherStatus = "veraltet";
     else if (r?.grund === "zu schnell") { clearTimeout(sicherTimer); sicherTimer = setTimeout(sichern, 4500); } // gleich nochmal
+    else if (r?.grund !== "alt" && r?.grund !== "zu groß") { sicherStatus = "fehler"; clearTimeout(sicherTimer); sicherTimer = setTimeout(sichern, 30000); } // Server/Datenbank hat nicht gespeichert
     const st = $("#ssStatus"); if (st) st.innerHTML = statusText();
   });
-  const statusText = () => sicherStatus === "veraltet"
+  const statusText = () => sicherStatus === "fehler" ? "⚠️ Gerade nicht gesichert – neuer Versuch in 30 Sekunden." : sicherStatus === "veraltet"
     ? "⚠️ Auf dem Server liegt ein neuerer Stand (von einem anderen Gerät). Lade ihn, um weiterzuspielen."
     : gesichertUm ? `✅ Gesichert ${new Date(gesichertUm).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} Uhr` : "⏳ Noch nicht gesichert";
   // Ayris-Änderungen sichern (Casino)
