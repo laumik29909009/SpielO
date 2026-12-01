@@ -56,8 +56,8 @@
 <script>
   const app = document.getElementById("app");
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const GRUENDE = { falsch: "Antwort falsch", mehrdeutig: "Mehrdeutig", tippfehler: "Tippfehler", veraltet: "Veraltet", anderes: "Sonstiges" };
-  const TITEL = { arena: "⚔️ Arena", baulowe: "🎩 Baulöwe", deckname: "🕵️ Deckname", duell: "🧠 Wissensduell", farbrausch: "🌈 GoonO", ludo: "🎯 Raus da!", millionen: "💰 Die Millionenfrage", preis: "🏷️ Preis-Schätzer", quartett: "⚔️ Quartett", schechingen: "🌾 Knaben von Schechingen", schlange: "🐍 Schlangengrube", skat: "🃏 Jonkler", slf: "🌍 Stadt Land Puss", wuerfel: "🎲 Kiffel" };
+  const GRUENDE = { falsch: "Antwort falsch", mehrdeutig: "Mehrdeutig", tippfehler: "Tippfehler", veraltet: "Veraltet", anderes: "Sonstiges", fehler: "🐞 Fehler", anzeige: "📱 Sieht falsch aus", regel: "📜 Regel stimmt nicht", idee: "💡 Idee" };
+  const TITEL = { allgemein: "🌐 Allgemein", arena: "⚔️ Arena", baulowe: "🎩 Baulöwe", deckname: "🕵️ Deckname", duell: "🧠 Wissensduell", farbrausch: "🌈 GoonO", ludo: "🎯 Raus da!", millionen: "💰 Die Millionenfrage", preis: "🏷️ Preis-Schätzer", quartett: "⚔️ Quartett", schechingen: "🌾 Knaben von Schechingen", schlange: "🐍 Schlangengrube", skat: "🃏 Jonkler", slf: "🌍 Stadt Land Puss", wuerfel: "🎲 Kiffel" };
   const titel = (id) => TITEL[id] || id;
   let pw = sessionStorage.getItem("adminPw") || "";
   let daten = null, uhr = null;
@@ -124,7 +124,7 @@
         <div class="leute">${r.spieler.map((s) => `<span class="${s.online ? "" : "off"} ${s.host ? "host" : ""}" title="${s.host ? "Host" : ""}${s.online ? "" : " (offline)"}">${esc(s.avatar)} ${esc(s.name)}${s.zuschauer ? " 👀" : ""}</span>`).join("") || '<span class="off">leer</span>'}</div>
       </div>`).join("") : '<div class="leer">Gerade ist niemand online.</div>'}
 
-      <h2>⚑ Gemeldete Fragen <small>${d.meldungen.length}</small>
+      <h2>⚑ Meldungen (Fehler, Ideen, Fragen) <small>${d.meldungen.length}</small>
         ${d.meldungen.length ? `<button class="klein" id="export" style="margin-left:auto">⬇ Als JSON herunterladen</button>` : ""}</h2>
       ${d.meldungen.length ? d.meldungen.map((m) => `<div class="karte meldung"><div class="zeile">
           <div><span class="grund">${esc(GRUENDE[m.grund] || m.grund || "Meldung")}</span> <span class="leise">${esc(titel(m.spiel))} · ${new Date(m.zeit).toLocaleString("de-DE")}${m.id ? ` · ID ${esc(m.id)}` : ""}</span></div>

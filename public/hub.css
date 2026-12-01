@@ -242,3 +242,6 @@ html[data-bereich="hub"] .schachtel-sticker.beta { background: #2f5bd3; color: #
 .raum-sichtbar:focus-visible { outline: 3px solid var(--kobalt); }
 @media (max-width: 420px) { .rl-eintrag { grid-template-columns: auto minmax(0, 1fr); } .rl-eintrag .btn { grid-column: 1 / -1; } }
 @media (min-width: 1000px) { .lobby-seite .raum-sichtbar { justify-self: center; } }
+
+/* Startseite: Fehler melden */
+.fuss-melden { text-align: center; margin: 18px 0 8px; }

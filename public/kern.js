@@ -484,7 +484,8 @@ function zeigeStart() {
       ${bibliothekLeiste()}
       ${regalHtml()}
     </section>
-    <div class="fuss-bloecke">${demnaechstBlock()}${patchBlock()}${spendenBlock()}</div>`;
+    <div class="fuss-bloecke">${demnaechstBlock()}${patchBlock()}${spendenBlock()}</div>
+    <p class="fuss-melden"><button class="link-knopf" id="allgemeinMelden">⚑ Fehler oder Idee melden</button></p>`;
 
   const name = (auto = false) => {
     if (auto && !$("#nameInput").value.trim()) $("#nameInput").value = zufallsName();
@@ -532,6 +533,7 @@ function zeigeStart() {
   });
   regalBinden();
   bibliothekBinden($(".regal-bereich"));
+  $("#allgemeinMelden").onclick = () => { Ton.klick(); GN.fehlerMelden("allgemein"); };
   // Raumliste: offene Räume, alle 8 Sekunden neu, solange die Startseite offen ist
   const listeHolen = () => { if (GN.ansicht === "start" && $("#raumListeInhalt")) socket.emit("raumliste"); };
   listeHolen();
@@ -690,7 +692,7 @@ GN.frageMelden = (spiel, f) => {
 GN.fehlerMelden = (spiel) => {
   let d = $("#meldeFenster");
   if (!d) { d = document.createElement("dialog"); d.id = "meldeFenster"; d.className = "fenster"; document.body.appendChild(d); d.addEventListener("click", (ev) => ev.target === d && d.close()); }
-  const titel = GN.spiele[spiel]?.titel || spiel;
+  const titel = GN.spiele[spiel]?.titel || "Allgemein (ganze Seite)";
   const gruende = [["fehler", "🐞 Etwas funktioniert nicht"], ["anzeige", "📱 Sieht falsch aus"], ["regel", "📜 Regel stimmt nicht"], ["idee", "💡 Idee / Wunsch"]];
   d.innerHTML = `<div class="fenster-kopf"><h2>⚑ Fehler melden</h2><button class="icon-btn klein" data-zu aria-label="Schließen">✕</button></div>
     <div class="fenster-inhalt">
@@ -704,7 +706,7 @@ GN.fehlerMelden = (spiel) => {
     const text = $("#meldeText", d).value.trim();
     if (!text) return toast("Schreib kurz, was passiert ist.");
     const geraet = `${innerWidth}×${innerHeight}, ${/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? "Handy/Tablet" : "PC"}`;
-    socket.emit("frageMelden", { spiel, id: "beta", frage: `Fehlerbericht ${titel} (${geraet})`, antworten: [], richtig: "", grund: $("input[name=grund]:checked", d).value, kommentar: text });
+    socket.emit("frageMelden", { spiel, id: GN.zustand ? (GN.zustand.phase === "lobby" ? "Lobby" : "im Spiel") : "Startseite", frage: `Fehlerbericht ${titel} (${geraet})`, antworten: [], richtig: "", grund: $("input[name=grund]:checked", d).value, kommentar: text });
     d.close();
     toast("Danke! Wir schauen uns das an. ⚑");
   };

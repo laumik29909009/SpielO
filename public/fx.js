@@ -242,7 +242,8 @@
         <div class="e-zeile"><span><b>🎵 Musik</b><small>Lautstärke getrennt von den Effekten · Stücke über den Notenknopf</small></span>
           <span class="e-laut"><button class="btn zweit klein" id="eMusik" aria-label="Musik-Auswahl öffnen">🎵</button><input type="range" id="eMusikLaut" min="0" max="100" step="5" value="${Math.round(GN.musikLautstaerke?.() ?? 35)}" aria-label="Musiklautstärke"><em id="eMusikZahl">${Math.round(GN.musikLautstaerke?.() ?? 35)}%</em></span></div>
       </div>
-      <p class="leise klein-text e-fuss">Gilt nur auf diesem Gerät.</p>`;
+      <p class="leise klein-text e-fuss">Gilt nur auf diesem Gerät.</p>
+      <button class="btn zweit voll" id="eMelden" style="margin-top:12px">⚑ Fehler oder Idee melden${GN.zustand?.spiel && GN.spiele[GN.zustand.spiel] ? ` (${GN.esc(GN.spiele[GN.zustand.spiel].titel)})` : ""}</button>`;
     $("[data-schliessen]", d).onclick = () => d.close();
     $$(".e-schalter", d).forEach((c) => (c.onchange = () => {
       EIN[c.dataset.e] = c.checked ? c.dataset.an : c.dataset.aus;
@@ -256,6 +257,7 @@
     regler.onchange = () => Ton.serie(3);
     $("#eTonAus", d).onclick = (ev) => { const an = Ton.umschalten(); ev.currentTarget.textContent = an ? "🔊" : "🔇"; const t = $("#tonBtn"); if (t) t.textContent = an ? "🔊" : "🔇"; };
     $("#eMusik", d).onclick = () => { d.close(); $("#musikBtn")?.click(); };
+    $("#eMelden", d).onclick = () => { d.close(); GN.fehlerMelden(GN.zustand?.spiel || "allgemein"); };
     const mr = $("#eMusikLaut", d);
     mr.oninput = () => { GN.musikLautstaerke?.(+mr.value); $("#eMusikZahl", d).textContent = mr.value + "%"; };
     d.querySelectorAll("[data-text]").forEach((b) => (b.onclick = () => { EIN.text = b.dataset.text; GN.speicher("e_text", EIN.text); anwenden(); Ton.klick(); d.querySelectorAll("[data-text]").forEach((x) => x.classList.toggle("aktiv", x === b)); }));
