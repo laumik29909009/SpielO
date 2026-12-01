@@ -860,7 +860,7 @@ function zeigeLobby() {
     </section>
     <div class="start-leiste">
       ${host
-        ? `<button class="btn gross voll" id="startBtn">▶ ${spiel.titel} starten</button>
+        ? `<button class="btn gross voll start" id="startBtn"><span>▶ ${spiel.titel} starten</span></button>
            ${z.spieler.length < 2 ? '<div class="leise klein-text" style="text-align:center">Du kannst auch alleine spielen. Mit Freunden macht es noch mehr Spaß!</div>' : ""}`
         : `<div class="warte">Warte, bis der Host das Spiel startet${punkte()}</div>`}
       <button class="btn link" id="verlassenBtn">Raum verlassen</button>
@@ -874,7 +874,7 @@ function zeigeLobby() {
         <h2>${esc(spiel.titel)}</h2>
         <p>${esc(spiel.kurz || spiel.beschreibung || "")}</p>
         ${istBeta(z.spiel) ? `<p class="beta-hinweis"><span>🧪 <b>Beta</b><span class="lang">: Dieses Spiel ist neu und kann noch Fehler haben.</span></span><button class="btn zweit klein" id="fehlerMeldenBtn">⚑ Fehler<span class="lang"> melden</span></button></p>` : ""}
-        ${host ? `<button class="btn" id="wechselnBtn">Anderes Spiel<span class="lang"> aus dem Regal</span></button>` : `<p class="leise klein-text">Der Gastgeber wählt das Spiel.</p>`}
+        ${host ? `<button class="btn zweit" id="wechselnBtn">Anderes Spiel<span class="lang"> aus dem Regal</span></button>` : `<p class="leise klein-text">Der Gastgeber wählt das Spiel.</p>`}
       </div>
       ${host ? `<div class="buchruecken" aria-label="Zuletzt gespielt">
         <div class="buchruecken-reihe">${schnellwahl(z.spiel).slice(0, 4).map((id, i) => `<button class="ruecken" data-spiel-wahl="${id}" data-farbe="${id}" style="--h:${[100, 92, 104, 96][i]}%" title="${esc(GN.spiele[id].titel)} wählen" aria-label="${esc(GN.spiele[id].titel)} wählen"><span class="ruecken-icon" aria-hidden="true">${GN.spiele[id].icon}</span><span class="ruecken-titel">${esc(GN.spiele[id].titel)}</span></button>`).join("")}</div>
@@ -906,7 +906,7 @@ function zeigeLobby() {
 
     ${host ? `<section class="kapitel abend-karte">
       <div><b>🎉 Spieleabend</b><small>Mehrere Spiele hintereinander mit Gesamtwertung – wer gewinnt den Abend?</small></div>
-      <button class="btn" id="abendBtn">Abend planen</button>
+      <button class="btn zweit" id="abendBtn">Abend planen</button>
     </section>` : ""}
     </div>
     </div>`;

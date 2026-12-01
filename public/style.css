@@ -108,6 +108,9 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
 .btn:active { transform: translateY(4px) scale(0.96); box-shadow: 0 2px 0 var(--btn-schatten); transition-duration: 0.05s; }
 .btn:disabled { filter: saturate(0.35) brightness(0.8); opacity: 0.6; cursor: default; transform: none; box-shadow: none; }
 .btn.voll { width: 100%; }
+/* Spiel starten: einziger grüner Knopf, damit er sich klar von Nebenknöpfen abhebt */
+.btn.start { background: linear-gradient(135deg, var(--erfolg), #17b46c); color: #04220f; box-shadow: 0 6px 0 #0e6a40, 0 12px 24px rgba(0, 0, 0, 0.25); }
+.btn.start:active { box-shadow: 0 2px 0 #0e6a40; }
 .btn.gross { font-size: 1.2rem; padding: 18px 22px; }
 .btn.zweit {
   background: var(--flaeche-2); color: var(--text); border: 1px solid var(--rand-stark);
