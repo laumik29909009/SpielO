@@ -25,16 +25,19 @@
     const an = (k, t) => `<div><div class="unter-titel">${t}</div><div class="segment"><button data-qw-an="${k}" data-wert="1" class="${e[k] !== false ? "aktiv" : ""}" ${dis}>An</button><button data-qw-an="${k}" data-wert="0" class="${e[k] === false ? "aktiv" : ""}" ${dis}>Aus</button></div></div>`;
     return [
       {
-        id: "wand", wichtig: true, icon: "🟦", titel: "Wand", info: e.thema === "eigene" ? `✏️ ${esc(e.eigeneTitel || "Eigene Wand")}` : e.thema === "zufall" ? "🎲 5 zufällige Kategorien" : "Mit Lieblingsthema",
-        html: `<p class="leise klein-text" style="margin-top:0">Fünf Kategorien mit je fünf Fragen, von 100 (leicht) bis 500 (schwer). Wähle ein Lieblingsthema, das sicher dabei ist, oder spiel eure eigene Wand.</p>
+        id: "wand", wichtig: true, icon: "🟦", titel: "Wand", info: e.thema === "eigene" ? `✏️ ${esc(e.eigeneTitel || "Eigene Wand")}` : e.thema === "zufall" ? "🎲 6 zufällige Kategorien" : "Mit Lieblingsthema",
+        html: `<p class="leise klein-text" style="margin-top:0">Sechs Kategorien mit je fünf Fragen, von 100 (leicht) bis 500 (schwer). Wähle ein Lieblingsthema, das sicher dabei ist, oder spiel eure eigene Wand.</p>
           <div class="qw-themen"><button data-qw-thema="zufall" class="${e.thema === "zufall" ? "aktiv" : ""}" ${dis}>🎲 Zufall</button>
           ${kats.map((k) => `<button data-qw-thema="${k.id}" class="${e.thema === k.id ? "aktiv" : ""}" ${dis}>${k.icon} ${esc(k.name)}</button>`).join("")}
           ${e.thema === "eigene" ? `<button class="aktiv" disabled>✏️ ${esc(e.eigeneTitel || "Eigene Wand")}</button>` : ""}</div>
           ${host ? `<div class="kq-eigen-knoepfe"><button class="btn zweit klein" id="qwEditor">✏️ Eigene Wand bauen</button><button class="btn zweit klein" id="qwMeine">📂 Meine Wände</button></div>` : ""}`,
       },
       {
-        id: "regeln", wichtig: true, icon: "⚙️", titel: "Regeln", info: `${e.bots ? e.bots + " Computer" : "ohne Computer"}${e.minus !== false ? " · Minuspunkte" : ""}${e.finale !== false ? " · Finale" : ""}`,
-        html: `<div class="einstellungs-zeile">
+        id: "regeln", wichtig: true, icon: "⚙️", titel: "Regeln", info: `${e.modus === "buzzer" ? "🔔 Buzzer" : "🔄 Reihum"} · ${e.bots ? e.bots + " Computer" : "ohne Computer"}${e.minus !== false ? " · Minuspunkte" : ""}${e.finale !== false ? " · Finale" : ""}`,
+        html: `<div class="unter-titel">Spielweise</div>
+        <div class="segment"><button data-qw-modus="reihum" class="${e.modus !== "buzzer" ? "aktiv" : ""}" ${dis}>🔄 Reihum</button><button data-qw-modus="buzzer" class="${e.modus === "buzzer" ? "aktiv" : ""}" ${dis}>🔔 Buzzer</button></div>
+        <p class="leise klein-text" style="margin:6px 0 10px">${e.modus === "buzzer" ? "Alle sehen die Frage – wer zuerst buzzert, antwortet. Wer richtig liegt, wählt das nächste Feld." : "Wie am Spieltisch: Wer dran ist, wählt ein Feld und antwortet. Danach ist immer der Nächste dran – egal ob richtig oder falsch."}</p>
+        <div class="einstellungs-zeile">
           <div><div class="unter-titel">Computer-Gegner</div><div class="segment">${[0, 1, 2, 3].map((n) => `<button data-qw-bots="${n}" class="${e.bots === n ? "aktiv" : ""}" ${dis}>${n || "Keine"}</button>`).join("")}</div></div>
           ${an("minus", "Minuspunkte bei falsch")}${an("doppelt", "Doppelt-Felder")}${an("finale", "Finale mit Einsatz")}${an("ue18", "🔞 Ü18-Fragen")}
         </div>`,
@@ -43,6 +46,7 @@
   }
   function binde(el) {
     $$("[data-qw-thema]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ thema: b.dataset.qwThema })));
+    $$("[data-qw-modus]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ modus: b.dataset.qwModus })));
     $$("[data-qw-bots]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ bots: +b.dataset.qwBots })));
     $$("[data-qw-an]", el).forEach((b) => (b.onclick = () => GN.einstellungen({ [b.dataset.qwAn]: b.dataset.wert === "1" })));
     $("#qwEditor", el)?.addEventListener("click", () => { Ton.klick(); editor(); });
@@ -115,16 +119,16 @@
     GN.ansicht = "qw-spiel";
     letzteFrage = null; letzteAufl = null;
     app.innerHTML = `<div class="qw-buehne">
-      <div class="qw-punkte" id="qwPunkte"></div>
       <div class="timer" id="timer"><div class="timer-balken" id="timerBalken"></div></div><span class="timer-zahl versteckt" id="timerZahl"></span>
       <div class="qw-status" id="qwStatus"></div>
       <div class="qw-wand" id="qwWand"></div>
+      <div class="qw-punkte" id="qwPunkte"></div>
       <div class="qw-karte" id="qwKarte" hidden></div>
     </div>`;
   }
   function punkteLeiste(z) {
     const leute = Object.keys(z.punkte).map((id) => ({ id, ...person(id), p: z.punkte[id] })).sort((a, b) => b.p - a.p);
-    const html = leute.map((t) => `<span class="${t.id === z.waehler && z.phase === "wahl" ? "waehlt" : ""} ${t.id === GN.ich ? "ich" : ""} ${t.id === z.antwortVon ? "antwortet" : ""} ${z.raus?.includes(t.id) ? "raus" : ""}">${t.avatar} <b>${esc(t.id === GN.ich ? "Du" : t.name)}</b> <em class="${t.p < 0 ? "minus" : ""}">${zahl(t.p)}</em></span>`).join("");
+    const html = leute.map((t) => `<span class="${t.id === z.waehler && ["wahl", "antwort", "einsatz"].includes(z.phase) && (z.modus === "reihum" || z.phase === "wahl") ? "waehlt" : ""} ${t.id === GN.ich ? "ich" : ""} ${t.id === z.antwortVon ? "antwortet" : ""} ${z.raus?.includes(t.id) ? "raus" : ""}"><small>${t.avatar} ${esc(t.id === GN.ich ? "Du" : t.name)}</small><em class="${t.p < 0 ? "minus" : ""}">${zahl(t.p)}</em></span>`).join("");
     const box = $("#qwPunkte");
     if (box.innerHTML !== html) box.innerHTML = html;
   }
@@ -141,7 +145,7 @@
     }
     const st = $("#qwStatus");
     const w = person(z.waehler);
-    const t = z.phase === "wahl" ? (z.waehler === GN.ich ? `<b class="qw-du">👉 Du wählst!</b> Tippe auf ein Feld.` : `${w.avatar} <b>${esc(w.name)}</b> wählt ein Feld${GN.wartePunkte()}`) : z.phase.startsWith("finale") ? "🏁 <b>Finale!</b>" : "";
+    const t = z.phase === "wahl" ? (z.waehler === GN.ich ? `<b class="qw-du">👉 Du bist dran!</b> Wähle ein Feld${z.modus === "reihum" ? " – die Frage beantwortest du" : ""}.` : `${w.avatar} <b>${esc(w.name)}</b> wählt ein Feld${GN.wartePunkte()}`) : z.phase.startsWith("finale") ? "🏁 <b>Finale!</b>" : "";
     if (st.innerHTML !== t) st.innerHTML = t;
   }
   function karte(z, vorher) {
@@ -169,14 +173,16 @@
       const offen = ["aufloesung", "finaleAufloesung"].includes(z.phase);
       const darfAntworten = (z.phase === "antwort" && z.antwortVon === ich) || (z.phase === "finale" && z.finale.dabei.includes(ich) && !z.finale.geantwortet.includes(ich));
       const meineWahl = z.phase === "finale" ? null : null;
-      html = `<div class="qw-k-kopf">${esc(kat || "")} · ${f.finale ? "Finale" : f.doppelt ? `💥 Doppelt${f.einsatz ? ` · Einsatz ${zahl(f.einsatz)}` : ""}` : zahl(f.wert)}</div>
+      const wer = z.antwortVon && ["antwort", "einsatz"].includes(z.phase) ? person(z.antwortVon) : null;
+      const banner = wer ? (z.antwortVon === ich ? `<div class="qw-wer ich">👉 Du bist dran – antworte!</div>` : `<div class="qw-wer">${wer.avatar} <b>${esc(wer.name)}</b> ${z.phase === "einsatz" ? "setzt" : "antwortet"}${GN.wartePunkte()}</div>`) : "";
+      html = `${banner}<div class="qw-k-kopf">${esc(kat || "")} · ${f.finale ? "Finale" : f.doppelt ? `💥 Doppelt${f.einsatz ? ` · Einsatz ${zahl(f.einsatz)}` : ""}` : zahl(f.wert)}</div>
         ${f.bild?.typ === "emoji" ? `<div class="qw-emoji">${esc(f.bild.wert)}</div>` : ""}
         <div class="qw-k-text">${esc(f.text)}</div>
         ${f.antworten ? `<div class="qw-antworten">${f.antworten.map((a, k) => `<button class="qw-antwort ${offen && k === f.richtigIdx ? "richtig" : ""} ${offen && f.versuche?.some((v) => v.wahl === k && !v.richtig) ? "falsch" : ""}" data-k="${k}" ${darfAntworten ? "" : "disabled"}><span>${B[k]}</span>${esc(a)}</button>`).join("")}</div>`
           : darfAntworten ? `<form class="qw-frei" id="qwFrei"><input class="feld" id="qwText" maxlength="80" autocomplete="off" placeholder="Antwort tippen …"><button class="btn">OK</button></form>` : offen ? `<div class="qw-loesung">✅ ${esc(f.richtig)}</div>` : ""}
         ${z.phase === "frage" ? (z.raus.includes(ich) ? `<div class="qw-k-info">Du hast schon geantwortet.</div>` : `<button class="qw-buzzer" id="qwBuzzer">🔔 BUZZER</button>`) : ""}
         ${z.phase === "einsatz" ? (z.antwortVon === ich ? `<div class="qw-einsatz"><input type="range" id="qwEinsatz" min="50" max="${f.maxEinsatz}" step="50" value="${f.wert}"><b id="qwEinsatzWert"></b><button class="btn" id="qwSetzen">Einsatz setzen</button></div>` : `<div class="qw-k-info">${person(z.antwortVon).avatar} ${esc(person(z.antwortVon).name)} setzt einen Einsatz${GN.wartePunkte()}</div>`) : ""}
-        ${z.phase === "antwort" && z.antwortVon !== ich ? `<div class="qw-k-info">🔔 ${person(z.antwortVon).avatar} <b>${esc(person(z.antwortVon).name)}</b> antwortet${GN.wartePunkte()}</div>` : ""}
+
         ${z.phase === "finale" && !darfAntworten ? `<div class="qw-k-info">${z.finale.dabei.includes(ich) ? "✓ Antwort abgegeben" : "Du schaust zu"} (${z.finale.geantwortet.length}/${z.finale.dabei.length})</div>` : ""}
         ${z.phase === "finaleAufloesung" ? `<div class="qw-finale-erg">${z.finale.dabei.map((id) => { const ok = z.finale.antworten[id] === f.richtigIdx; return `<span class="${ok ? "ok" : "nok"}">${person(id).avatar} ${esc(person(id).name)}: ${ok ? "+" : "−"}${zahl(z.finale.einsatz[id])}</span>`; }).join("")}</div>` : ""}`;
     }
@@ -201,9 +207,9 @@
   GN.spiele.quizwand = {
     icon: "🟦",
     titel: "Quizwand",
-    kurz: "Kategorien, Punktwerte, Buzzer: Wer zuerst drückt, darf antworten.",
-    beschreibung: "Eine Wand aus fünf Kategorien mit Fragen von 100 bis 500 Punkten. Wähle ein Feld, sei am Buzzer am schnellsten und kassiere die Punkte – aber Vorsicht, falsche Antworten kosten. Mit Doppelt-Feldern, Finale mit Einsatz und eigenen Wänden für eure Clique.",
-    tags: ["🧠 Quiz", "🔔 Buzzer", "👥 1–10 Spieler"],
+    kurz: "Sechs Kategorien, Punktwerte von 100 bis 500 – reihum oder per Buzzer.",
+    beschreibung: "Eine Wand aus sechs Kategorien mit Fragen von 100 bis 500 Punkten. Reihum wählt jeder ein Feld und beantwortet seine Frage – oder ihr spielt mit Buzzer: Wer zuerst drückt, darf antworten. Vorsicht, falsche Antworten kosten. Mit Doppelt-Feldern, Finale mit Einsatz und eigenen Wänden für eure Clique.",
+    tags: ["🧠 Quiz", "🔄 Reihum oder Buzzer", "👥 1–10 Spieler"],
     abschnitte,
     binde,
     zeige,

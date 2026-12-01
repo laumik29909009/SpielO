@@ -22,7 +22,7 @@
     schlange: "Finger oder Maus führen die Schlange. Turbo: Knopf gedrückt halten (Handy) oder Maustaste/Leertaste. Am Computer lenken auch die Pfeiltasten.",
     schiffe: "Flotte aufstellen: Schiff ziehen oder antippen, nochmal tippen dreht es. Dann tippe ein Feld auf dem gegnerischen Meer, um zu feuern.",
     kreuz: "Tippe ein freies Feld und nenne eine Antwort, die zu Zeile und Spalte passt. Drei in einer Reihe gewinnt.",
-    quizwand: "Wer wählt, tippt ein Feld. Dann gilt: Buzzer drücken – wer zuerst drückt, darf antworten. Falsch kostet Punkte.",
+    quizwand: "Wer dran ist, tippt ein Feld und beantwortet die Frage – danach ist der Nächste dran. Im Buzzer-Modus antwortet, wer zuerst drückt. Falsch kostet Punkte.",
     feldzug: "Tippe eigene Gebiete zum Verstärken. Angreifen: eigenes Gebiet antippen, dann ein rot blinkendes Nachbargebiet. Unten: Würfeln, Blitz, Zug beenden.",
     casino: "Chip wählen und aufs Feld tippen, um zu setzen. Der Gastgeber wechselt oben den Tisch. Spielgeld, kein Echtgeld.",
   };
@@ -56,7 +56,9 @@
     document.body.appendChild(el);
     const weg = () => { el.classList.add("weg"); setTimeout(() => el.remove(), 400); };
     el.querySelector("button").onclick = weg;
-    setTimeout(weg, 11000);
+    setTimeout(weg, 9000);
+    // erster Tipp irgendwo (z. B. ins Eingabefeld) schließt den Hinweis, damit er nichts verdeckt
+    setTimeout(() => document.addEventListener("pointerdown", (ev) => { if (!el.contains(ev.target)) weg(); }, { once: true, capture: true }), 300);
   }
   function hilfeFenster() {
     const z = GN.zustand, s = GN.spiele[z?.spiel];

@@ -1,7 +1,9 @@
 // =============================================================
 //  Spiel-Modul: Quizwand
-//  - Wand mit 5 Kategorien × 5 Fragen (100–500 Punkte, je höher desto schwerer)
-//  - Wer dran ist, wählt ein Feld. Alle sehen die Frage, wer zuerst buzzert, antwortet.
+//  - Wand mit 6 Kategorien × 5 Fragen (100–500 Punkte, je höher desto schwerer)
+//  - Spielweise „Reihum“ (Standard, wie am Spieltisch): Wer dran ist, wählt ein Feld und beantwortet die Frage;
+//    danach ist immer der Nächste dran – egal ob richtig oder falsch.
+//  - Spielweise „Buzzer“: Alle sehen die Frage, wer zuerst buzzert, antwortet.
 //    Richtig: + Wert und man wählt weiter. Falsch: − Wert (abschaltbar), die anderen dürfen buzzern.
 //  - Doppelt-Felder: Nur der Wähler antwortet und setzt vorher einen Einsatz.
 //  - Finale: Alle mit Punkten setzen einen Einsatz auf eine letzte Frage.
@@ -12,10 +14,12 @@ const Q = require("../daten/quiz/katalog");
 const { tf } = require("./tempo");
 const WERTE = [100, 200, 300, 400, 500];
 const BOTS = [{ name: "Professor Quiz", avatar: "🦉" }, { name: "Robo-Rudi", avatar: "🤖" }, { name: "Lotti Luchs", avatar: "🦊" }];
-const WAHL_MS = 20000, BUZZ_MS = 12000, ANTWORT_MS = 12000, AUFLOESUNG_MS = 3000, EINSATZ_MS = 15000, FINALE_MS = 25000;
+const WAHL_MS = 20000, BUZZ_MS = 12000, ANTWORT_MS = 12000, REIHUM_MS = 25000, AUFLOESUNG_MS = 3000, EINSATZ_MS = 15000, FINALE_MS = 25000;
 const einst = (raum) => raum.einstellungen.quizwand;
 const mischen = Q.mischen;
 const istBot = (d, id) => d.bots.some((b) => b.id === id);
+const reihum = (raum) => einst(raum).modus !== "buzzer";
+const WISSEN = { einfach: 0.55, mittel: 0.72, schwer: 0.88 };
 const EIGENE = new Map(); let eigeneNr = 0;
 
 const norm = (t) => String(t || "").toLowerCase().replace(/ß/g, "ss").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
@@ -31,7 +35,7 @@ function aehnlich(a, b) {
 function wandAusKatalog(e) {
   const kats = Q.ALLE_KATEGORIEN.filter((k) => (e.ue18 !== false || !k.ue18) && !["flaggen", "umrisse", "hauptstaedte", "emoji"].includes(k.id));
   let gewaehlt = e.thema && e.thema !== "zufall" ? kats.filter((k) => k.id === e.thema) : [];
-  gewaehlt = [...gewaehlt, ...mischen(kats.filter((k) => !gewaehlt.includes(k)))].slice(0, 5);
+  gewaehlt = [...gewaehlt, ...mischen(kats.filter((k) => !gewaehlt.includes(k)))].slice(0, 6);
   const gesehen = new Set();
   return {
     titel: "Quizwand", eigen: false,
@@ -97,6 +101,10 @@ function feldNehmen(raum, ctx, [i, j]) {
     d.frage.maxEinsatz = max;
     const bot = istBot(d, d.waehler) || !raum.spieler[d.waehler]?.online;
     planen(raum, bot ? 1500 : EINSATZ_MS, () => einsatzSetzen(raum, ctx, d.waehler, bot ? Math.round(max * (0.3 + Math.random() * 0.5) / 50) * 50 : d.frage.wert));
+  } else if (reihum(raum)) {
+    const b = d.bots.find((x) => x.id === d.waehler);
+    if (b) b.weiss = Math.random() < (WISSEN[einst(raum).stufe || "mittel"] - j * 0.07);
+    return antwortPhase(raum, ctx, d.waehler);
   } else {
     d.phase = "frage";
     planen(raum, BUZZ_MS + 1500, () => aufloesen(raum, ctx, null, null));
@@ -116,7 +124,7 @@ function botsBuzzern(raum, ctx) {
   const stufe = einst(raum).stufe || "mittel";
   for (const b of d.bots) {
     if (d.raus.includes(b.id)) continue;
-    const weiss = Math.random() < ({ einfach: 0.55, mittel: 0.72, schwer: 0.88 }[stufe] - f.j * 0.07);
+    const weiss = Math.random() < (WISSEN[stufe] - f.j * 0.07);
     if (!weiss && Math.random() < 0.6) continue;
     const ms = 1800 + Math.random() * 3500 + f.j * 500;
     const nr = d.planNr;
@@ -141,7 +149,7 @@ function antwortPhase(raum, ctx, id) {
       if (f.antworten) antworten(raum, ctx, id, weiss ? f.richtigIdx : [0, 1, 2, 3].filter((x) => x !== f.richtigIdx)[Math.floor(Math.random() * 3)]);
       else antworten(raum, ctx, id, weiss ? f.richtig : "?");
     });
-  } else planen(raum, ANTWORT_MS, () => antworten(raum, ctx, id, null));
+  } else planen(raum, reihum(raum) ? REIHUM_MS : ANTWORT_MS, () => antworten(raum, ctx, id, null));
   ctx.sende(raum);
 }
 function antworten(raum, ctx, id, wahl) {
@@ -150,9 +158,12 @@ function antworten(raum, ctx, id, wahl) {
   const richtig = wahl !== null && wahl !== undefined && (f.antworten ? +wahl === f.richtigIdx : aehnlich(wahl, f.richtig));
   const wert = f.doppelt ? f.einsatz : f.wert;
   f.versuche = [...(f.versuche || []), { id, wahl, richtig }];
-  if (richtig) { punkte(raum, id, wert); d.waehler = id; return aufloesen(raum, ctx, id, true); }
-  if (einst(raum).minus !== false || f.doppelt) punkte(raum, id, -wert);
+  if (richtig) { punkte(raum, id, wert); if (!reihum(raum)) d.waehler = id; return aufloesen(raum, ctx, id, true); }
+  // Reihum: keine Antwort (Zeit um) kostet nichts, eine falsche schon
+  const keine = wahl === null || wahl === undefined || wahl === "";
+  if ((einst(raum).minus !== false && !(reihum(raum) && keine)) || f.doppelt) punkte(raum, id, -wert);
   d.raus.push(id);
+  if (reihum(raum)) return aufloesen(raum, ctx, id, false);
   // Andere dürfen noch buzzern (nicht bei Doppelt)
   const noch = teilnehmer(raum).filter((x) => !d.raus.includes(x));
   if (f.doppelt || !noch.length) return aufloesen(raum, ctx, id, false);
@@ -164,6 +175,11 @@ function antworten(raum, ctx, id, wahl) {
 function aufloesen(raum, ctx, id, richtig) {
   const d = raum.daten;
   d.phase = "aufloesung";
+  // Reihum: nach jeder Frage ist der Nächste dran
+  if (reihum(raum)) {
+    const l = teilnehmer(raum);
+    d.waehler = l[(l.indexOf(d.waehler) + 1) % l.length] || l[0];
+  }
   d.ergebnis = { id, richtig, wert: d.frage.doppelt ? d.frage.einsatz : d.frage.wert };
   planen(raum, AUFLOESUNG_MS * tf(raum), () => waehlen(raum, ctx));
   ctx.sende(raum);
@@ -213,10 +229,11 @@ function ende(raum, ctx) {
 
 module.exports = {
   meta: () => ({ kategorien: Q.ALLE_KATEGORIEN.filter((k) => !["flaggen", "umrisse", "hauptstaedte", "emoji"].includes(k.id)), werte: WERTE }),
-  standardEinstellungen: () => ({ thema: "zufall", bots: 1, minus: true, doppelt: true, finale: true, ue18: true }),
+  standardEinstellungen: () => ({ thema: "zufall", modus: "reihum", bots: 1, minus: true, doppelt: true, finale: true, ue18: false }),
   einstellungenSetzen(alt, e) {
     const neu = { ...alt };
     if (e.thema !== undefined && typeof e.thema === "string" && e.thema.length < 30) neu.thema = e.thema;
+    if (e.modus !== undefined) neu.modus = e.modus === "buzzer" ? "buzzer" : "reihum";
     if (e.bots !== undefined) neu.bots = Math.min(3, Math.max(0, parseInt(e.bots) || 0));
     for (const k of ["minus", "doppelt", "finale", "ue18"]) if (e[k] !== undefined) neu[k] = !!e[k];
     if (e.eigene !== undefined) {
@@ -278,7 +295,7 @@ module.exports = {
     const d = raum.daten, f = d.frage;
     const offen = ["aufloesung", "finaleAufloesung", "ende"].includes(d.phase);
     return {
-      phase: d.phase, waehler: d.waehler, buzzer: d.buzzer, antwortVon: d.antwortVon, raus: d.raus, punkte: d.punkte, ergebnis: d.ergebnis,
+      phase: d.phase, modus: reihum(raum) ? "reihum" : "buzzer", waehler: d.waehler, buzzer: d.buzzer, antwortVon: d.antwortVon, raus: d.raus, punkte: d.punkte, ergebnis: d.ergebnis,
       wand: { titel: d.wand.titel, eigen: d.wand.eigen, spalten: d.wand.spalten.map((s) => ({ name: s.name, icon: s.icon, farbe: s.farbe })) },
       genommen: [...d.genommen], werte: WERTE,
       frage: f ? { i: f.i, j: f.j, wert: f.wert, text: f.text, bild: f.bild, antworten: f.antworten, doppelt: !!f.doppelt, einsatz: f.einsatz || null, maxEinsatz: f.maxEinsatz || null, finale: !!f.finale, kat: f.kat || null,

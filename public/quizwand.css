@@ -78,3 +78,33 @@ body[data-spiel="quizwand"], [data-farbe="quizwand"] {
   .qw-ed-frage input:nth-of-type(2), .qw-ed-frage input:nth-of-type(3) { grid-column: 2; }
 }
 @media (prefers-reduced-motion: reduce) { .qw-karte.auf, .qw-buzzer { animation: none; } }
+
+/* ---------- Look wie eine Spielshow-Wand: goldene Rahmen, Punktekästen unter der Wand (01.12.2026) ---------- */
+.qw-buehne { max-width: 1240px; }
+.qw-raster { gap: 8px; padding: 12px; border-radius: 10px; background: #04061f; box-shadow: inset 0 0 0 3px #c9a227, 0 20px 50px rgba(0, 0, 0, 0.5); }
+.qw-kat { border-radius: 4px; min-height: 70px; background: linear-gradient(180deg, #1b2ab8, #101a86); box-shadow: inset 0 0 0 2px #d4ad3a; color: #fff6d6; font-size: clamp(0.62rem, 1.2vw, 0.95rem); }
+.qw-kat span { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5)); }
+.qw-feld { border-radius: 4px; background: linear-gradient(180deg, #1d2cc2, #0f1a8c); box-shadow: inset 0 0 0 2px #d4ad3a; font-size: clamp(1.05rem, 3vw, 2.4rem); color: #ffd23f; text-shadow: 0 2px 0 #000, 0 0 14px rgba(255, 204, 51, 0.45); }
+.qw-feld:not(:disabled):hover { filter: brightness(1.25); box-shadow: inset 0 0 0 3px #ffe07a, 0 0 18px rgba(255, 210, 63, 0.45); }
+.qw-feld.weg { background: #070b33; box-shadow: inset 0 0 0 1px rgba(212, 173, 58, 0.25); }
+/* Punkte wie kleine Schilder unter der Wand */
+.qw-punkte { gap: 10px; }
+.qw-punkte span { flex-direction: column; gap: 0; min-width: 110px; padding: 6px 14px 8px; border-radius: 4px; background: linear-gradient(180deg, #1b2ab8, #101a86); box-shadow: inset 0 0 0 2px #d4ad3a; text-align: center; }
+.qw-punkte span small { font-size: 0.8rem; font-weight: 700; color: #fff6d6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px; }
+.qw-punkte em { font-size: 1.35rem; color: #ffd23f; text-shadow: 0 2px 0 #000; }
+.qw-punkte span.waehlt, .qw-punkte span.antwortet { box-shadow: inset 0 0 0 3px #ffe07a, 0 0 0 3px #ffd23f, 0 0 22px rgba(255, 210, 63, 0.5); transform: translateY(-3px); }
+.qw-punkte span.ich small::after { content: " ★"; color: #ffd23f; }
+/* Wer antwortet: groß und eindeutig */
+.qw-wer { padding: 8px 18px; border-radius: 6px; background: rgba(0, 0, 0, 0.35); box-shadow: inset 0 0 0 2px rgba(212, 173, 58, 0.6); font-size: 1.05rem; }
+.qw-wer.ich { background: linear-gradient(180deg, #ffd23f, #e0a312); color: #2a1a00; font-weight: 900; font-size: 1.25rem; box-shadow: 0 4px 0 #8a5a00; animation: qw-puls 1.2s ease-in-out infinite; }
+.qw-karte { box-shadow: 0 0 0 3px #d4ad3a, 0 30px 80px rgba(0, 0, 0, 0.6); border-radius: 12px; }
+@media (max-width: 640px) {
+  .qw-raster { gap: 3px; padding: 5px; }
+  .qw-kat { min-height: 46px; font-size: 0.52rem; padding: 3px 1px; }
+  .qw-feld { font-size: 0.95rem; }
+  .qw-punkte span { min-width: 78px; padding: 4px 8px 5px; }
+  .qw-punkte em { font-size: 1.05rem; }
+  .qw-wer.ich { font-size: 1.05rem; }
+}
+@media (prefers-reduced-motion: reduce) { .qw-wer.ich { animation: none; } }
+@media (min-width: 900px) { .qw-feld { aspect-ratio: 2.1; } .qw-kat { min-height: 62px; } }

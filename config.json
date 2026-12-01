@@ -31,21 +31,13 @@
     ]
   },
   "patch": {
-    "datum": "30.11.2026",
-    "titel": "Neuer Look: SpielO im Karton-Stil",
+    "datum": "01.12.2026",
+    "titel": "Quizwand wie am Spieltisch",
     "punkte": [
-      "🖥️ Neue Lobby am PC und Tablet: Raum-Code, QR-Code, Spieler und Start-Knopf links, Spiel und Einstellungen rechts – alles auf einen Blick",
-      "🔍 Spiele-Regal mit Suche, Regal-Filter und „Wie viele seid ihr?“ – Spiele, die nicht passen, werden mit Grund abgedunkelt",
-      "💰 Preis-Schätzer: neue Auflösung – alle Tipps werden nacheinander aufgedeckt, mit Abstand in € und %, der Beste landet oben",
-      "📦 Siegerehrung, Knöpfe und Fenster in allen Spielen im Karton-Stil",
-      "🏰 Feldzug: Phasenleiste, Siegchance vor jedem Angriff, Blitz mit Haltepunkt („Bis 4 übrig“) und Rückgängig beim Truppen-Setzen",
-      "🏰 Feldzug in 3D: die Karte als kleines Diorama mit Häusern, Türmen und Burgen in eurer Farbe – je mehr Truppen, desto größer das Gebäude (umschaltbar auf 2D)",
-      "📦 Startseite und Lobby in neuen Farben: Karton, Papierweiß, Kobaltblau und Zinnoberrot, dazu besser lesbare Schriften",
-      "🗄️ Alle Spiele stehen als Schachteln im Regal, sortiert nach Kartenspielen, Quiz, Würfel & Brett, Strategie und mehr",
-      "📚 Lobby: Das gewählte Spiel steht als Schachtel oben, daneben die zuletzt gespielten Spiele als Buchrücken – antippen und wechseln",
-      "🔄 „Anderes Spiel“ öffnet dasselbe Regal wie auf der Startseite, am Handy von unten",
-      "🎰 Casino, 🟦 Quizwand, ⭕ Kreuz & Quiz und 🏰 Feldzug sind neu dabei – viel Spaß!",
-      "🧪 Kreuz & Quiz, Quizwand und Feldzug tragen ein Beta-Schild – über „⚑ Fehler melden“ in der Lobby könnt ihr Probleme direkt schicken"
+      "🟦 Quizwand: Jetzt reihum wie am Spieltisch – wer dran ist, wählt ein Feld und beantwortet die Frage, danach ist der Nächste dran. Der Buzzer-Modus bleibt als Option",
+      "🟦 Quizwand mit sechs Kategorien, goldenen Rahmen und Punkteschildern unter der Wand; groß angezeigt, wer gerade antwortet",
+      "🔞 Ü18-Fragen sind in der Quizwand jetzt standardmäßig aus",
+      "ℹ️ Der „So spielst du“-Hinweis verschwindet beim ersten Antippen und verdeckt nichts mehr"
     ]
   },
   "musikAus": [
