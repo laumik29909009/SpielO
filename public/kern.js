@@ -465,6 +465,11 @@ function zeigeStart() {
 
     ${beitreten}
 
+    <section class="kapitel raumliste rein" style="--d:1.55s" aria-live="polite">
+      <h2 class="kapitel-titel">🚪 Offene Räume <button class="icon-btn klein" id="raumListeNeu" aria-label="Liste aktualisieren" title="Aktualisieren">🔄</button></h2>
+      <div id="raumListeInhalt"><p class="leise">Wird geladen …</p></div>
+    </section>
+
     <div id="startExtra"></div>
 
     <section class="regal-bereich rein" style="--d:1.6s" aria-label="Unsere Spiele">
@@ -520,6 +525,13 @@ function zeigeStart() {
   });
   regalBinden();
   bibliothekBinden($(".regal-bereich"));
+  // Raumliste: offene Räume, alle 8 Sekunden neu, solange die Startseite offen ist
+  const listeHolen = () => { if (GN.ansicht === "start" && $("#raumListeInhalt")) socket.emit("raumliste"); };
+  listeHolen();
+  clearInterval(GN.raumListeTimer);
+  GN.raumListeTimer = setInterval(() => { if (GN.ansicht !== "start") return clearInterval(GN.raumListeTimer); if (!document.hidden) listeHolen(); }, 8000);
+  $("#raumListeNeu").onclick = () => { Ton.klick(); listeHolen(); };
+  GN.raumListeBeitreten = (code) => { $("#codeInput").value = code; $("#beitretenBtn").click(); };
   neuigkeitenZeigen();
 }
 
@@ -692,6 +704,22 @@ GN.fehlerMelden = (spiel) => {
   d.showModal();
 };
 
+// Raumliste auf der Startseite
+socket.on("raumliste", (liste) => {
+  const box = $("#raumListeInhalt");
+  if (!box || !Array.isArray(liste)) return;
+  if (!liste.length) { box.innerHTML = `<p class="leise">Gerade ist kein Raum offen – öffne einen und lade Freunde ein!</p>`; return; }
+  box.innerHTML = `<div class="raumliste-liste">${liste.map((r) => {
+    const g = GN.spiele[r.spiel];
+    return `<div class="rl-eintrag ${r.laeuft ? "laeuft" : ""}">
+      <span class="rl-spiel" aria-hidden="true">${g?.icon || "🎮"}</span>
+      <div class="rl-text"><b>${esc(g?.titel || r.spiel)}</b><small>bei ${esc(r.host)} · 👥 ${r.spieler}/${r.max} · <span class="rl-zustand">${r.laeuft ? "▶ läuft – du schaust zu und steigst dann ein" : "⏳ wartet auf Mitspieler"}</span></small></div>
+      <button class="btn ${r.laeuft ? "zweit" : ""} klein" data-raum="${esc(r.code)}" ${r.voll ? "disabled" : ""}>${r.voll ? "Voll" : "Beitreten"}</button>
+    </div>`;
+  }).join("")}</div>`;
+  $$("[data-raum]", box).forEach((b) => (b.onclick = () => { Ton.klick(); GN.raumListeBeitreten?.(b.dataset.raum); }));
+});
+
 // Einmaliges Fenster „Was ist neu?“ beim ersten Besuch nach einem Update
 // (gemerkt pro Update: Datum + Titel aus config.json → "patch")
 function neuigkeitenZeigen() {
@@ -802,6 +830,7 @@ function zeigeLobby() {
         </div>
       </div>
       <button class="btn zweit" id="teilenBtn">📱 Einladen</button>
+      ${host ? `<button class="raum-sichtbar ${z.sichtbar ? "an" : ""}" id="sichtbarBtn" aria-pressed="${z.sichtbar}" title="${z.sichtbar ? "Raum steht in der Liste auf der Startseite – andere können beitreten" : "Raum ist privat – nur mit Code oder Link"}">${z.sichtbar ? "🌐 Öffentlich" : "🔒 Privat"}</button>` : `<small class="leise">${z.sichtbar ? "🌐 Öffentlicher Raum" : "🔒 Privater Raum"}</small>`}
     </section>
     <div class="start-leiste">
       ${host
@@ -873,6 +902,7 @@ function zeigeLobby() {
   if (offenesFenster) $(`dialog[data-fenster="${offenesFenster}"]`)?.classList.add("ohne-animation");
   if (offenesFenster) $(`dialog[data-fenster="${offenesFenster}"]`)?.showModal();
   $("#teilenBtn").onclick = () => { Ton.klick(); oeffneRaumFenster(); };
+  $("#sichtbarBtn")?.addEventListener("click", () => { Ton.klick(); socket.emit("raumSichtbar", !GN.zustand.sichtbar); GN.toast(GN.zustand.sichtbar ? "🔒 Raum ist jetzt privat – nur mit Code" : "🌐 Raum steht jetzt in der Liste auf der Startseite"); });
   $("#qrBtn").onclick = () => { Ton.klick(); oeffneRaumFenster(); };
   $$("[data-weg]").forEach((b) => (b.onclick = () => rauswerfen(b.dataset.weg)));
   $("#avatarBtn")?.addEventListener("click", () => { Ton.klick(); socket.emit("avatarWechseln"); });

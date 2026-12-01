@@ -301,6 +301,7 @@ function sendeZustand(raum) {
     hostId: raum.hostId,
     spiel: raum.spiel,
     vorschau: !!raum.vorschau,
+    sichtbar: raum.sichtbar !== false,
     tempo: raum.tempo || "normal",
     abend: abendAnsicht(raum),
     phase: "lobby", // wird vom Spiel-Modul überschrieben, solange ein Spiel läuft
@@ -542,6 +543,7 @@ io.on("connection", (socket) => {
       spiel: SPIELE[spiel] && (!IM_AUFBAU.includes(spiel) || vorschau === true) ? spiel : "preis",
       vorschau: vorschau === true,
       phase: "lobby",
+      sichtbar: true, // erscheint in der Raumliste auf der Startseite (Host kann ihn verstecken)
       spieler: {},
       einstellungen: Object.fromEntries(Object.entries(SPIELE).map(([id, m]) => [id, m.standardEinstellungen()])),
       daten: null,
@@ -564,6 +566,29 @@ io.on("connection", (socket) => {
       if (Object.keys(raum.spieler).length >= MAX_SPIELER) return socket.emit("abgelehnt", `Der Raum ist voll (max. ${MAX_SPIELER}).`);
     }
     beitreten(raum, spielerId, name);
+  });
+
+  // Raumliste: offene Räume zum Beitreten (ohne Spieler-IDs; nur Code, Spiel, Host-Name, Anzahl, Zustand)
+  let listeZeit = 0;
+  auf("raumliste", () => {
+    if (Date.now() - listeZeit < 2000) return;
+    listeZeit = Date.now();
+    const liste = Object.values(raeume)
+      .filter((r) => r.sichtbar !== false && !r.vorschau && Object.values(r.spieler).some((x) => x.online))
+      .map((r) => {
+        const online = Object.values(r.spieler).filter((x) => x.online);
+        return { code: r.code, spiel: r.spiel, host: (r.spieler[r.hostId] || online[0])?.name || "?", spieler: online.length, max: MAX_SPIELER,
+          laeuft: r.phase === "spiel", voll: Object.keys(r.spieler).length >= MAX_SPIELER, seit: r.erstellt };
+      })
+      .sort((a, b) => a.laeuft - b.laeuft || a.voll - b.voll || b.spieler - a.spieler || b.seit - a.seit)
+      .slice(0, 30);
+    socket.emit("raumliste", liste);
+  });
+  // Host: Raum in der Liste zeigen oder verstecken
+  auf("raumSichtbar", (an) => {
+    if (!meinRaum || meinRaum.hostId !== meineId) return;
+    meinRaum.sichtbar = !!an;
+    sendeZustand(meinRaum);
   });
 
   auf("avatarWechseln", () => {

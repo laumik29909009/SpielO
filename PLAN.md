@@ -1,6 +1,12 @@
 # Merkzettel: geplante Arbeiten
 
-## 0n. Qualität vor Quantität (Auftrag 01.12.2026) – in Arbeit
+## 0n. Qualität vor Quantität (Auftrag 01.12.2026) – ✅ umgesetzt (1–6), lokal committet
+Offen daraus / neu gefunden:
+- **Sicherheit: Spieler-IDs gehen an den ganzen Raum** (seit jeher, `sendeZustand` → `spieler[].id`, `hostId`, Spiel-Ansichten).
+  Wer die ID eines Mitspielers kennt, könnte beim Wiederbeitreten dessen Platz übernehmen. Lösung: öffentliche Kennung pro Raum
+  im Zustand, geheime ID nur auf dem Server; zentral in `sendeZustand`/`ctx.privat` ersetzen, eingehende Aktionen zurückübersetzen.
+- Supabase: Tabelle `spielstand` aus `daten/supabase.sql` einmal im SQL-Editor anlegen (sonst nur Temp-Datei bis zum Neustart).
+- Feldzug: Truppen als Figuren in 3D, weitere Umriss-Karten (Europa, Deutschland mit echten Grenzen).
 Erst die drei Beta-Spiele fertig, dann Casino, Profil, Raumliste. Neue Spiele erst danach.
 
 | # | Was | Details |
