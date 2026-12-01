@@ -72,7 +72,7 @@ function gespielt(spiel) {
 // Dauerhafte Daten aus Supabase holen (falls eingerichtet); die Dateien bleiben als Rückfall
 const DB = require("./datenbank");
 const { tokenPruefen } = require("./google-anmeldung");
-const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "";
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || require("./config.json").googleClientId || ""; // öffentlich, kein Geheimnis
 if (DB.aktiv) {
   console.log("Supabase verbunden: Beliebtheit, Meldungen und Casino-Bestenliste werden dauerhaft gespeichert.");
   DB.beliebtheitLaden().then((b) => { if (b) for (const [k, v] of Object.entries(b)) GESPIELT[k] = Math.max(GESPIELT[k] || 0, v); });
