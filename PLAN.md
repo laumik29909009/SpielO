@@ -112,7 +112,8 @@ Grundsätze bleiben: nur Spielgeld (Ayris nie für Echtgeld, nie auszahlbar), **
 Gebaut: Teile-Katalog (21 Kategorien, 12 Startfiguren), 3D-Figur aus Grundformen (statt Blender-Skript – schneller prüfbar, kein 300-MB-Paket), 19 Gesten, Gefühle, Editor, Profil-Reiter,
 Server-Prüfung + Spielstand + Raum-Abgleich, Adventskalender (24 Türchen, nur Server schreibt Besitz), Anzeige in Lobby/Rangliste/Podest.
 **02.12. nachgezogen:** Körper neu nach Vorlagebild (schlank, lange Beine, Hals, Ellbogen, Finger, Socken/Sneaker, offene Jacke, Shorts mit Umschlag, Kopf ≈ 38 %), Lobby-Bühne (ein Canvas für alle, Gesten-Knöpfe 👋🎉🤔👍💃😴 → alle sehen sie), Grafikstufe „Sehr hoch“ (Einstellungen).
-**Noch offen in Phase 1:** Gesicht-Feinschliff (Wimpern, sichtbares Weiß im Auge wie im Bild), weitere Haar-Details, Advent-Gesten für andere sichtbar (nur Grundgesten werden verteilt), Test auf echtem iPhone/iPad. Dann Freigabe durch den Nutzer (`"figur": "an"`), danach Phase 2 (3D-Spiele).
+**02.12. (später):** Phase 2–4 + Kalender gebaut: Tier-Figürle für Computer (16 Tiere, Weihnachtsmützen im Dezember), kleine Köpfe in allen 2D-Spielen (`GN.av`), Quartett-/Farbrausch-/Jonkler-Tisch mit Figürle, Millionenfrage-Schild mit Kopf, sichtbares Augenweiß, Kalender-Gesten für alle sichtbar, Winter-Schnee, Admin „Teile schenken“. Ludo/Baulöwe/Feldzug-3D haben nur Spielsteine (kein Avatar) → nichts zu tun. Phase 5 (Casino 3D + Croupiers) wartet.
+**Noch offen:** weitere Haar-Details, Test auf echtem iPhone/iPad, Tier-Figürle genauer ansehen (Ohren unter Weihnachtsmütze versteckt). Dann Freigabe durch den Nutzer (`"figur": "an"`), danach Phase 2 (3D-Spiele).
 
 ## 0o. Projekt „Figürle“ – eigene 3D-Sammelfiguren in allen Spielen (Plan abgestimmt 01.12.2026, Grill-Runden F1–F22) – NICHT ohne Startsignal bauen
 Ziel: hochwertige, neutrale Sammelfiguren im Knet-/Vinyl-Look (Vorlage: Schlüsselanhänger-Figur des Nutzers) für alle echten Spieler,

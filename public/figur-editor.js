@@ -127,15 +127,22 @@
   // ---------- Lobby-Bühne: alle Figuren im Raum in EINEM 3D-Fenster (bleibt beim Neuzeichnen der Lobby erhalten) ----------
   let wirt = null, ctl = null, laedt = false, liste = [];
   const GESTEN_KNOEPFE = [["winken", "👋"], ["jubeln", "🎉"], ["nachdenken", "🤔"], ["daumen", "👍"], ["tanzen", "💃"], ["schlafen", "😴"]];
+  const GESTEN_ADVENT = [["schneeball", "❄️"], ["auspacken", "🎁"], ["zittern", "🥶"], ["weihnachtstanz", "🎄"]];
   GN.figurBuehneZeigen = async (z) => {
     const platz = document.getElementById("figBuehnePlatz"); if (!platz) return;
-    liste = GN.figurAn?.() && GN.figur.webglDa() ? z.spieler.filter((s) => s.figur).map((s) => ({ id: s.id, figur: s.figur })) : [];
+    liste = GN.figurAn?.() && GN.figur.webglDa() ? z.spieler.map((s) => ({ id: s.id, figur: s.figur || GN.tierFigur(s) })).filter((x) => x.figur) : [];
     platz.hidden = !liste.length;
     if (!liste.length) return;
     if (!wirt) {
       wirt = document.createElement("div"); wirt.className = "fig-buehne";
-      wirt.innerHTML = `<div class="fig-buehne-bild"></div><div class="fig-gesten">${GESTEN_KNOEPFE.map(([n, e]) => `<button data-fgeste="${n}" aria-label="${n}" title="${n}">${e}</button>`).join("")}</div>`;
-      wirt.querySelectorAll("[data-fgeste]").forEach((b) => (b.onclick = () => { Ton.klick?.(); GN.socket.emit("figurGeste", { name: b.dataset.fgeste }); }));
+      wirt.innerHTML = `<div class="fig-buehne-bild"></div><div class="fig-gesten"></div>`;
+    }
+    const knoepfe = [...GESTEN_KNOEPFE, ...GESTEN_ADVENT.filter(([n]) => GN.figurBesitz().has("geste:" + n))]; // Kalender-Gesten nur mit Besitz
+    const gk = knoepfe.map(([n]) => n).join();
+    if (wirt.dataset.gk !== gk) {
+      wirt.dataset.gk = gk;
+      wirt.querySelector(".fig-gesten").innerHTML = knoepfe.map(([n, e]) => `<button data-fgeste="${n}" aria-label="${n}" title="${n}">${e}</button>`).join("");
+      wirt.querySelectorAll("[data-fgeste]").forEach((b) => (b.onclick = () => { Ton.klick?.(); GN.socket.emit("figurGeste", { name: b.dataset.fgeste, code: GN.spielstandCode?.() }); }));
     }
     platz.appendChild(wirt);
     wirt.querySelector(".fig-gesten").hidden = !z.spieler.some((s) => s.id === GN.ich && s.figur);

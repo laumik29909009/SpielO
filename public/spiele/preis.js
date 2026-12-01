@@ -263,7 +263,7 @@
     const reihe = $("#statusReihe");
     if (!reihe) return;
     reihe.innerHTML = z.spieler.filter((s) => s.online && !s.zuschauer).map((s) =>
-      `<span class="status ${s.fertig ? "fertig" : ""} ${s.afk && !s.fertig ? "afk" : ""}" title="${esc(s.name)}${s.afk ? " (abwesend, es wird nicht gewartet)" : ""}"><span class="avatar">${s.avatar}</span></span>`).join("");
+      `<span class="status ${s.fertig ? "fertig" : ""} ${s.afk && !s.fertig ? "afk" : ""}" title="${esc(s.name)}${s.afk ? " (abwesend, es wird nicht gewartet)" : ""}"><span class="avatar">${GN.av(s)}</span></span>`).join("");
     const ich = z.spieler.find((s) => s.id === GN.ich);
     if (ich?.fertig && !$(".abgegeben")) zeigeAbgegeben("");
     // Ohne Zeitlimit kann der Host die Runde jederzeit auflösen
@@ -424,7 +424,7 @@
     }
     const bester = e.punkte > 0 && e.punkte === best;
     return `<div class="tipp-karte ${e.id === GN.ich ? "ich" : ""} ${bester ? "bester" : ""} ${e.drueber ? "drueber" : ""} ${e.tipp === null ? "leer" : ""}">
-      <span class="avatar">${s.avatar}</span>
+      <span class="avatar">${GN.av(s)}</span>
       <div class="tk-text">
         <div class="tk-name">${esc(s.name)}${bester ? ' <span class="tk-krone">👑</span>' : ""}</div>
         <div class="tk-tipp">${e.tipp !== null ? fmtPreis(e.tipp, p.w) : "–"}</div>
@@ -454,7 +454,7 @@
       if (e.treffer.every(Boolean)) tag = '<span class="tag gold">PERFEKT</span>';
     }
     return `<div class="ergebnis ${e.id === GN.ich ? "ich" : ""}">
-      <span class="avatar">${s.avatar}</span>
+      <span class="avatar">${GN.av(s)}</span>
       <div><div class="name">${esc(s.name)}${tag}</div><div class="detail">${detail}</div></div>
       <span class="plus ${e.punkte ? "" : "null"}">+${e.punkte}</span>
     </div>`;
@@ -478,7 +478,7 @@
       ${marken.map((m) => {
         const s = GN.spieler(m.e.id);
         return `<div class="marke ${m.e.drueber ? "drueber" : ""}" style="left:50%;top:${48 + m.ebene * 28}px" data-x="${m.x}" title="${esc(s.name)}: ${fmtPreis(m.e.tipp, p.w)}">
-          <span class="avatar">${s.avatar}</span></div>`;
+          <span class="avatar">${GN.av(s)}</span></div>`;
       }).join("")}`;
     requestAnimationFrame(() => requestAnimationFrame(() => $$(".marke", box).forEach((el) => (el.style.left = el.dataset.x + "%"))));
   }

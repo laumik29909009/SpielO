@@ -98,13 +98,28 @@
     }
     laeuft = false;
   }
+  // Vorschaubild als Daten-URL (für 3D-Schilder/Canvas); wartet, bis es gerendert ist
+  F.bild = (figur, { art = "kopf", gefuehl = "froh" } = {}) => new Promise((ok) => {
+    const key = hash(`${art}|${gefuehl}|${T.schluessel(T.pruefen(figur, ALLES, true))}`); F.html(figur, { art, gefuehl });
+    let n = 0; const warte = () => (cache.has(key) ? ok(cache.get(key)) : ++n > 150 ? ok(null) : setTimeout(warte, 100)); warte();
+  });
   F.html = (figur, { art = "kopf", px = 44, gefuehl = "froh", klasse = "", alt = "" } = {}) => {
-    const f = T.pruefen(figur, ALLES), key = hash(`${art}|${gefuehl}|${T.schluessel(f)}`);
+    const f = T.pruefen(figur, ALLES, true), key = hash(`${art}|${gefuehl}|${T.schluessel(f)}`);
     if (!cache.has(key) && !warteschlange.some((w) => w.key === key)) { warteschlange.push({ key, f, art, gefuehl }); if (F.webglDa()) setTimeout(abarbeiten, 0); }
     return `<img class="figur-bild ${art} ${klasse}" data-fk="${key}" width="${px}" height="${art === "kopf" ? px : Math.round(px * 1.5)}" alt="${esc(alt)}" src="${cache.get(key) || ERSATZ}" draggable="false">`;
   };
   // Eigene Figur und Spieler im Raum: Figur, sonst das Tier-Emoji
-  GN.avatarHtml = (s, opt = {}) => (s && s.figur && GN.figurAn() && F.webglDa() ? F.html(s.figur, { px: opt.px || 44, art: opt.art || "kopf", gefuehl: opt.gefuehl }) : esc(s?.avatar || "🙂"));
+  // Tier-Figürle für Computer-Gegner: Tier = das Emoji des Gegners (nur wenn es eines der Figur-Tiere ist)
+  // Figur eines Spielers: aus dem Objekt selbst oder (Spiele bauen eigene Kurz-Objekte ohne Figur) aus dem Raumzustand
+  GN.figurVon = (s) => s && (s.figur || (s.id && !s.bot && GN.zustand?.spieler?.find((x) => x.id === s.id)?.figur) || null);
+  GN.tierFigur = (s) => {
+    if (!s || GN.figurVon(s)) return null;
+    let tier = s.avatar;
+    if (!T.TIERE.includes(tier)) { if (!s.bot) return null; let h = 0; for (const c of String(s.id || s.name)) h = (h * 31 + c.charCodeAt(0)) >>> 0; tier = T.TIERE[h % T.TIERE.length]; } // anderes Emoji → festes Tier pro Gegner
+    const i = T.TIERE.indexOf(tier), dez = new Date().getMonth() === 11;
+    return { ...T.STANDARD, tier, oberteil: ["tshirt", "hoodie", "pulli", "jacke"][i % 4], oberteilfarbe: String((i * 3) % 12), hosenfarbe: String((i * 5 + 4) % 12), mund: i % 3 ? "laecheln" : "breit", ...(dez ? { hut: "weihnacht", hutfarbe: "0" } : {}) };
+  };
+  GN.avatarHtml = (s, opt = {}) => (s && (GN.figurVon(s) || GN.tierFigur(s)) && GN.figurAn() && F.webglDa() ? F.html(GN.figurVon(s) || GN.tierFigur(s), { px: opt.px || 44, art: opt.art || "kopf", gefuehl: opt.gefuehl, klasse: opt.klasse || "" }) : esc(s?.avatar || "🙂"));
 
   // ---------- Lebendige 3D-Ansicht ----------
   F.ansicht = async (el, { figur, ausschnitt = "ganz", drehbar = true, geste = "stehen", boden = true } = {}) => {

@@ -93,7 +93,7 @@
     const l = leute(z);
     const duo = l.length === 2;
     const chip = (t, seite = "") => `<div class="du-spieler ${seite} ${t.id === GN.ich ? "ich" : ""}">
-      <span class="du-ava">${t.avatar}</span><span class="du-name">${esc(nameVon(z, t.id))}${t.bot ? " 🤖" : ""}</span>
+      <span class="du-ava">${GN.av(t)}</span><span class="du-name">${esc(nameVon(z, t.id))}${t.bot ? " 🤖" : ""}</span>
       <b class="du-punkte" data-id="${t.id}">${z.punkte[t.id] || 0}</b></div>`;
     const html = duo
       ? `${chip(l[0], "links")}<div class="du-runde"><small>Runde</small><b>${Math.max(1, z.runde)}/${z.runden}</b></div>${chip(l[1], "rechts")}`
@@ -113,7 +113,7 @@
     const w = person(z, z.waehler);
     $("#duFeld").innerHTML = `
       <div class="du-wahl">
-        <h2>${ich ? "Wähle eine Kategorie" : `${w.avatar} ${esc(w.name)} wählt eine Kategorie${GN.wartePunkte()}`}</h2>
+        <h2>${ich ? "Wähle eine Kategorie" : `${GN.av(w)} ${esc(w.name)} wählt eine Kategorie${GN.wartePunkte()}`}</h2>
         <div class="du-kacheln">${z.wahl.map((k, i) => `<button class="du-kachel" data-kat="${k.id}" style="--k:${k.farbe};--i:${i}" ${ich ? "" : "disabled"}>
           <span class="du-kachel-icon">${k.icon}</span><span class="du-kachel-name">${esc(k.name)}</span></button>`).join("")}</div>
       </div>`;
@@ -160,7 +160,7 @@
   function warteAnzeige(z) {
     const box = $("#duWarten");
     if (!box) return;
-    const html = leute(z).map((t) => `<span class="${z.beantwortet.includes(t.id) ? "fertig" : ""}">${t.avatar} ${z.beantwortet.includes(t.id) ? "✓" : "…"}</span>`).join("");
+    const html = leute(z).map((t) => `<span class="${z.beantwortet.includes(t.id) ? "fertig" : ""}">${GN.av(t)} ${z.beantwortet.includes(t.id) ? "✓" : "…"}</span>`).join("");
     if (box.innerHTML !== html) box.innerHTML = html;
   }
 
@@ -199,7 +199,7 @@
         <h2>${z.phase === "ende" ? "🏁 Endstand" : `Runde ${z.runde} geschafft`}</h2>
         <div class="du-tafel-gitter" style="--n:${z.runden}">
           <span></span>${runden.map((r, i) => `<span class="du-tafel-kat" style="--k:${r?.kat?.farbe || "#555"}" title="${esc(r?.kat?.name || "")}">${r ? r.kat.icon : i + 1}</span>`).join("")}<span></span>
-          ${l.map((t) => `<span class="du-tafel-name">${t.avatar} ${esc(nameVon(z, t.id))}</span>
+          ${l.map((t) => `<span class="du-tafel-name">${GN.av(t)} ${esc(nameVon(z, t.id))}</span>
             ${runden.map((r) => `<span class="du-tafel-runde">${[0, 1, 2].map((q) => { const v = r?.ergebnisse?.[t.id]?.[q]; return `<i class="${v === true ? "ja" : v === false ? "nein" : ""}"></i>`; }).join("")}</span>`).join("")}
             <b class="du-tafel-summe">${z.richtige[t.id]}</b>`).join("")}
         </div>

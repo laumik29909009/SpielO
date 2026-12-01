@@ -309,7 +309,7 @@
         const felder = (s.felder || "").padEnd(gesamt, "0");
         const fertig = [...felder].filter((f) => f === "2").length;
         return `<span class="live-spieler ${fertig === gesamt ? "voll" : ""} ${s.afk ? "afk" : ""}" title="${esc(s.name)}: ${fertig}/${gesamt}${s.afk ? " (abwesend)" : ""}">
-          <span class="avatar">${s.avatar}</span>
+          <span class="avatar">${GN.av(s)}</span>
           <span class="live-info"><span class="live-name">${esc(s.name)}</span>
             <span class="segmente">${[...felder].map((f) => `<i class="f${f}"></i>`).join("")}</span></span>
           <span class="live-zahl">${fertig}/${gesamt}</span>
@@ -446,7 +446,7 @@
           <div class="abschnitt-titel" style="margin-top:0">Punktestand</div>
           <div class="rangliste" id="rangliste"></div>
           <div class="start-leiste">
-            ${z.solo ? "" : `<div class="bereit-reihe">${dabei.map((s) => `<span class="status ${s.bereit ? "fertig" : ""} ${s.afk && !s.bereit ? "afk" : ""}" title="${esc(s.name)}"><span class="avatar">${s.avatar}</span></span>`).join("")}</div>
+            ${z.solo ? "" : `<div class="bereit-reihe">${dabei.map((s) => `<span class="status ${s.bereit ? "fertig" : ""} ${s.afk && !s.bereit ? "afk" : ""}" title="${esc(s.name)}"><span class="avatar">${GN.av(s)}</span></span>`).join("")}</div>
             <div class="leise klein-text" style="text-align:center">${bereitAnzahl}/${online} sind fertig mit Prüfen</div>`}
             ${host
               ? `<button class="btn gross voll" id="weiterBtn">${letzte ? "🏆 Zur Siegerehrung" : "Nächste Runde ➜"}</button>`
@@ -507,7 +507,7 @@
 
     return `
       <div class="eintrag ${klasse} ${e.art === "doppelt" ? "doppelt" : ""} ${meins ? "ich" : ""}" data-st="${esc(id)}" data-f="${e.fuer.length}" data-g="${e.gegen.length}">
-        <span class="avatar klein" title="${esc(s.name)}">${s.avatar}</span>
+        <span class="avatar klein" title="${esc(s.name)}">${GN.av(s)}</span>
         <div class="eintrag-mitte">
           <div class="eintrag-text">${leer ? '<span class="leise">keine Antwort</span>' : esc(e.text)}
             ${e.sterne.length ? `<span class="sterne">${"⭐".repeat(Math.min(5, e.sterne.length))}</span>` : ""}</div>

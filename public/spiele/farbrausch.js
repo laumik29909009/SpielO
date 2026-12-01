@@ -221,7 +221,7 @@
     box.className = `q-sitze anzahl-${Math.min(andere.length, 3)} fr-sitze`;
     box.innerHTML = andere.map((t, i) => `
       <div class="q-sitz ${z.dran === t.id && z.phase === "spielen" ? "dran" : ""} ${t.online ? "" : "offline"}" data-teilnehmer="${t.id}" style="--i:${i}">
-        <div class="q-figur"><span class="q-figur-schatten"></span><span class="q-figur-koerper">${t.avatar}</span>
+        <div class="q-figur"><span class="q-figur-schatten"></span><span class="q-figur-koerper">${GN.av(t)}</span>
           ${z.gerufen?.includes(t.id) && t.karten === 1 ? '<span class="q-blase">Letzte Karte!</span>' : ""}</div>
         <div class="q-schild"><b>${esc(t.name)}</b><span>🃏 ${t.karten}${z.ziel ? ` · ${t.punkte} P.` : ""}${t.bot ? " · 🤖" : ""}</span></div>
       </div>`).join("");
@@ -241,7 +241,7 @@
         <span class="fr-richtung ${z.richtung < 0 ? "links" : ""}" title="Spielrichtung">${z.richtung < 0 ? "↺" : "↻"}</span>
         ${z.strafe ? `<span class="fr-strafe">+${z.strafe}</span>` : ""}
       </div>
-      <div class="fr-ansage">${z.phase !== "spielen" ? "" : ichDran ? (z.strafe ? `<b>Du musst ${z.strafe} ziehen</b>${z.regeln.stapeln ? " oder weiterreichen" : ""}` : "<b>Du bist dran!</b>") : `${person(z, z.dran).avatar} ${esc(person(z, z.dran).name)} ist dran${GN.wartePunkte()}`}</div>`;
+      <div class="fr-ansage">${z.phase !== "spielen" ? "" : ichDran ? (z.strafe ? `<b>Du musst ${z.strafe} ziehen</b>${z.regeln.stapeln ? " oder weiterreichen" : ""}` : "<b>Du bist dran!</b>") : `${GN.av(person(z, z.dran))} ${esc(person(z, z.dran).name)} ist dran${GN.wartePunkte()}`}</div>`;
     $("#frStapel")?.addEventListener("click", ziehen);
   }
 
@@ -411,10 +411,10 @@
     const ov = document.createElement("div");
     ov.className = "fr-rundenende";
     ov.innerHTML = `<div class="fr-rundenende-karte">
-      <div class="fr-re-avatar">${sieger.avatar}</div>
+      <div class="fr-re-avatar">${GN.av(sieger)}</div>
       <b>${r.gewinner === GN.ich ? "Du gewinnst die Runde!" : `${esc(sieger.name)} gewinnt die Runde!`}</b>
       <span>+${r.punkte} Punkte</span>
-      <div class="fr-re-liste">${[...leute(z)].sort((a, b) => b.punkte - a.punkte).map((t) => `<div><span>${t.avatar} ${esc(t.name)}</span><b>${t.punkte} P.</b></div>`).join("")}</div>
+      <div class="fr-re-liste">${[...leute(z)].sort((a, b) => b.punkte - a.punkte).map((t) => `<div><span>${GN.av(t)} ${esc(t.name)}</span><b>${t.punkte} P.</b></div>`).join("")}</div>
       <span class="leise klein-text">Nächste Runde startet gleich${GN.wartePunkte()}</span></div>`;
     document.body.appendChild(ov);
     GN.konfetti(r.gewinner === GN.ich ? 160 : 60);

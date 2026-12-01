@@ -58,7 +58,7 @@
         id: "figur", wichtig: true, persoenlich: true, icon: "♟️", titel: "Deine Spielfigur", info: meinWunsch(z) || "Zufall",
         html: `<div class="bl-figurwahl">${(M().figuren || []).map((f) => {
           const von = z.spieler.find((s) => s.id !== GN.ich && s.wunsch?.figur === f);
-          return `<button data-bl-figur="${f}" class="${meinWunsch(z) === f ? "aktiv" : ""}" ${von ? `title="${esc(von.name)} will diese Figur"` : ""}><span>${f}</span>${von ? `<em>${von.avatar}</em>` : ""}</button>`;
+          return `<button data-bl-figur="${f}" class="${meinWunsch(z) === f ? "aktiv" : ""}" ${von ? `title="${esc(von.name)} will diese Figur"` : ""}><span>${f}</span>${von ? `<em>${GN.av(von)}</em>` : ""}</button>`;
         }).join("")}<button data-bl-figur="" class="${!meinWunsch(z) ? "aktiv" : ""}"><span>🎲</span><small>Zufall</small></button></div>
           <p class="leise klein-text" style="margin-top:6px">Jeder wählt selbst. Wollen zwei dieselbe Figur, bekommt sie der Erste in der Zugreihenfolge.</p>`,
       },
@@ -346,7 +346,7 @@
       const pleite = z.pleite.includes(t.id);
       const besitz = Object.keys(z.besitz).map(Number).filter((f) => z.besitz[f] === t.id);
       return `<div class="bl-person ${z.dran === t.id ? "dran" : ""} ${pleite ? "pleite" : ""}" style="--b:${farbeVon(z, t.id)}">
-        <span class="bl-p-ava">${t.avatar}<em>${z.figurIcon[t.id]}</em></span>
+        <span class="bl-p-ava">${GN.av(t)}<em>${z.figurIcon[t.id]}</em></span>
         <span class="bl-p-text"><b>${esc(t.name)}${t.bot ? " 🤖" : ""}${z.knast[t.id] !== undefined ? " 🚔" : ""}</b><small>${pleite ? "pleite" : geldText(z.geld[t.id])}</small></span>
         <span class="bl-p-besitz">${besitz.sort((a, b) => a - b).map((f) => `<i data-info="${f}" style="--g:${gruppenFarbe(F()[f].gruppe || F()[f].art)}" title="${esc(F()[f].name)}${z.haeuser[f] ? ` (${z.haeuser[f] === 5 ? "Hotel" : z.haeuser[f] + " Häuser"})` : ""}">${z.haeuser[f] === 5 ? "H" : z.haeuser[f] || ""}</i>`).join("")}</span>
       </div>`;
@@ -409,7 +409,7 @@
     const box = $("#blPanel");
     const ich = z.dran === GN.ich;
     let html = "";
-    const wer = `${person(z, z.dran).avatar} ${esc(person(z, z.dran).name)}`;
+    const wer = `${GN.av(person(z, z.dran))} ${esc(person(z, z.dran).name)}`;
     if (z.auktion) {
       const a = z.auktion, f = F()[a.feld];
       const ichDabei = leute(z).some((t) => t.id === GN.ich) && !z.pleite.includes(GN.ich);
@@ -417,7 +417,7 @@
       const schritte = [10, 50, 100].map((s) => Math.ceil((a.hoechst + s) / 10) * 10);
       html = `<div class="bl-auktion">
         <div class="bl-auktion-kopf"><span class="bl-hammer">🔨</span><div><small>Versteigerung</small><b>${esc(f.name)}</b><em>Listenpreis ${geldText(f.preis)}</em></div></div>
-        <div class="bl-gebot ${a.von ? "" : "leer"}">${a.von ? `${person(z, a.von).avatar} <b>${esc(nameVon(z, a.von))}</b> bietet <strong>${geldText(a.hoechst)}</strong>` : "Noch kein Gebot – wer bietet zuerst?"}</div>
+        <div class="bl-gebot ${a.von ? "" : "leer"}">${a.von ? `${GN.av(person(z, a.von))} <b>${esc(nameVon(z, a.von))}</b> bietet <strong>${geldText(a.hoechst)}</strong>` : "Noch kein Gebot – wer bietet zuerst?"}</div>
         <div class="bl-auktion-uhr"><i style="animation-duration:${a.restMs}ms"></i></div>
         ${!ichDabei ? "" : gepasst ? '<div class="leise">Du hast gepasst.</div>' : fuehre ? '<div class="bl-fuehre">👑 Du führst! Warte, ob jemand überbietet …</div>'
           : `<div class="bl-knoepfe">${schritte.map((b) => `<button class="btn ${b === schritte[0] ? "" : "zweit"}" data-biete="${b}" ${z.geld[GN.ich] < b ? "disabled" : ""}>${geldText(b)}</button>`).join("")}<button class="btn zweit" data-a-passen>Passen</button></div>`}
@@ -518,7 +518,7 @@
       <div class="bk-kopf">${!g && f.icon ? `<span class="bk-icon">${f.icon}</span>` : ""}<small>${kaufbar(f) ? "Besitzrechtkarte" : "Feld"}</small><b>${esc(f.name)}</b>${f.preis ? `<em>Kaufpreis ${f.preis} €</em>` : ""}</div>
       <div class="bk-inhalt">${inhalt}</div>
       ${z.hypothek[i] ? `<div class="bk-stempel">Hypothek<small>beliehen für ${f.preis / 2} € · auslösen ${Math.ceil(f.preis / 2 * 1.1)} €</small></div>` : ""}
-      ${b !== undefined ? `<div class="bk-besitzer" style="--b:${farbeVon(z, b)}">Gehört ${person(z, b).avatar} <b>${esc(nameVon(z, b))}</b>${z.hypothek[i] ? " · <b>mit Hypothek</b>" : ""}</div>` : kaufbar(f) ? '<div class="bk-besitzer frei">Noch frei</div>' : ""}
+      ${b !== undefined ? `<div class="bk-besitzer" style="--b:${farbeVon(z, b)}">Gehört ${GN.av(person(z, b))} <b>${esc(nameVon(z, b))}</b>${z.hypothek[i] ? " · <b>mit Hypothek</b>" : ""}</div>` : kaufbar(f) ? '<div class="bk-besitzer frei">Noch frei</div>' : ""}
     </div>`;
   }
 
@@ -592,7 +592,7 @@
       <div class="fenster-inhalt"><p class="leise klein-text">${frei} von 28 Feldern sind noch frei. Tippe ein Feld für die Besitzrechtkarte.</p>
       <div class="bl-ueb">${GRUPPEN_REIHE().map((g) => `<div class="bl-ueb-gruppe" style="--g:${gruppenFarbe(g)}">
         <div class="bl-ueb-titel">${g === "bahn" ? "🚆 Bahnhöfe" : g === "werk" ? "⚡ Werke" : G()[g].name}</div>
-        ${felderDerGruppe(g).map((i) => { const b = z.besitz[i]; return `<button class="bl-ueb-feld" data-info="${i}"><span>${esc(F()[i].name)}</span><em>${F()[i].preis} €</em><b style="${b !== undefined ? `--b:${farbeVon(z, b)}` : ""}" class="${b !== undefined ? "besetzt" : "frei"}">${b !== undefined ? `${person(z, b).avatar} ${esc(nameVon(z, b))}${z.haeuser[i] ? ` · ${z.haeuser[i] === 5 ? "🏨" : "🏠" + z.haeuser[i]}` : ""}` : "frei"}</b></button>`; }).join("")}
+        ${felderDerGruppe(g).map((i) => { const b = z.besitz[i]; return `<button class="bl-ueb-feld" data-info="${i}"><span>${esc(F()[i].name)}</span><em>${F()[i].preis} €</em><b style="${b !== undefined ? `--b:${farbeVon(z, b)}` : ""}" class="${b !== undefined ? "besetzt" : "frei"}">${b !== undefined ? `${GN.av(person(z, b))} ${esc(nameVon(z, b))}${z.haeuser[i] ? ` · ${z.haeuser[i] === 5 ? "🏨" : "🏠" + z.haeuser[i]}` : ""}` : "frei"}</b></button>`; }).join("")}
       </div>`).join("")}</div></div>`;
     $("[data-schliessen]", d).onclick = () => d.close();
     $$("[data-info]", d).forEach((b) => (b.onclick = () => { Ton.klick(); d.close(); feldInfo(+b.dataset.info); }));
@@ -613,7 +613,7 @@
       d.innerHTML = `<div class="fenster-kopf"><h2>🤝 Tauschen</h2><button class="icon-btn klein" data-schliessen aria-label="Schließen">✕</button></div>
         <div class="fenster-inhalt">
           <p class="leise klein-text">Tipp: Für ein einzelnes Feld einfach auf die Karte tippen und ein Kaufangebot machen.</p>
-          <div class="segment bl-h-mit">${andere.map((t) => `<button data-mit="${t.id}" class="${t.id === mit ? "aktiv" : ""}">${t.avatar} ${esc(t.name)}</button>`).join("")}</div>
+          <div class="segment bl-h-mit">${andere.map((t) => `<button data-mit="${t.id}" class="${t.id === mit ? "aktiv" : ""}">${GN.av(t)} ${esc(t.name)}</button>`).join("")}</div>
           <div class="bl-h-spalten">
             <div><div class="unter-titel">Du gibst</div>${liste(GN.ich, "gib")}<label class="bl-h-geld">💶 <input type="number" min="0" max="${z.geld[GN.ich]}" step="10" value="0" id="blGibGeld"></label></div>
             <div><div class="unter-titel">Du willst</div>${liste(mit, "will")}<label class="bl-h-geld">💶 <input type="number" min="0" step="10" value="0" id="blWillGeld"></label></div>

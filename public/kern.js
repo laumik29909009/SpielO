@@ -55,6 +55,8 @@ GN.istHost = () => GN.zustand?.hostId === spielerId;
 GN.tempo = () => ({ gemuetlich: 1.5, normal: 1.2, flott: 0.85, turbo: 0.2 })[GN.zustand?.tempo] || 1.2;
 GN.ms = (ms) => Math.round(ms * GN.tempo());
 GN.alle = (z = GN.zustand) => [...(z?.spieler || []), ...(z?.bots || [])];
+// Kleiner Kopf (Figürle/Tier) oder Emoji für Fließtext in HTML-Vorlagen
+GN.av = (s) => (GN.avatarHtml ? GN.avatarHtml(s, { px: 26, klasse: "em" }) : esc(s?.avatar || ""));
 GN.spieler = (id) => GN.alle().find((s) => s.id === id) || { name: "?", avatar: "👤" };
 
 // =============================================================
@@ -193,7 +195,7 @@ socket.on("reaktion", ({ id, e }) => {
   el.style.left = `${8 + Math.random() * 30}%`;
   el.style.setProperty("--dx", `${(Math.random() - 0.5) * 120}px`);
   el.style.setProperty("--dreh", `${(Math.random() - 0.5) * 40}deg`);
-  el.innerHTML = `<span class="r-emoji">${e}</span><span class="r-wer">${p.avatar || ""}</span>`;
+  el.innerHTML = `<span class="r-emoji">${e}</span><span class="r-wer">${p.avatar ? GN.av(p) : ""}</span>`;
   flug.appendChild(el);
   setTimeout(() => el.remove(), 2600);
   if (id !== spielerId) Ton.tick?.();
@@ -640,7 +642,7 @@ function abendTafel(z) {
   return `<div class="abend-tafel ${a.fertig ? "fertig" : ""}">
     <div class="abend-kopf">🎉 Spieleabend <span>${a.fertig ? "Endstand" : `nach Spiel ${a.index + 1} von ${a.spiele.length}`}</span></div>
     <div class="abend-spiele">${a.spiele.map((s, i) => `<span class="${i < a.index || (i === a.index && a.erfasst) ? "fertig" : i === a.index ? "jetzt" : ""}" title="${esc(GN.spiele[s]?.titel || s)}">${GN.spiele[s]?.icon || "🎮"}</span>`).join("")}</div>
-    <ol class="abend-liste">${ids.map((id, i) => `<li class="${id === spielerId ? "ich" : ""}"><span>${((n) => n === 0 ? "👑" : n + 1)(ids.filter((o) => (a.punkte[o] || 0) > (a.punkte[id] || 0)).length)}</span>${a.namen[id].avatar} <b>${esc(id === spielerId ? "Du" : a.namen[id].name)}</b>
+    <ol class="abend-liste">${ids.map((id, i) => `<li class="${id === spielerId ? "ich" : ""}"><span>${((n) => n === 0 ? "👑" : n + 1)(ids.filter((o) => (a.punkte[o] || 0) > (a.punkte[id] || 0)).length)}</span>${GN.av(a.namen[id])} <b>${esc(id === spielerId ? "Du" : a.namen[id].name)}</b>
       <em>${a.ergebnisse.map((e) => `<i title="${esc(GN.spiele[e.spiel]?.titel || "")}">${e.ergebnis[id] ? `+${e.ergebnis[id].punkte}` : "–"}</i>`).join("")}</em><strong>${a.punkte[id] || 0}</strong></li>`).join("")}</ol>
     <small class="leise">Punkte pro Spiel: 1. Platz 10 · 2. Platz 7 · 3. Platz 5 · 4. Platz 3 · sonst 1</small>
   </div>`;
@@ -1197,7 +1199,7 @@ GN.podest = (key, { einheit = "Pkt." } = {}) => {
     : sortiert[0]?.id === spielerId ? "🏆 Du hast gewonnen!" : `🏆 ${esc(sortiert[0]?.name || "")} gewinnt!`;
 
   const auszeichnungen = (z.auszeichnungen || z.runde?.auszeichnungen || []).filter((a) => a.spieler.some((id) => GN.alle(z).some((s) => s.id === id)));
-  const wer = (ids) => ids.map((id) => { const s = GN.spieler(id); return `<span class="az-person ${id === spielerId ? "ich" : ""}">${s.avatar} ${esc(s.name)}</span>`; }).join(ids.length === 2 ? " &amp; " : " ");
+  const wer = (ids) => ids.map((id) => { const s = GN.spieler(id); return `<span class="az-person ${id === spielerId ? "ich" : ""}">${GN.av(s)} ${esc(s.name)}</span>`; }).join(ids.length === 2 ? " &amp; " : " ");
 
   app.innerHTML = `
     <div class="max-breite siegerehrung ${schonGesehen ? "schnell" : ""}">

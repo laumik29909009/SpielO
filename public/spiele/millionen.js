@@ -80,7 +80,7 @@
     if (!studio3d) return;
     const k = z.kandidat ? person(z.kandidat) : null;
     const kSchluessel = ["auswahl"].includes(z.phase) ? "" : z.kandidat || "";
-    if (studio3d.kandidatId !== (kSchluessel || null)) studio3d.kandidat(kSchluessel && k ? { id: z.kandidat, avatar: k.avatar, name: z.kandidat === GN.ich ? "Du" : k.name, unter: "Kandidat" } : null);
+    if (studio3d.kandidatId !== (kSchluessel || null)) studio3d.kandidat(kSchluessel && k ? { id: z.kandidat, avatar: k.avatar, figur: GN.figurAn?.() ? GN.figurVon?.(k) || GN.tierFigur?.(k) : null, name: z.kandidat === GN.ich ? "Du" : k.name, unter: "Kandidat" } : null);
     const bild = z.phase === "auswahl" ? ["AUSWAHLRUNDE", "Wer ist am schnellsten?"]
       : z.phase === "zwischen" ? [z.zwischen?.grund === "million" ? "MILLIONÄR!" : "GEWINN", euro(z.zwischen?.gewinn)]
       : z.phase === "vorstellung" ? ["AUF DEM STUHL", k?.name || ""]
@@ -193,7 +193,7 @@
   function auswahlStand(z) {
     const box = $("#miWer");
     if (!box) return;
-    box.innerHTML = z.auswahl.teilnehmer.map((id) => `<span class="${z.auswahl.abgegeben.includes(id) ? "fertig" : ""}">${person(id).avatar} ${z.auswahl.abgegeben.includes(id) ? "✓" : "…"}</span>`).join("");
+    box.innerHTML = z.auswahl.teilnehmer.map((id) => `<span class="${z.auswahl.abgegeben.includes(id) ? "fertig" : ""}">${GN.av(person(id))} ${z.auswahl.abgegeben.includes(id) ? "✓" : "…"}</span>`).join("");
   }
   function vorstellung(z) {
     letzte.frage = null;
@@ -202,7 +202,7 @@
     $("#miBuehne").innerHTML = `
       <div class="mi-vorstellung">
         <div class="mi-titel">Auf dem Stuhl</div>
-        <div class="mi-kandidat"><span>${k.avatar}</span><b>${esc(z.kandidat === GN.ich ? "Du" : k.name)}</b></div>
+        <div class="mi-kandidat"><span>${GN.av(k)}</span><b>${esc(z.kandidat === GN.ich ? "Du" : k.name)}</b></div>
         <p>${info?.ms ? `hat in ${(info.ms / 1000).toFixed(1).replace(".", ",")} Sekunden richtig sortiert!` : "spielt um eine Million Euro."}</p>
         ${ichKandidat(z) ? "" : '<p class="mi-hinweis">Du bist im Publikum: Tippe bei jeder Frage mit und sammle Publikumspunkte.</p>'}
       </div>`;
@@ -216,7 +216,7 @@
     const text = { million: "🎉 GEWINNT EINE MILLION!", falsch: "geht mit", aufgehoert: "hört auf und nimmt", zeit: "Zeit abgelaufen – mitgenommen:" }[w.grund];
     $("#miBuehne").innerHTML = `
       <div class="mi-vorstellung ${w.grund === "million" ? "million" : ""}">
-        <div class="mi-kandidat"><span>${k.avatar}</span><b>${esc(w.id === GN.ich ? "Du" : k.name)}</b></div>
+        <div class="mi-kandidat"><span>${GN.av(k)}</span><b>${esc(w.id === GN.ich ? "Du" : k.name)}</b></div>
         <p class="mi-gross">${text}</p>
         ${w.grund === "million" ? "" : `<div class="mi-summe">${euro(w.gewinn)}</div><p>${w.grund === "falsch" ? "nach Hause." : ""}</p>`}
       </div>`;
@@ -243,7 +243,7 @@
       herzStopp();
       vorgemerkt = null;
       $("#miBuehne").innerHTML = `
-        <div class="mi-oben"><span class="mi-wer-spielt">${k.avatar} ${esc(ich ? "Du" : k.name)} · Frage ${z.stufe + 1} um <b>${euro(z.leiter[z.stufe])}</b></span><span class="mi-kat">${f.kat?.icon || ""} ${esc(f.kat?.name || "")}</span></div>
+        <div class="mi-oben"><span class="mi-wer-spielt">${GN.av(k)} ${esc(ich ? "Du" : k.name)} · Frage ${z.stufe + 1} um <b>${euro(z.leiter[z.stufe])}</b></span><span class="mi-kat">${f.kat?.icon || ""} ${esc(f.kat?.name || "")}</span></div>
         <div class="mi-zeile mi-frage-zeile"><div class="mi-frage-box">${bildHtml(f.bild)}<div class="mi-frage-text">${esc(f.text)}</div></div></div>
         <div class="mi-antworten">${[0, 2].map((r) => `<div class="mi-zeile">${[r, r + 1].map((i) => `<button class="mi-antwort" data-i="${i}" style="--i:${i}"><span class="mi-buchst">${BUCHST[i]}:</span><span class="mi-a-text">${esc(f.antworten[i])}</span></button>`).join("")}</div>`).join("")}</div>
         <div class="mi-extra" id="miExtra"></div>`;
@@ -328,7 +328,7 @@
     const andere = GN.alle(z).filter((s) => s.id !== GN.ich && s.online && !s.bot);
     if (!andere.length) { Ton.wusch?.(); return GN.aktion("telefon", null); }
     const box = $("#miExtra");
-    box.innerHTML = `<div class="mi-karte"><b>📞 Wen willst du anrufen?</b><div class="mi-anrufen">${andere.map((s) => `<button class="btn zweit klein" data-an="${s.id}">${s.avatar} ${esc(s.name)}</button>`).join("")}<button class="btn zweit klein" data-an="">👴 Opa Erwin (Computer)</button></div></div>`;
+    box.innerHTML = `<div class="mi-karte"><b>📞 Wen willst du anrufen?</b><div class="mi-anrufen">${andere.map((s) => `<button class="btn zweit klein" data-an="${s.id}">${GN.av(s)} ${esc(s.name)}</button>`).join("")}<button class="btn zweit klein" data-an="">👴 Opa Erwin (Computer)</button></div></div>`;
     $$("[data-an]", box).forEach((b) => (b.onclick = () => { Ton.klick(); GN.aktion("telefon", b.dataset.an || null); }));
   }
   // Bereich unter dem Joker: Publikum, Telefon, Sicherheitsfrage
@@ -346,12 +346,12 @@
       html += t.an === GN.ich
         ? `<div class="mi-karte gold"><b>${t.zusatz ? `🙋 Du bist der Zusatzjoker für ${esc(person(z.kandidat).name)}!` : `📞 ${esc(person(z.kandidat).name)} ruft dich an!`}</b><p>Welche Antwort ist richtig?</p><div class="mi-anrufen">${BUCHST.map((b, i) => z.weg.includes(i) ? "" : `<button class="btn zweit klein" data-ruf="${i}">${b}</button>`).join("")}</div>
             <div class="segment" style="margin-top:8px"><button data-sicher="sicher" class="aktiv">Ganz sicher</button><button data-sicher="ziemlich">Ziemlich sicher</button><button data-sicher="geraten">Geraten</button></div></div>`
-        : t.zusatz ? `<div class="mi-karte"><b>🙋 Zusatzjoker: ${t.avatar} ${esc(t.name)} steht im Publikum auf …</b></div>`
-        : `<div class="mi-karte"><b>📞 Telefonjoker: ${t.avatar} ${esc(t.name)} wird angerufen …</b><div class="mi-klingeln">📱</div></div>`;
+        : t.zusatz ? `<div class="mi-karte"><b>🙋 Zusatzjoker: ${GN.av(t)} ${esc(t.name)} steht im Publikum auf …</b></div>`
+        : `<div class="mi-karte"><b>📞 Telefonjoker: ${GN.av(t)} ${esc(t.name)} wird angerufen …</b><div class="mi-klingeln">📱</div></div>`;
     } else if (z.telefon?.sicher) {
       const t = z.telefon;
       const spruch = t.antwort === null || t.antwort === undefined ? "„Tut mir leid, da muss ich passen …“" : `„${t.sicher === "sicher" ? "Ich bin mir ganz sicher:" : t.sicher === "ziemlich" ? "Ich glaube, es ist" : "Ich rate mal:"} ${BUCHST[t.antwort]}!“`;
-      html += `<div class="mi-karte"><b>📞 ${t.avatar} ${esc(t.name)}:</b><p class="mi-zitat">${spruch}</p></div>`;
+      html += `<div class="mi-karte"><b>📞 ${GN.av(t)} ${esc(t.name)}:</b><p class="mi-zitat">${spruch}</p></div>`;
     }
     if (!ich && z.tipps.includes(GN.ich) && ["frage", "eingeloggt"].includes(z.phase)) html += `<p class="mi-hinweis">✓ Dein Tipp ist abgegeben.</p>`;
     if (z.phase === "aufloesung" && z.frage?.richtig != null) html += `<button class="mi-melden" id="miMelden">⚑ Frage melden</button>`;

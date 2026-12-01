@@ -306,7 +306,7 @@
       const fertig = z.phase === "kontern" && z.gelegt.includes(t.id) && z.angesagt.spieler !== t.id;
       return `
       <div class="q-sitz ${t.karten ? "" : "raus"} ${dran ? "dran" : ""} ${t.online ? "" : "offline"}" data-teilnehmer="${t.id}" style="--i:${i}">
-        <div class="q-figur"><span class="q-figur-schatten"></span><span class="q-figur-koerper">${t.avatar}</span>
+        <div class="q-figur"><span class="q-figur-schatten"></span><span class="q-figur-koerper">${GN.av(t)}</span>
           ${z.phase === "kontern" && z.angesagt.spieler === t.id ? `<span class="q-blase">${deckVon(z.deck).werte[z.angesagt.wert].icon} ${esc(deckVon(z.deck).werte[z.angesagt.wert].name)}!</span>` : ""}
           ${fertig ? '<span class="q-haken">✓</span>' : ""}
           ${z.phase === "waehlen" && z.waehler === t.id ? `<span class="q-denkt">${GN.wartePunkte()}</span>` : ""}
@@ -325,7 +325,7 @@
     let text = "";
     if (z.phase === "waehlen") {
       text = ichDran ? `<b class="gross">Du bist dran!</b><span>${z.hand > 1 ? "Wähle eine Karte und dann einen Wert." : "Tippe auf deinen stärksten Wert."}</span>`
-        : `<b>${person(z, z.waehler).avatar} ${esc(person(z, z.waehler).name)} wählt …</b>`;
+        : `<b>${GN.av(person(z, z.waehler))} ${esc(person(z, z.waehler).name)} wählt …</b>`;
     } else if (z.phase === "kontern") {
       const w = deck.werte[z.angesagt.wert];
       const ansager = z.angesagt.spieler === GN.ich ? "Du sagst" : `${esc(person(z, z.angesagt.spieler).name)} sagt`;
@@ -442,13 +442,13 @@
     const ov = document.createElement("div");
     ov.className = `q-kampf anzahl-${gespielt.length} ${schnell ? "schnell" : ""}`;
     ov.innerHTML = `
-      <div class="q-kampf-titel"><span class="q-kampf-wer">${person(z, k.waehler).avatar} ${esc(nameVon(z, k.waehler))} ${k.waehler === GN.ich ? "sagst" : "sagt"} an</span>
+      <div class="q-kampf-titel"><span class="q-kampf-wer">${GN.av(person(z, k.waehler))} ${esc(nameVon(z, k.waehler))} ${k.waehler === GN.ich ? "sagst" : "sagt"} an</span>
         <span class="q-kampf-wert">${w.icon} ${esc(w.name)}!</span></div>
       <div class="q-kampf-feld">
         ${gespielt.map((g, i) => {
           const p = person(z, g.spieler);
           return `<div class="q-kaempfer ${g.spieler === GN.ich ? "ich" : ""}" data-spieler="${g.spieler}" style="--i:${i}">
-            <div class="q-kaempfer-name">${p.avatar} ${esc(nameVon(z, g.spieler))}</div>
+            <div class="q-kaempfer-name">${GN.av(p)} ${esc(nameVon(z, g.spieler))}</div>
             <div class="q-dreh">
               <div class="q-vorne">${karte(deck, g.k, { klasse: "kampf" })}</div>
               <div class="q-hinten">${rueckseite(deck)}</div>
@@ -474,7 +474,7 @@
     if (!schnell) {
       ov.classList.add("ansage", "wert-zeigen");
       Ton.trommel?.(1.2);
-      GN.ansage?.(`${person(z, k.waehler).avatar} ${nameVon(z, k.waehler)} sagt an: ${w.icon} ${w.name}`);
+      GN.ansage?.(`${GN.av(person(z, k.waehler))} ${nameVon(z, k.waehler)} sagt an: ${w.icon} ${w.name}`);
       zeitplan.push(setTimeout(() => ov.isConnected && ov.classList.remove("ansage"), ANSAGE - 250));
     }
     spaeter(500, () => { $$(".q-kaempfer", ov).forEach((e) => e.classList.add("offen")); Ton.klick(); });
@@ -534,7 +534,7 @@
       const n = k.gespielt.length + (k.topfGewonnen || 0);
       if (k.gleichstand) box.innerHTML = `<b>⚔️ STECHEN!</b><span>Gleichstand: Die Karten kommen in den Topf.</span>`;
       else if (k.sieger === GN.ich) box.innerHTML = `<b>🏆 Du gewinnst ${n} Karten!</b>${k.topfGewonnen ? `<span>inklusive ${k.topfGewonnen} aus dem Topf</span>` : ""}`;
-      else box.innerHTML = `<b>${person(z, k.sieger).avatar} ${esc(person(z, k.sieger).name)} gewinnt ${n} Karten</b>${k.topfGewonnen ? `<span>inklusive ${k.topfGewonnen} aus dem Topf</span>` : ""}`;
+      else box.innerHTML = `<b>${GN.av(person(z, k.sieger))} ${esc(person(z, k.sieger).name)} gewinnt ${n} Karten</b>${k.topfGewonnen ? `<span>inklusive ${k.topfGewonnen} aus dem Topf</span>` : ""}`;
       box.classList.add("zeigen");
       if (k.sieger === GN.ich) { Ton.serie(); GN.fx?.funken(box, { anzahl: 18, weite: 110 }); GN.fx?.pop(box, 0.6); if (k.topfGewonnen) GN.konfetti(80); }
       else if (k.gespielt.some((x) => x.spieler === GN.ich) && !k.gleichstand) Ton.falsch();

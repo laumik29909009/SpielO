@@ -205,10 +205,10 @@
     $$(".lu-haus-licht").forEach((el) => el.classList.toggle("an", +el.dataset.slot === z.slot[z.dran]));
     // Ansage und Würfeln-Knopf
     let ansage = "";
-    if (z.schritt === "wuerfeln") ansage = ich ? (z.versuche > 1 ? `<b>Würfle eine 6!</b> Noch ${z.versuche} Versuche` : z.wurf === 6 ? "<b>Eine 6!</b> Nochmal würfeln" : "<b>Du bist dran!</b>") : `${t.avatar} ${esc(t.name)} würfelt${GN.wartePunkte()}`;
-    else if (z.schritt === "ziehen") ansage = ich ? (z.moeglich.length > 1 ? "<b>Tippe eine leuchtende Figur an</b>" : "Deine Figur zieht …") : `${t.avatar} ${esc(t.name)} überlegt${GN.wartePunkte()}`;
+    if (z.schritt === "wuerfeln") ansage = ich ? (z.versuche > 1 ? `<b>Würfle eine 6!</b> Noch ${z.versuche} Versuche` : z.wurf === 6 ? "<b>Eine 6!</b> Nochmal würfeln" : "<b>Du bist dran!</b>") : `${GN.av(t)} ${esc(t.name)} würfelt${GN.wartePunkte()}`;
+    else if (z.schritt === "ziehen") ansage = ich ? (z.moeglich.length > 1 ? "<b>Tippe eine leuchtende Figur an</b>" : "Deine Figur zieht …") : `${GN.av(t)} ${esc(t.name)} überlegt${GN.wartePunkte()}`;
     else if (z.schritt === "nichts") ansage = `Kein ${z.wurf}er-Zug möglich`;
-    else ansage = `${t.avatar} ${esc(t.name)} zieht${GN.wartePunkte()}`;
+    else ansage = `${GN.av(t)} ${esc(t.name)} zieht${GN.wartePunkte()}`;
     $("#luAnsage").innerHTML = ansage;
     const knopf = $("#luWuerfeln");
     knopf.style.visibility = ich && z.schritt === "wuerfeln" ? "visible" : "hidden";
@@ -229,7 +229,7 @@
       const ziel = f.filter((r) => r >= 40).length, haus = f.filter((r) => r < 0).length;
       const farbe = farbeVon(z, t.id);
       return `<div class="lu-person ${z.dran === t.id ? "dran" : ""} ${t.id === GN.ich ? "ich" : ""}" style="--f:${FARBE[farbe][0]};--f2:${FARBE[farbe][1]}">
-        <span class="lu-p-hut"></span><span class="lu-p-ava">${t.avatar}</span>
+        <span class="lu-p-hut"></span><span class="lu-p-ava">${GN.av(t)}</span>
         <span class="lu-p-text"><b>${esc(t.id === GN.ich ? "Du" : t.name)}${t.bot ? " 🤖" : ""}</b><small>${FARBNAME[farbe]} · 🏠 ${haus} · 🎯 ${ziel}/4</small></span>
         <span class="lu-p-ziel">${[0, 1, 2, 3].map((i) => `<i class="${i < ziel ? "voll" : ""}"></i>`).join("")}</span>
       </div>`;

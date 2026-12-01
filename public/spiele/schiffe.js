@@ -158,8 +158,8 @@
     } else if (z.phase === "kampf") {
       const dran = person(z.dran), ziel = person(z.ziel[z.dran]);
       if (z.raus.includes(ich)) text = `☠️ Deine Flotte ist gesunken. Du schaust zu.`;
-      else if (z.dran === ich) text = z.wartet ? `<b>Schuss unterwegs …</b>` : `<b class="sv-dran">🎯 Du bist dran!</b> Wähle ein Feld bei ${ziel.avatar} ${esc(ziel.name)}`;
-      else text = `${dran.avatar} <b>${esc(dran.name)}</b> zielt auf ${z.ziel[z.dran] === ich ? "<b class=\"sv-warn\">deine Flotte!</b>" : `${ziel.avatar} ${esc(ziel.name)}`}`;
+      else if (z.dran === ich) text = z.wartet ? `<b>Schuss unterwegs …</b>` : `<b class="sv-dran">🎯 Du bist dran!</b> Wähle ein Feld bei ${GN.av(ziel)} ${esc(ziel.name)}`;
+      else text = `${GN.av(dran)} <b>${esc(dran.name)}</b> zielt auf ${z.ziel[z.dran] === ich ? "<b class=\"sv-warn\">deine Flotte!</b>" : `${GN.av(ziel)} ${esc(ziel.name)}`}`;
     }
     const st = $("#svStatus");
     if (st.innerHTML !== text) st.innerHTML = text;
@@ -171,7 +171,7 @@
     const alle = lokal.filter(Boolean).length === flotte.length;
     if (meine.bereit) {
       const html = `<div class="sv-karte"><h3>⚓ Bereit zum Auslaufen</h3>
-        <div class="sv-bereit-liste">${z.teilnehmer.map((t) => `<span class="${z.flotten[t.id]?.bereit ? "ok" : ""}">${t.avatar} ${esc(t.id === GN.ich ? "Du" : t.name)} ${z.flotten[t.id]?.bereit ? "✓" : "…"}</span>`).join("")}</div>
+        <div class="sv-bereit-liste">${z.teilnehmer.map((t) => `<span class="${z.flotten[t.id]?.bereit ? "ok" : ""}">${GN.av(t)} ${esc(t.id === GN.ich ? "Du" : t.name)} ${z.flotten[t.id]?.bereit ? "✓" : "…"}</span>`).join("")}</div>
         <button class="btn zweit klein" id="svAendern">✏️ Aufstellung ändern</button></div>
         ${meer ? "" : rasterHtml(lokal, flotte, { eigen: true, fest: true })}`;
       if (offen !== html) { offen = html; $("#svPanel").innerHTML = html; $("#svAendern").onclick = () => { Ton.klick(); GN.aktion("nichtBereit"); }; }
@@ -258,20 +258,20 @@
     const flotteHtml = z.teilnehmer.map((t) => {
       const rest = z.flotten[t.id]?.rest || [];
       return `<div class="sv-flotte ${t.raus ? "raus" : ""} ${t.id === z.dran ? "dran" : ""} ${t.id === ich ? "ich" : ""}">
-        <span class="sv-wer">${t.avatar} ${esc(t.id === ich ? "Du" : t.name)}</span>
+        <span class="sv-wer">${GN.av(t)} ${esc(t.id === ich ? "Du" : t.name)}</span>
         <span class="sv-rest">${z.flotteInfo.map((s) => `<i class="${rest.includes(s.typ) ? "" : "weg"}" title="${esc(s.name)}">${"▮".repeat(s.laenge)}</i>`).join("")}</span>
         <b>${z.punkte[t.id] || 0}</b>
       </div>`;
     }).join("");
-    const zielWahl = mein && gegner.length > 1 ? `<div class="sv-zielwahl"><span>Ziel:</span>${gegner.map((t) => `<button data-sv-ziel="${t.id}" class="${zielId === t.id ? "aktiv" : ""}">${t.avatar} ${esc(t.name)}</button>`).join("")}</div>` : "";
-    const log = z.verlauf.slice(0, 5).map((v) => `<li>${person(v.von).avatar} → ${person(v.auf).avatar} ${v.ergebnis === "wasser" ? "💧 Wasser" : v.ergebnis === "treffer" ? "💥 Treffer" : `☠️ ${esc(v.name || "")} versenkt`}</li>`).join("");
+    const zielWahl = mein && gegner.length > 1 ? `<div class="sv-zielwahl"><span>Ziel:</span>${gegner.map((t) => `<button data-sv-ziel="${t.id}" class="${zielId === t.id ? "aktiv" : ""}">${GN.av(t)} ${esc(t.name)}</button>`).join("")}</div>` : "";
+    const log = z.verlauf.slice(0, 5).map((v) => `<li>${GN.av(person(v.von))} → ${GN.av(person(v.auf))} ${v.ergebnis === "wasser" ? "💧 Wasser" : v.ergebnis === "treffer" ? "💥 Treffer" : `☠️ ${esc(v.name || "")} versenkt`}</li>`).join("");
     // 2D: eigenes Raster und das Ziel-Raster
     let raster2d = "";
     if (!meer && !laedt3d) {
       const zeigeId = binIch ? (z.dran === ich ? zielId : zielId === ich ? ich : zielId) : zielId;
       const meinRaster = binIch ? `<div class="sv-r-box"><div class="sv-r-titel">🛳️ Deine Flotte</div>${rasterHtml(meine.schiffe, z.flotteInfo, { eigen: true, fest: true, schuesse: z.schuesse[ich] })}</div>` : "";
       const zielT = z.teilnehmer.find((t) => t.id === (zeigeId === ich ? z.ziel[z.dran] : zeigeId)) || gegner[0];
-      const zielRaster = zielT && zielT.id !== ich ? `<div class="sv-r-box ${mein ? "aktiv" : ""}"><div class="sv-r-titel">🎯 ${zielT.avatar} ${esc(zielT.name)}</div>${rasterHtml([], z.flotteInfo, { ziel: mein, schuesse: z.schuesse[zielT.id], versenkte: z.flotten[zielT.id]?.schiffe || [] })}</div>` : "";
+      const zielRaster = zielT && zielT.id !== ich ? `<div class="sv-r-box ${mein ? "aktiv" : ""}"><div class="sv-r-titel">🎯 ${GN.av(zielT)} ${esc(zielT.name)}</div>${rasterHtml([], z.flotteInfo, { ziel: mein, schuesse: z.schuesse[zielT.id], versenkte: z.flotten[zielT.id]?.schiffe || [] })}</div>` : "";
       raster2d = `<div class="sv-r-paar">${zielRaster}${meinRaster}</div>`;
     }
     const html = `${raster2d}${zielWahl}<div class="sv-karte sv-flotten">${flotteHtml}</div>${log ? `<ul class="sv-log">${log}</ul>` : ""}`;
@@ -353,7 +353,7 @@
     setTimeout(() => meer?.schuss(s).then(danach) ?? danach(), 350);
     // Hinweis oben
     const st = $("#svStatus");
-    if (st) st.innerHTML = `${von.avatar} ${esc(s.von === ich ? "Du" : von.name)} schießt auf ${feldName(s.x, s.y)} bei ${ziel.avatar} ${esc(s.auf === ich ? "dir" : ziel.name)} …`;
+    if (st) st.innerHTML = `${GN.av(von)} ${esc(s.von === ich ? "Du" : von.name)} schießt auf ${feldName(s.x, s.y)} bei ${GN.av(ziel)} ${esc(s.auf === ich ? "dir" : ziel.name)} …`;
   }
 
   GN.spiele.schiffe = {

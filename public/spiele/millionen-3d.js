@@ -67,14 +67,14 @@ window.MiStudio3D = (() => {
     v.addColorStop(0, "rgba(255,255,255,0.0)"); v.addColorStop(0.15, "rgba(255,255,255,0.55)"); v.addColorStop(1, "rgba(255,255,255,0.0)");
     g.fillStyle = v; g.fillRect(0, 0, b, h);
   });
-  function schildTextur(avatar, name, unter) {
+  function schildTextur(avatar, name, unter, bild) {
     return leinwand(512, 140, (g, b, h) => {
       const v = g.createLinearGradient(0, 0, 0, h);
       v.addColorStop(0, "#1c2670"); v.addColorStop(1, "#070b33");
       g.fillStyle = v; g.fillRect(0, 0, b, h);
       g.strokeStyle = "#ffcf3f"; g.lineWidth = 6; g.strokeRect(3, 3, b - 6, h - 6);
       g.textBaseline = "middle"; g.textAlign = "left";
-      g.font = "64px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif"; g.fillText(avatar || "", 22, h / 2 + 4);
+      g.font = "64px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif"; if (bild) g.drawImage(bild, 14, 14, 92, 92); else g.fillText(avatar || "", 22, h / 2 + 4);
       g.fillStyle = "#fff"; g.font = "900 46px Outfit, system-ui, sans-serif";
       g.fillText(String(name).slice(0, 14), 112, unter ? h / 2 - 14 : h / 2 + 2);
       if (unter) { g.fillStyle = "#ffcf3f"; g.font = "700 28px Outfit, system-ui, sans-serif"; g.fillText(unter, 114, h / 2 + 30); }
@@ -312,9 +312,9 @@ window.MiStudio3D = (() => {
       this.kamera.aspect = b / h; this.kamera.updateProjectionMatrix();
       this.weit = b / h < 1.2 ? Math.min(1.9, 1.35 / (b / h) + 0.3) : 1; // Hochformat: weiter weg
     }
-    schild(platz, avatar, name, unter) {
+    schild(platz, avatar, name, unter, bild) {
       const s = platz.userData.pult.userData.schild;
-      s.material.map?.dispose(); s.material.map = schildTextur(avatar, name, unter); s.material.needsUpdate = true;
+      s.material.map?.dispose(); s.material.map = schildTextur(avatar, name, unter, bild); s.material.needsUpdate = true;
     }
     leuteSetzen(t) {
       const m4 = new THREE.Matrix4();
@@ -338,6 +338,10 @@ window.MiStudio3D = (() => {
       this.kandidatFigur.userData.anzugHemd = true;
       this.platzKand.add(this.kandidatFigur);
       this.schild(this.platzKand, k.avatar, k.name, k.unter || "");
+      if (k.figur && GN.figur?.bild) GN.figur.bild(k.figur).then((url) => { // Kopf des Figürle auf dem Schild statt Emoji
+        if (!url || this.kandidatId !== k.id) return;
+        const bild = new Image(); bild.onload = () => this.kandidatId === k.id && this.schild(this.platzKand, k.avatar, k.name, k.unter || "", bild); bild.src = url;
+      });
     }
     bildschirm(oben, unten) {
       const c = this.ledLeinwand, g = c.getContext("2d");

@@ -152,7 +152,7 @@
   function seiteHtml(z, s) {
     const seite = z.seiten[s];
     const felder = z.brett.filter((f) => f?.s === s).length;
-    return `<span class="kq-zeichen z${s}">${ZEICHEN[s]}</span><span class="kq-leute">${seite.spieler.map((id) => `<span title="${esc(person(id).name)}">${person(id).avatar}</span>`).join("")}</span><b>${felder}</b>`;
+    return `<span class="kq-zeichen z${s}">${ZEICHEN[s]}</span><span class="kq-leute">${seite.spieler.map((id) => `<span title="${esc(person(id).name)}">${GN.av(person(id))}</span>`).join("")}</span><b>${felder}</b>`;
   }
   function zeichnen(z, vorher) {
     const ich = GN.ich;
@@ -196,7 +196,7 @@
     const st = $("#kqStatus");
     const wer = z.wer ? person(z.wer) : null;
     let text = "";
-    if (z.phase === "zug") text = z.wer === ich ? `<b class="kq-du">👉 Du bist dran!</b> ${r ? "Tippe ein Feld an und nenne etwas, das zu beiden passt." : "Setze dein Zeichen."}` : `${wer.avatar} <b>${esc(wer.name)}</b> überlegt${GN.wartePunkte()}`;
+    if (z.phase === "zug") text = z.wer === ich ? `<b class="kq-du">👉 Du bist dran!</b> ${r ? "Tippe ein Feld an und nenne etwas, das zu beiden passt." : "Setze dein Zeichen."}` : `${GN.av(wer)} <b>${esc(wer.name)}</b> überlegt${GN.wartePunkte()}`;
     if (z.phase === "pruefen") text = `🔎 <b>${esc(z.pruefung.antwort)}</b> wird geprüft${z.pruefung.schritt === "wikidata" ? " (Wikidata)" : ""}${GN.wartePunkte()}`;
     if (z.phase === "abstimmung") text = `🗳️ Stimmt ab: Passt <b>${esc(z.pruefung.antwort)}</b>?`;
     if (z.phase === "ende") text = z.sieger === null ? "🤝 Unentschieden!" : `🏆 ${ZEICHEN[z.sieger]} gewinnt${z.linie ? " mit drei in einer Reihe" : " nach Feldern"}!`;

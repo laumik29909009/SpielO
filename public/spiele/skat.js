@@ -202,7 +202,7 @@
         const marke = t.id === z.dealer ? "Ⓓ " : t.id === z.sb ? "SB " : t.id === z.bbSpieler ? "BB " : "";
         rolle = z.raus?.includes(t.id) ? "" : z.gefoldet?.includes(t.id) ? `${marke}passt` : z.allin?.includes(t.id) ? `${marke}All-in` : z.runBet?.[t.id] ? `${marke}${z.runBet[t.id]}` : marke.trim();
       }
-      return `<span class="sk-chip ${z.dran === t.id ? "dran" : ""} ${t.id === GN.ich ? "ich" : ""}"><span>${t.avatar}</span><b>${esc(t.id === GN.ich ? "Du" : t.name)}</b><small>${info}</small>${rolle ? `<em>${rolle}</em>` : ""}</span>`;
+      return `<span class="sk-chip ${z.dran === t.id ? "dran" : ""} ${t.id === GN.ich ? "ich" : ""}"><span>${GN.av(t)}</span><b>${esc(t.id === GN.ich ? "Du" : t.name)}</b><small>${info}</small>${rolle ? `<em>${rolle}</em>` : ""}</span>`;
     }).join("");
   }
 
@@ -211,7 +211,7 @@
     $("#skSitze").className = "q-sitze fr-sitze";
     $("#skSitze").innerHTML = andere.map((t, i) => `
       <div class="q-sitz ${z.dran === t.id ? "dran" : ""}" data-teilnehmer="${t.id}" style="--i:${i}">
-        <div class="q-figur"><span class="q-figur-schatten"></span><span class="q-figur-koerper">${t.avatar}</span></div>
+        <div class="q-figur"><span class="q-figur-schatten"></span><span class="q-figur-koerper">${GN.av(t)}</span></div>
         <div class="q-schild"><b>${esc(t.name)}</b><span>🃏 ${t.karten}${t.bot ? " · 🤖" : ""}</span></div>
       </div>`).join("");
   }
@@ -223,7 +223,7 @@
     let html = "";
     if (z.modus === "schwimmen") {
       html = `<div class="sk-reihe">${(z.mitte || []).map((k) => `<button class="sk-wahl ${mitteAuswahl === k.id ? "gewaehlt" : ""}" data-mitte="${k.id}" ${ichDran ? "" : "disabled"}>${karte(k)}</button>`).join("")}</div>
-        <div class="fr-ansage">${ichDran ? "<b>Du bist dran!</b> Tauschen, schieben oder klopfen" : `${person(z, z.dran).avatar} ${esc(person(z, z.dran).name)} ist dran${GN.wartePunkte()}`}${z.geklopft ? ` · ✊ ${esc(nameVon(z, z.geklopft))} hat geklopft` : ""}</div>`;
+        <div class="fr-ansage">${ichDran ? "<b>Du bist dran!</b> Tauschen, schieben oder klopfen" : `${GN.av(person(z, z.dran))} ${esc(person(z, z.dran).name)} ist dran${GN.wartePunkte()}`}${z.geklopft ? ` · ✊ ${esc(nameVon(z, z.geklopft))} hat geklopft` : ""}</div>`;
     }
     if (z.modus === "arschloch" && z.phase === "tausch") {
       const offen = (z.tausch || []).filter((t) => !t.fertig);
@@ -234,7 +234,7 @@
           : `${offen.map((t) => esc(nameVon(z, t.an))).join(" und ")} ${offen.length > 1 ? "suchen" : "sucht"} Karten zum Zurückgeben aus${GN.wartePunkte()}`}</div>`;
     } else if (z.modus === "arschloch") {
       html = `<div class="sk-reihe stich">${z.stich ? z.stich.map((k, i) => `<div class="sk-stichkarte" style="--i:${i}">${karte(k)}</div>`).join("") : '<div class="sk-leer">Ausspielen</div>'}</div>
-        <div class="fr-ansage">${z.stich ? `${esc(nameVon(z, z.stichVon))} liegt vorn · ` : ""}${ichDran ? (z.stich ? `<b>Du bist dran!</b> ${z.stich.length}× höher als ${z.stich[0].wert} oder passen` : "<b>Du spielst aus!</b> 1 bis 4 gleiche Karten") : `${person(z, z.dran).avatar} ${esc(person(z, z.dran).name)} ist dran${GN.wartePunkte()}`}</div>`;
+        <div class="fr-ansage">${z.stich ? `${esc(nameVon(z, z.stichVon))} liegt vorn · ` : ""}${ichDran ? (z.stich ? `<b>Du bist dran!</b> ${z.stich.length}× höher als ${z.stich[0].wert} oder passen` : "<b>Du spielst aus!</b> 1 bis 4 gleiche Karten") : `${GN.av(person(z, z.dran))} ${esc(person(z, z.dran).name)} ist dran${GN.wartePunkte()}`}</div>`;
     }
     if (z.modus === "durak") {
       const ichVerteidige = z.verteidiger === GN.ich;
@@ -252,7 +252,7 @@
           <button class="sk-mm-stapel" id="skMmStapel" ${ichDran && !z.gezogen ? "" : "disabled"} aria-label="Karte ziehen">${rueckseite()}<span class="sk-mm-zahl">${z.ziehen ? `+${z.ziehen}` : z.stapelAnzahl}</span></button>
           <div class="sk-mm-ablage">${o ? karte(o, { klasse: "sk-mm-oben" }) : ""}${z.wunsch ? `<span class="sk-mm-wunsch ${ROT[z.wunsch] ? "rot" : ""}" title="Gewünschte Farbe">${SYM[z.wunsch]}</span>` : ""}</div>
         </div>
-        <div class="fr-ansage">${ichDran ? (z.ziehen ? `<b>Du bist dran!</b> 7 legen oder ${z.ziehen} Karten ziehen` : z.gezogen ? "<b>Gezogen.</b> Passt sie? Sonst <b>Weiter</b>" : `<b>Du bist dran!</b>${z.wunsch ? ` Gewünscht: <b class="${ROT[z.wunsch] ? "rot-text" : ""}">${SYM[z.wunsch]} ${FARBNAME[z.wunsch]}</b>` : " Farbe oder Wert bedienen"}`) : z.phase === "spielen" ? `${person(z, z.dran).avatar} ${esc(person(z, z.dran).name)} ist dran${GN.wartePunkte()}${z.wunsch ? ` · Wunsch <b class="${ROT[z.wunsch] ? "rot-text" : ""}">${SYM[z.wunsch]}</b>` : ""}${z.ziehen ? ` · <b>+${z.ziehen}</b>` : ""}` : "Runde vorbei"}</div>`;
+        <div class="fr-ansage">${ichDran ? (z.ziehen ? `<b>Du bist dran!</b> 7 legen oder ${z.ziehen} Karten ziehen` : z.gezogen ? "<b>Gezogen.</b> Passt sie? Sonst <b>Weiter</b>" : `<b>Du bist dran!</b>${z.wunsch ? ` Gewünscht: <b class="${ROT[z.wunsch] ? "rot-text" : ""}">${SYM[z.wunsch]} ${FARBNAME[z.wunsch]}</b>` : " Farbe oder Wert bedienen"}`) : z.phase === "spielen" ? `${GN.av(person(z, z.dran))} ${esc(person(z, z.dran).name)} ist dran${GN.wartePunkte()}${z.wunsch ? ` · Wunsch <b class="${ROT[z.wunsch] ? "rot-text" : ""}">${SYM[z.wunsch]}</b>` : ""}${z.ziehen ? ` · <b>+${z.ziehen}</b>` : ""}` : "Runde vorbei"}</div>`;
     }
     if (z.modus === "siebzehn") {
       const andere = leute(z).filter((t) => t.id !== GN.ich && z.imSpiel?.includes(t.id));
@@ -261,15 +261,15 @@
           <div class="sk-reihe klein">${(z.bank || []).map((k) => (k ? karte(k) : rueckseite())).join("") || '<div class="sk-leer">Bank</div>'}</div>
           ${z.bank?.length ? `<b class="sk-bj-wert ${z.bankWert > 21 ? "drueber" : ""}">${z.bankOffen ? z.bankWert : "?"}</b>` : ""}</div>
         ${andere.length ? `<div class="sk-bj-plaetze">${andere.map((t) => `<div class="sk-bj-platz ${z.dran === t.id ? "dran" : ""}">
-          <span>${t.avatar} ${esc(t.name)}</span><div class="sk-reihe mini">${(z.tische?.[t.id]?.karten || []).map((k) => karte(k)).join("")}</div>
+          <span>${GN.av(t)} ${esc(t.name)}</span><div class="sk-reihe mini">${(z.tische?.[t.id]?.karten || []).map((k) => karte(k)).join("")}</div>
           <small>${z.tische?.[t.id]?.karten.length ? `<b>${z.tische[t.id].wert}</b> · ` : ""}${z.einsatz?.[t.id] ? `Einsatz ${z.einsatz[t.id]}` : "setzt …"} ${status(t.id)}</small></div>`).join("")}</div>` : ""}
-        <div class="fr-ansage">${z.phase === "setzen" ? (z.imSpiel?.includes(GN.ich) && !z.einsatz?.[GN.ich] ? "<b>Wie viel setzt du?</b>" : `Alle setzen${GN.wartePunkte()}`) : z.phase === "bank" ? "🏦 Die Bank zieht …" : ichDran ? "<b>Du bist dran!</b> Karte oder halten?" : z.dran ? `${person(z, z.dran).avatar} ${esc(person(z, z.dran).name)} ist dran${GN.wartePunkte()}` : ""}</div>`;
+        <div class="fr-ansage">${z.phase === "setzen" ? (z.imSpiel?.includes(GN.ich) && !z.einsatz?.[GN.ich] ? "<b>Wie viel setzt du?</b>" : `Alle setzen${GN.wartePunkte()}`) : z.phase === "bank" ? "🏦 Die Bank zieht …" : ichDran ? "<b>Du bist dran!</b> Karte oder halten?" : z.dran ? `${GN.av(person(z, z.dran))} ${esc(person(z, z.dran).name)} ist dran${GN.wartePunkte()}` : ""}</div>`;
     }
     if (z.modus === "poker") {
       const b = z.board || [];
       html = `<div class="sk-pk-pot">Pot <b>${chipsText(z.pot)}</b></div>
         <div class="sk-reihe sk-pk-board">${[0, 1, 2, 3, 4].map((i) => (b[i] ? `<div class="sk-pk-karte" style="--i:${i}">${karte(b[i])}</div>` : '<div class="sk-pk-leer"></div>')).join("")}</div>
-        <div class="fr-ansage">${z.phase !== "spielen" ? "Hand vorbei" : ichDran ? `<b>Du bist dran!</b>${z.einsatzHoehe - (z.runBet?.[GN.ich] || 0) > 0 ? ` ${z.einsatzHoehe - (z.runBet?.[GN.ich] || 0)} zum Mitgehen` : ""}` : `${person(z, z.dran).avatar} ${esc(person(z, z.dran).name)} ist dran${GN.wartePunkte()}`}</div>`;
+        <div class="fr-ansage">${z.phase !== "spielen" ? "Hand vorbei" : ichDran ? `<b>Du bist dran!</b>${z.einsatzHoehe - (z.runBet?.[GN.ich] || 0) > 0 ? ` ${z.einsatzHoehe - (z.runBet?.[GN.ich] || 0)} zum Mitgehen` : ""}` : `${GN.av(person(z, z.dran))} ${esc(person(z, z.dran).name)} ist dran${GN.wartePunkte()}`}</div>`;
     }
     box.innerHTML = html;
     $("#skMmStapel")?.addEventListener("click", () => { Ton.austeilen(); GN.aktion("ziehen"); });
@@ -631,12 +631,12 @@
       const e = z.ergebnis;
       inhalt = `<b>${e.feuer ? `🔥 Feuer von ${esc(nameVon(z, e.feuer))}!` : Object.values(e.punkte).some((p) => p >= 31) ? `🎯 31! ${esc(nameVon(z, e.gewinner))}` : "Aufgedeckt!"}</b>
         <div class="sk-blaetter">${Object.entries(e.haende).map(([id, h]) => `<div class="sk-blatt ${e.verlierer.includes(id) ? "verloren" : ""}">
-          <span>${person(z, id).avatar} ${esc(nameVon(z, id))}</span><div class="sk-reihe klein">${h.map((k) => karte(k)).join("")}</div>
+          <span>${GN.av(person(z, id))} ${esc(nameVon(z, id))}</span><div class="sk-reihe klein">${h.map((k) => karte(k)).join("")}</div>
           <b>${String(e.punkte[id]).replace(".", ",")}</b>${e.verlierer.includes(id) ? `<em>${e.ausgeschieden.includes(id) ? "raus!" : "−1 Leben"}</em>` : ""}</div>`).join("")}</div>`;
       if (e.feuer || Object.values(e.punkte).some((p) => p >= 31)) GN.konfetti(80);
     }
     if (z.modus === "arschloch" && z.ergebnis) {
-      inhalt = `<b>Runde ${z.runde} vorbei</b><div class="fr-re-liste">${z.ergebnis.raenge.map((id, i) => `<div><span>${["👑", "🥈"][i] || (i === z.ergebnis.raenge.length - 1 ? "💩" : "🙂")} ${esc(z.ergebnis.titel[i])}: ${person(z, id).avatar} ${esc(nameVon(z, id))}</span><b>${z.gesamt?.[id] || 0} P.</b></div>`).join("")}</div>`;
+      inhalt = `<b>Runde ${z.runde} vorbei</b><div class="fr-re-liste">${z.ergebnis.raenge.map((id, i) => `<div><span>${["👑", "🥈"][i] || (i === z.ergebnis.raenge.length - 1 ? "💩" : "🙂")} ${esc(z.ergebnis.titel[i])}: ${GN.av(person(z, id))} ${esc(nameVon(z, id))}</span><b>${z.gesamt?.[id] || 0} P.</b></div>`).join("")}</div>`;
       if (z.ergebnis.raenge[0] === GN.ich) GN.konfetti(120);
       // Zeremonie: Krone für den König, Abwertung für das Arschloch
       const r = z.ergebnis.raenge;
@@ -644,34 +644,34 @@
       setTimeout(() => { GN.fx?.knall(`💩 ${esc(nameVon(z, r[r.length - 1]))}`, 1, "ist das Arschloch"); Ton.falsch(); }, 2300);
     }
     if (z.modus === "durak" && z.phase === "ende") {
-      inhalt = z.durak ? `<div class="fr-re-avatar">${person(z, z.durak).avatar}</div><b>${z.durak === GN.ich ? "Du bist der Durak! 🤡" : `${esc(person(z, z.durak).name)} ist der Durak! 🤡`}</b>` : "<b>Unentschieden!</b>";
+      inhalt = z.durak ? `<div class="fr-re-avatar">${GN.av(person(z, z.durak))}</div><b>${z.durak === GN.ich ? "Du bist der Durak! 🤡" : `${esc(person(z, z.durak).name)} ist der Durak! 🤡`}</b>` : "<b>Unentschieden!</b>";
       if (z.durak !== GN.ich) GN.konfetti(100);
     }
     if (z.modus === "maumau" && z.ergebnis) {
       const e = z.ergebnis;
-      inhalt = `<div class="fr-re-avatar">${person(z, e.gewinner).avatar}</div><b>${e.gewinner === GN.ich ? "Du gewinnst die Runde!" : `${esc(person(z, e.gewinner).name)} gewinnt die Runde!`} +${e.punkte}</b>
-        <div class="fr-re-liste">${[...leute(z)].sort((a, b) => (z.gesamt?.[b.id] || 0) - (z.gesamt?.[a.id] || 0)).map((t) => `<div><span>${t.avatar} ${esc(nameVon(z, t.id))}${e.strafe?.[t.id] ? ` <small class="leise">(${e.strafe[t.id]} in der Hand)</small>` : ""}</span><b>${z.gesamt?.[t.id] || 0} P.</b></div>`).join("")}</div>`;
+      inhalt = `<div class="fr-re-avatar">${GN.av(person(z, e.gewinner))}</div><b>${e.gewinner === GN.ich ? "Du gewinnst die Runde!" : `${esc(person(z, e.gewinner).name)} gewinnt die Runde!`} +${e.punkte}</b>
+        <div class="fr-re-liste">${[...leute(z)].sort((a, b) => (z.gesamt?.[b.id] || 0) - (z.gesamt?.[a.id] || 0)).map((t) => `<div><span>${GN.av(t)} ${esc(nameVon(z, t.id))}${e.strafe?.[t.id] ? ` <small class="leise">(${e.strafe[t.id]} in der Hand)</small>` : ""}</span><b>${z.gesamt?.[t.id] || 0} P.</b></div>`).join("")}</div>`;
       if (e.gewinner === GN.ich) GN.konfetti(110);
     }
     if (z.modus === "siebzehn" && z.ergebnis) {
       const e = z.ergebnis;
       const TEXT = { bj: "🎯 21 mit 2 Karten!", gewonnen: "✅ gewonnen", gleich: "🤝 Gleichstand", verloren: "❌ verloren", drueber: "💥 über 21" };
       inhalt = `<b>🏦 Bank: ${e.bankNatur ? "21 mit 2 Karten!" : e.bank > 21 ? `${e.bank} – über 21!` : e.bank}</b>
-        <div class="fr-re-liste">${Object.entries(e.res).map(([id, r]) => `<div class="${r.plus > 0 ? "plus" : r.plus < 0 ? "minus" : ""}"><span>${person(z, id).avatar} ${esc(nameVon(z, id))} · ${TEXT[r.art]}</span><b>${r.plus > 0 ? "+" : ""}${r.plus} · ${chipsText(z.chips?.[id])}</b></div>`).join("")}</div>`;
+        <div class="fr-re-liste">${Object.entries(e.res).map(([id, r]) => `<div class="${r.plus > 0 ? "plus" : r.plus < 0 ? "minus" : ""}"><span>${GN.av(person(z, id))} ${esc(nameVon(z, id))} · ${TEXT[r.art]}</span><b>${r.plus > 0 ? "+" : ""}${r.plus} · ${chipsText(z.chips?.[id])}</b></div>`).join("")}</div>`;
       if (e.res[GN.ich]?.plus > 0) GN.konfetti(e.res[GN.ich].art === "bj" ? 140 : 70);
     }
     if (z.modus === "poker" && z.ergebnis) {
       const e = z.ergebnis;
       const sieger = Object.keys(e.gewinne || {});
-      inhalt = `<b>${sieger.map((id) => `${person(z, id).avatar} ${esc(nameVon(z, id))}`).join(" & ")} ${sieger.length > 1 ? "teilen sich" : sieger[0] === GN.ich ? "gewinnst" : "gewinnt"} ${e.toepfe.length > 1 ? "Töpfe" : "den Pot"}${e.ohneAufdecken ? " – alle anderen haben gepasst" : ""}</b>
+      inhalt = `<b>${sieger.map((id) => `${GN.av(person(z, id))} ${esc(nameVon(z, id))}`).join(" & ")} ${sieger.length > 1 ? "teilen sich" : sieger[0] === GN.ich ? "gewinnst" : "gewinnt"} ${e.toepfe.length > 1 ? "Töpfe" : "den Pot"}${e.ohneAufdecken ? " – alle anderen haben gepasst" : ""}</b>
         ${e.ohneAufdecken ? "" : `<div class="sk-blaetter">${Object.entries(e.haende).map(([id, h]) => `<div class="sk-blatt ${e.gewinne[id] ? "" : "verloren"}">
-          <span>${person(z, id).avatar} ${esc(nameVon(z, id))}</span><div class="sk-reihe klein">${h.map((k) => karte(k)).join("")}</div>
+          <span>${GN.av(person(z, id))} ${esc(nameVon(z, id))}</span><div class="sk-reihe klein">${h.map((k) => karte(k)).join("")}</div>
           <b>${esc(e.namen[id] || "")}</b>${e.gewinne[id] ? `<em class="sk-plus">+${e.gewinne[id]}</em>` : ""}</div>`).join("")}</div>`}
-        ${e.ohneAufdecken ? `<div class="fr-re-liste">${sieger.map((id) => `<div><span>${person(z, id).avatar} ${esc(nameVon(z, id))}</span><b>+${e.gewinne[id]}</b></div>`).join("")}</div>` : ""}`;
+        ${e.ohneAufdecken ? `<div class="fr-re-liste">${sieger.map((id) => `<div><span>${GN.av(person(z, id))} ${esc(nameVon(z, id))}</span><b>+${e.gewinne[id]}</b></div>`).join("")}</div>` : ""}`;
       if (e.gewinne?.[GN.ich]) GN.konfetti(e.ohneAufdecken ? 50 : 110);
     }
     if ((z.modus === "siebzehn" || z.modus === "poker") && z.phase === "ende" && !inhalt) {
-      inhalt = `<b>🏁 Spiel vorbei!</b><div class="fr-re-liste">${(z.platzierung || []).map((id, i) => `<div><span>${["🥇", "🥈", "🥉"][i] || "🙂"} ${person(z, id).avatar} ${esc(nameVon(z, id))}</span><b>${chipsText(z.chips?.[id])}</b></div>`).join("")}</div>`;
+      inhalt = `<b>🏁 Spiel vorbei!</b><div class="fr-re-liste">${(z.platzierung || []).map((id, i) => `<div><span>${["🥇", "🥈", "🥉"][i] || "🙂"} ${GN.av(person(z, id))} ${esc(nameVon(z, id))}</span><b>${chipsText(z.chips?.[id])}</b></div>`).join("")}</div>`;
     }
     if (!inhalt) return;
     const ov = document.createElement("div");

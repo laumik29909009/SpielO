@@ -290,7 +290,7 @@
       const noetig = Math.max(1, Math.ceil((menschen.length - 1) / 2));
       const kannEinspruch = !t.bot && !a.leer && a.stufe === 0;
       const ichStimme = stimmen.includes(GN.ich);
-      return `<div class="a-anderer s${a.stufe}"><span class="a-ava">${t.avatar}</span><span class="a-wer">${esc(t.name)}</span><span class="a-was">${a.leer ? "–" : `„${esc(a.text)}“`}${a.quelle ? ` <small class="a-quelle">${a.quelle === "Wikipedia" ? "🔎" : "🗳️"}</small>` : ""}</span>${pille(a.stufe)}${kannEinspruch ? `<button class="a-einspruch ${ichStimme ? "an" : ""}" data-einspruch="${t.id}" ${ichStimme ? "disabled" : ""} title="Die Antwort ist eigentlich richtig">👍 Gilt! ${stimmen.length}/${noetig}</button>` : ""}</div>`;
+      return `<div class="a-anderer s${a.stufe}"><span class="a-ava">${GN.av(t)}</span><span class="a-wer">${esc(t.name)}</span><span class="a-was">${a.leer ? "–" : `„${esc(a.text)}“`}${a.quelle ? ` <small class="a-quelle">${a.quelle === "Wikipedia" ? "🔎" : "🗳️"}</small>` : ""}</span>${pille(a.stufe)}${kannEinspruch ? `<button class="a-einspruch ${ichStimme ? "an" : ""}" data-einspruch="${t.id}" ${ichStimme ? "disabled" : ""} title="Die Antwort ist eigentlich richtig">👍 Gilt! ${stimmen.length}/${noetig}</button>` : ""}</div>`;
     }).join("");
     $$("[data-einspruch]", box).forEach((b) => (b.onclick = () => { Ton.klick(); GN.aktion("einspruch", b.dataset.einspruch); }));
   }
@@ -464,7 +464,7 @@
     box.innerHTML = alle.map((t) => {
       const p = GN.alle(z).find((x) => x.id === t.id)?.punkte ?? 0;
       const fertig = z.phase === "frage" ? z.beantwortet.includes(t.id) : z.weiter.includes(t.id);
-      return `<span class="a-person ${fertig ? "fertig" : ""} ${t.id === GN.ich ? "ich" : ""} ${t.online ? "" : "offline"}"><span>${t.avatar}</span><b>${esc(t.id === GN.ich ? "Du" : t.name)}</b><em>${p}</em>${fertig ? "<i>✓</i>" : ""}</span>`;
+      return `<span class="a-person ${fertig ? "fertig" : ""} ${t.id === GN.ich ? "ich" : ""} ${t.online ? "" : "offline"}"><span>${GN.av(t)}</span><b>${esc(t.id === GN.ich ? "Du" : t.name)}</b><em>${p}</em>${fertig ? "<i>✓</i>" : ""}</span>`;
     }).join("");
   }
 

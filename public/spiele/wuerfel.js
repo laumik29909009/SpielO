@@ -182,7 +182,7 @@
   function aktualisieren(z, vorher) {
     $("#wRunde").textContent = `Runde ${Math.min(13, z.runde)} / 13`;
     const ichDran = z.dran === GN.ich && z.phase === "spielen";
-    $("#wWer").innerHTML = ichDran ? `<b>Du bist dran!</b> ${z.wurf ? `Wurf ${z.wurf} von 3` : "Schüttel den Becher"}` : `${person(z, z.dran).avatar} <b>${esc(person(z, z.dran).name)}</b> würfelt${z.wurf ? ` · Wurf ${z.wurf}/3` : GN.wartePunkte()}`;
+    $("#wWer").innerHTML = ichDran ? `<b>Du bist dran!</b> ${z.wurf ? `Wurf ${z.wurf} von 3` : "Schüttel den Becher"}` : `${GN.av(person(z, z.dran))} <b>${esc(person(z, z.dran).name)}</b> würfelt${z.wurf ? ` · Wurf ${z.wurf}/3` : GN.wartePunkte()}`;
     if (z.wurfId !== letzteWurfId) { letzteWurfId = z.wurfId; wurfAnimation(z); }
     else if (!vorher || vorher.zug !== z.zug) zuruecksetzen(z);
     const laeuft = Date.now() < animiertBis;
@@ -392,7 +392,7 @@
     if (!t) return;
     const ichDran = z.dran === GN.ich && z.phase === "spielen" && z.wurf > 0;
     const alle = leute(z);
-    const kopf = `<thead><tr><th class="w-feldname">Feld</th>${alle.map((p) => `<th class="${p.id === z.dran ? "dran" : ""} ${p.id === GN.ich ? "ich" : ""}"><span class="w-ava">${p.avatar}</span><small>${esc(p.id === GN.ich ? "Du" : p.name)}</small></th>`).join("")}</tr></thead>`;
+    const kopf = `<thead><tr><th class="w-feldname">Feld</th>${alle.map((p) => `<th class="${p.id === z.dran ? "dran" : ""} ${p.id === GN.ich ? "ich" : ""}"><span class="w-ava">${GN.av(p)}</span><small>${esc(p.id === GN.ich ? "Du" : p.name)}</small></th>`).join("")}</tr></thead>`;
     const zeile = (f) => `<tr data-feld="${f}"><td class="w-feldname"><b>${NAMEN[f][0]}</b><small>${NAMEN[f][1]}</small></td>${alle.map((p) => {
       const v = z.blaetter[p.id]?.[f];
       if (v !== null && v !== undefined) return `<td class="voll ${v === 0 ? "null" : ""} ${z.letzteAktion?.typ === "eintragen" && z.letzteAktion.spieler === p.id && z.letzteAktion.feld === f ? "neu" : ""}">${v === 0 ? "–" : v}</td>`;

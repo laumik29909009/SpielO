@@ -128,7 +128,7 @@
   }
   function punkteLeiste(z) {
     const leute = Object.keys(z.punkte).map((id) => ({ id, ...person(id), p: z.punkte[id] })).sort((a, b) => b.p - a.p);
-    const html = leute.map((t) => `<span class="${t.id === z.waehler && ["wahl", "antwort", "einsatz"].includes(z.phase) && (z.modus === "reihum" || z.phase === "wahl") ? "waehlt" : ""} ${t.id === GN.ich ? "ich" : ""} ${t.id === z.antwortVon ? "antwortet" : ""} ${z.raus?.includes(t.id) ? "raus" : ""}"><small>${t.avatar} ${esc(t.id === GN.ich ? "Du" : t.name)}</small><em class="${t.p < 0 ? "minus" : ""}">${zahl(t.p)}</em></span>`).join("");
+    const html = leute.map((t) => `<span class="${t.id === z.waehler && ["wahl", "antwort", "einsatz"].includes(z.phase) && (z.modus === "reihum" || z.phase === "wahl") ? "waehlt" : ""} ${t.id === GN.ich ? "ich" : ""} ${t.id === z.antwortVon ? "antwortet" : ""} ${z.raus?.includes(t.id) ? "raus" : ""}"><small>${GN.av(t)} ${esc(t.id === GN.ich ? "Du" : t.name)}</small><em class="${t.p < 0 ? "minus" : ""}">${zahl(t.p)}</em></span>`).join("");
     const box = $("#qwPunkte");
     if (box.innerHTML !== html) box.innerHTML = html;
   }
@@ -145,7 +145,7 @@
     }
     const st = $("#qwStatus");
     const w = person(z.waehler);
-    const t = z.phase === "wahl" ? (z.waehler === GN.ich ? `<b class="qw-du">👉 Du bist dran!</b> Wähle ein Feld${z.modus === "reihum" ? " – die Frage beantwortest du" : ""}.` : `${w.avatar} <b>${esc(w.name)}</b> wählt ein Feld${GN.wartePunkte()}`) : z.phase.startsWith("finale") ? "🏁 <b>Finale!</b>" : "";
+    const t = z.phase === "wahl" ? (z.waehler === GN.ich ? `<b class="qw-du">👉 Du bist dran!</b> Wähle ein Feld${z.modus === "reihum" ? " – die Frage beantwortest du" : ""}.` : `${GN.av(w)} <b>${esc(w.name)}</b> wählt ein Feld${GN.wartePunkte()}`) : z.phase.startsWith("finale") ? "🏁 <b>Finale!</b>" : "";
     if (st.innerHTML !== t) st.innerHTML = t;
   }
   function karte(z, vorher) {
@@ -174,17 +174,17 @@
       const darfAntworten = (z.phase === "antwort" && z.antwortVon === ich) || (z.phase === "finale" && z.finale.dabei.includes(ich) && !z.finale.geantwortet.includes(ich));
       const meineWahl = z.phase === "finale" ? null : null;
       const wer = z.antwortVon && ["antwort", "einsatz"].includes(z.phase) ? person(z.antwortVon) : null;
-      const banner = wer ? (z.antwortVon === ich ? `<div class="qw-wer ich">👉 Du bist dran – antworte!</div>` : `<div class="qw-wer">${wer.avatar} <b>${esc(wer.name)}</b> ${z.phase === "einsatz" ? "setzt" : "antwortet"}${GN.wartePunkte()}</div>`) : "";
+      const banner = wer ? (z.antwortVon === ich ? `<div class="qw-wer ich">👉 Du bist dran – antworte!</div>` : `<div class="qw-wer">${GN.av(wer)} <b>${esc(wer.name)}</b> ${z.phase === "einsatz" ? "setzt" : "antwortet"}${GN.wartePunkte()}</div>`) : "";
       html = `${banner}<div class="qw-k-kopf">${esc(kat || "")} · ${f.finale ? "Finale" : f.doppelt ? `💥 Doppelt${f.einsatz ? ` · Einsatz ${zahl(f.einsatz)}` : ""}` : zahl(f.wert)}</div>
         ${f.bild?.typ === "emoji" ? `<div class="qw-emoji">${esc(f.bild.wert)}</div>` : ""}
         <div class="qw-k-text">${esc(f.text)}</div>
         ${f.antworten ? `<div class="qw-antworten">${f.antworten.map((a, k) => `<button class="qw-antwort ${offen && k === f.richtigIdx ? "richtig" : ""} ${offen && f.versuche?.some((v) => v.wahl === k && !v.richtig) ? "falsch" : ""}" data-k="${k}" ${darfAntworten ? "" : "disabled"}><span>${B[k]}</span>${esc(a)}</button>`).join("")}</div>`
           : darfAntworten ? `<form class="qw-frei" id="qwFrei"><input class="feld" id="qwText" maxlength="80" autocomplete="off" placeholder="Antwort tippen …"><button class="btn">OK</button></form>` : offen ? `<div class="qw-loesung">✅ ${esc(f.richtig)}</div>` : ""}
         ${z.phase === "frage" ? (z.raus.includes(ich) ? `<div class="qw-k-info">Du hast schon geantwortet.</div>` : `<button class="qw-buzzer" id="qwBuzzer">🔔 BUZZER</button>`) : ""}
-        ${z.phase === "einsatz" ? (z.antwortVon === ich ? `<div class="qw-einsatz"><input type="range" id="qwEinsatz" min="50" max="${f.maxEinsatz}" step="50" value="${f.wert}"><b id="qwEinsatzWert"></b><button class="btn" id="qwSetzen">Einsatz setzen</button></div>` : `<div class="qw-k-info">${person(z.antwortVon).avatar} ${esc(person(z.antwortVon).name)} setzt einen Einsatz${GN.wartePunkte()}</div>`) : ""}
+        ${z.phase === "einsatz" ? (z.antwortVon === ich ? `<div class="qw-einsatz"><input type="range" id="qwEinsatz" min="50" max="${f.maxEinsatz}" step="50" value="${f.wert}"><b id="qwEinsatzWert"></b><button class="btn" id="qwSetzen">Einsatz setzen</button></div>` : `<div class="qw-k-info">${GN.av(person(z.antwortVon))} ${esc(person(z.antwortVon).name)} setzt einen Einsatz${GN.wartePunkte()}</div>`) : ""}
 
         ${z.phase === "finale" && !darfAntworten ? `<div class="qw-k-info">${z.finale.dabei.includes(ich) ? "✓ Antwort abgegeben" : "Du schaust zu"} (${z.finale.geantwortet.length}/${z.finale.dabei.length})</div>` : ""}
-        ${z.phase === "finaleAufloesung" ? `<div class="qw-finale-erg">${z.finale.dabei.map((id) => { const ok = z.finale.antworten[id] === f.richtigIdx; return `<span class="${ok ? "ok" : "nok"}">${person(id).avatar} ${esc(person(id).name)}: ${ok ? "+" : "−"}${zahl(z.finale.einsatz[id])}</span>`; }).join("")}</div>` : ""}`;
+        ${z.phase === "finaleAufloesung" ? `<div class="qw-finale-erg">${z.finale.dabei.map((id) => { const ok = z.finale.antworten[id] === f.richtigIdx; return `<span class="${ok ? "ok" : "nok"}">${GN.av(person(id))} ${esc(person(id).name)}: ${ok ? "+" : "−"}${zahl(z.finale.einsatz[id])}</span>`; }).join("")}</div>` : ""}`;
     }
     if (box.dataset.html !== html) {
       box.dataset.html = html; box.innerHTML = html;

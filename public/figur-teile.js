@@ -122,16 +122,17 @@
   // besitz: Menge der Teil-Kennungen "kategorie:id" aus dem Adventskalender (und später Laden)
   function frei(kat, t, besitz) { return !!t && (t.gratis || (besitz && besitz.has(kat + ":" + t.id))); }
   // Unbekannte oder nicht besessene Werte → Standard. Gibt immer ein vollständiges, gültiges Objekt zurück.
-  function pruefen(f, besitz) {
+  function pruefen(f, besitz, mitTier = false) {
     const aus = {};
     const quelle = f && typeof f === "object" ? f : {};
     for (const k of KATEGORIEN) {
       const t = finde(k.id, String(quelle[k.id] ?? ""));
       aus[k.id] = frei(k.id, t, besitz) ? t.id : STANDARD[k.id];
     }
+    if (mitTier && TIERE.includes(quelle.tier)) aus.tier = quelle.tier; // nur für Computer-Figuren (Client), der Server lässt es nie zu
     return aus;
   }
-  const schluessel = (f) => KATEGORIEN.map((k) => f[k.id]).join("|");
+  const schluessel = (f) => KATEGORIEN.map((k) => f[k.id]).join("|") + (f.tier || "");
   const zufall = (besitz, rnd = Math.random) => {
     const f = {};
     for (const k of KATEGORIEN) {

@@ -99,4 +99,13 @@
     $("#figStartAdvent", box)?.addEventListener("click", () => { Ton.klick(); GN.adventFenster(); });
   };
   GN.startSeiteNeu = () => { const box = $("#startExtra"); if (!box) return; $$(".fig-start", box).forEach((e) => e.remove()); GN.startErgaenzen(box); };
+
+  // ---------- Winter-Stimmung (1.12.–6.1.): leichter Schnee auf Startseite und Lobby, aus bei „Animationen aus“ ----------
+  GN.winter = () => GN.figurAn?.() && !!GN.adventHeute();
+  const schnee = document.createElement("div");
+  schnee.id = "schnee"; schnee.setAttribute("aria-hidden", "true");
+  schnee.innerHTML = Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 37) % 100}%;--d:${8 + (i * 7) % 9}s;--v:${-((i * 5) % 12)}s;--g:${3 + (i % 4)}px;--x:${(i % 2 ? 1 : -1) * (10 + (i * 3) % 30)}px"></i>`).join("");
+  document.body.appendChild(schnee);
+  setInterval(() => { const an = GN.winter() && ["start", "lobby"].includes(GN.ansicht) && !document.hidden && !ruhig(); if (schnee.classList.contains("an") !== an) schnee.classList.toggle("an", an); }, 1000);
+  function ruhig() { return matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.animationen === "aus"; }
 })();

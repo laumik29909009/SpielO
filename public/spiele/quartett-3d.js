@@ -284,13 +284,16 @@ const QuartettTisch3D = (() => {
       const andere = meinPlatz < 0 ? alle : [...alle.slice(meinPlatz + 1), ...alle.slice(0, meinPlatz)];
       const fr = z.spiel === "farbrausch" || z.spiel === "skat";
       const ids = new Set(andere.map((t) => t.id));
-      for (const [id, f] of this.figuren) if (!ids.has(id)) { this.szene.remove(f.g); f.schild.remove(); this.figuren.delete(id); }
+      for (const [id, f] of this.figuren) if (!ids.has(id)) { this.szene.remove(f.g); f.fig?.entsorgen(); f.schild.remove(); this.figuren.delete(id); }
       andere.forEach((t, i) => {
         let f = this.figuren.get(t.id);
-        if (!f || f.avatar !== t.avatar) {
-          if (f) { this.szene.remove(f.g); f.schild.remove(); }
-          const neu = figur(t.avatar);
-          f = { ...neu, avatar: t.avatar, phase: Math.random() * 6, reaktion: null };
+        const fd = GN.figurAn?.() && GN.figur?.THREE?.() ? GN.figurVon(t) || GN.tierFigur(t) : null; // Figürle oder Tier-Figürle, sonst die alten Tierfiguren
+        const schluessel = fd ? JSON.stringify(fd) : t.avatar;
+        if (!f || f.avatar !== schluessel) {
+          if (f) { this.szene.remove(f.g); f.fig?.entsorgen(); f.schild.remove(); }
+          const fig = fd ? GN.figur.bauenSync(fd, { stufe: 2 }) : null;
+          const neu = fig ? { g: fig.gruppe, teile: {}, fig } : figur(t.avatar);
+          f = { ...neu, avatar: schluessel, phase: Math.random() * 6, reaktion: null };
           const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.7, 40), new THREE.MeshBasicMaterial({ color: 0xffb23d, transparent: true, opacity: 0 }));
           ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; f.g.add(ring); f.ring = ring;
           f.schild = document.createElement("div");
@@ -301,7 +304,7 @@ const QuartettTisch3D = (() => {
         }
         const p = this.platz(i, andere.length);
         f.g.position.set(p.x, 0, p.z);
-        f.g.scale.setScalar(1.25);
+        f.g.scale.setScalar(f.fig ? 0.62 : 1.25);
         f.g.lookAt(0, 0, 0.8);
         f.platz = p;
         const fr = z.spiel === "farbrausch" || z.spiel === "skat";
@@ -464,6 +467,14 @@ const QuartettTisch3D = (() => {
       const t = this.uhr.getElapsedTime();
       for (const f of this.figuren.values()) {
         const { g, teile } = f;
+        if (f.fig) { // Figürle: Gesten statt Teile-Animation
+          const r = f.reaktion && t - f.reaktion.t0 < 1.8 ? f.reaktion.art : null;
+          const wunsch = f.raus ? "schlafen" : r === "jubelt" ? "jubeln" : r === "traurig" ? "enttaeuscht" : r === "staunt" ? "erschrecken" : f.denkt ? "nachdenken" : "stehen";
+          if (wunsch !== f.geste) { f.geste = wunsch; f.fig.geste(wunsch, { wiederholen: wunsch === "jubeln" }); }
+          f.fig.update(Math.min(0.05, t - (this._tl ?? t))); // dt (pro Figur gleich; _tl wird nach der Schleife gesetzt)
+          g.lookAt(0, 0, 0.8); f.ring.material.opacity = f.dran ? 0.55 + Math.sin(t * 5) * 0.3 : 0;
+          continue;
+        }
         const atem = Math.sin(t * 2 + f.phase);
         let y = 0, kippen = 0, drehen = 0, kopfNeigen = 0, armeHoch = 0;
         if (f.denkt) { kopfNeigen = Math.sin(t * 2.4) * 0.25; y = Math.abs(Math.sin(t * 3)) * 0.06; }
@@ -490,6 +501,7 @@ const QuartettTisch3D = (() => {
         if (teile.schwanz) teile.schwanz.rotation.y = 0.6 + Math.sin(t * 2.5 + f.phase) * 0.3;
         f.ring.material.opacity = f.dran ? 0.55 + Math.sin(t * 5) * 0.3 : 0;
       }
+      this._tl = t;
       // Karten fliegen auf den Tisch
       for (const m of this.karten.values()) {
         const u = m.userData, p = Math.min(1, (t - u.t0) / 0.6), e = 1 - Math.pow(1 - p, 3);
@@ -519,7 +531,7 @@ const QuartettTisch3D = (() => {
       // Namensschilder über den Köpfen
       const w = this.host.clientWidth, h = this.host.clientHeight, v = new THREE.Vector3();
       for (const f of this.figuren.values()) {
-        f.teile.kopf.getWorldPosition(v); v.y += 0.85; v.project(this.kamera);
+        (f.fig ? f.fig.gelenke.kopf : f.teile.kopf).getWorldPosition(v); v.y += f.fig ? 0.55 : 0.85; v.project(this.kamera);
         f.schild.style.transform = `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * h}px) translate(-50%, -100%)`;
       }
     }
@@ -540,6 +552,7 @@ const QuartettTisch3D = (() => {
         });
         await laden;
       }
+      if (GN.figurAn?.() && GN.figur?.webglDa()) await GN.figur.bereit(); // Figürle teilen sich dieselbe three.js-Instanz
       if (!tisch) {
         const host = document.createElement("div");
         host.className = "q3d";

@@ -106,3 +106,13 @@ dialog.advent-fenster { width: min(760px, calc(100% - 16px)); max-height: min(94
 .fig-gesten button { font-size: 1.1rem; line-height: 1; min-width: 36px; height: 34px; border-radius: 10px; border: 1px solid rgba(0,0,0,.12); background: rgba(255,255,255,.85); cursor: pointer; }
 .fig-gesten button:hover { background: #fff; }
 @media (max-width: 600px) { .fig-buehne-bild { height: 170px; } }
+
+/* kleine Köpfe im Fließtext der Spiele */
+.figur-bild.kopf { vertical-align: middle; border-radius: 50%; }
+.figur-bild.em { width: 1.3em; height: 1.3em; }
+
+/* Winter-Schnee (Dezember) */
+#schnee { position: fixed; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; display: none; }
+#schnee.an { display: block; }
+#schnee i { position: absolute; top: -10px; width: var(--g); height: var(--g); border-radius: 50%; background: rgba(255,255,255,.8); animation: schneefall var(--d) linear var(--v) infinite; }
+@keyframes schneefall { to { transform: translate(var(--x), 105vh); } }

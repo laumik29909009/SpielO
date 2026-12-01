@@ -418,7 +418,7 @@
     $("#scLeiste").innerHTML = (z.teilnehmer || []).map((t) => {
       const p = z.punkteOffen[t.id] + (t.id === ich() && z.phase !== "ende" ? hand.kirchweih || 0 : 0);
       return `<div class="sc-spieler ${t.id === z.dran ? "dran" : ""} ${t.online ? "" : "offline"} ${t.id === ich() ? "ich" : ""}" data-sp="${t.id}" style="--f:${z.farben[t.id]}">
-        <span class="sc-ava">${t.avatar}</span>
+        <span class="sc-ava">${GN.av(t)}</span>
         <div class="sc-sp-text">
           <b>${esc(t.id === ich() ? "Du" : t.name)}</b>
           <small><span title="Rohstoffkarten">🂠 ${z.karten[t.id]}</span>${z.dorfkarten[t.id] ? `<span title="Dorfkarten">🃏 ${z.dorfkarten[t.id]}</span>` : ""}<span class="${z.laengsterWeg === t.id ? "sc-bonus" : ""}" title="${z.laengsterWeg === t.id ? "Längster Weg (+2)" : "Längste Wegstrecke"}">🛤️ ${z.wegLaengen?.[t.id] || 0}</span>${z.wache?.[t.id] ? `<span class="${z.feldwache === t.id ? "sc-bonus" : ""}" title="Gespielte Feldhüter">👮 ${z.wache[t.id]}</span>` : ""}${z.kurs[t.id] === 3 ? '<span title="Marktrecht 3:1">⚖️</span>' : ""}</small>
@@ -446,7 +446,7 @@
   function status(z) {
     const dran = istDran(z);
     const m = z.zug?.modus;
-    const wer = `${person(z, z.dran).avatar} <b>${esc(person(z, z.dran).name)}</b>`;
+    const wer = `${GN.av(person(z, z.dran))} <b>${esc(person(z, z.dran).name)}</b>`;
     let h;
     if (z.phase === "ende") h = `<div class="sc-hinweis gold">🏆 ${esc(nameVon(z, z.sieger))} ${z.sieger === ich() ? "gewinnst" : "gewinnt"}!</div>`;
     else if (z.phase === "aufbau" && z.introMs > 300) h = `<div class="sc-hinweis">🗺️ Die Karte wird gelegt und die Reihenfolge ausgelost${GN.wartePunkte()}</div>`;
@@ -688,7 +688,7 @@
         <button class="btn gross voll" id="scAbgeben" ${n === soll ? "" : "disabled"}>Abgeben (${n}/${soll})</button>`;
     } else if (dran && m === "stehlen") {
       h = `<h2>🫳 Wem nimmst du eine Karte ab?</h2><p>Du ziehst eine zufällige Karte.</p>
-        <div class="sc-opfer">${z.zug.opfer.map((o) => `<button class="sc-opfer-k" data-stehlen="${o}" style="--f:${z.farben[o]}"><span>${person(z, o).avatar}</span><b>${esc(person(z, o).name)}</b><small>🂠 ${z.karten[o]} Karten</small></button>`).join("")}</div>`;
+        <div class="sc-opfer">${z.zug.opfer.map((o) => `<button class="sc-opfer-k" data-stehlen="${o}" style="--f:${z.farben[o]}"><span>${GN.av(person(z, o))}</span><b>${esc(person(z, o).name)}</b><small>🂠 ${z.karten[o]} Karten</small></button>`).join("")}</div>`;
     } else if (auswahl) {
       h = `<h2>${auswahl.k === "erntedank" ? "🚚 Lieferung" : "📦 Sammelbestellung"}</h2>
         <p>${auswahl.k === "erntedank" ? `Wähle 2 Baustoffe (${auswahl.wahl.length}/2).` : "Welchen Baustoff sollen dir alle anderen geben?"}</p>
@@ -698,7 +698,7 @@
     } else if (a && a.von !== ich() && !a.nein.includes(ich()) && z.phase === "spielen") {
       const kann = Object.entries(a.will).every(([r, n]) => hand.roh[r] >= n);
       if (angebotGesehen !== a.id) { angebotGesehen = a.id; Ton.ding(); navigator.vibrate?.(60); }
-      h = `<h2>🤝 Tauschangebot</h2><p><b>${person(z, a.von).avatar} ${esc(person(z, a.von).name)}</b> möchte mit dir tauschen:</p>
+      h = `<h2>🤝 Tauschangebot</h2><p><b>${GN.av(person(z, a.von))} ${esc(person(z, a.von).name)}</b> möchte mit dir tauschen:</p>
         <div class="sc-tausch-gross"><div><small>Du bekommst</small><div>${tauschIcons(a.gib)}</div></div><span>⇄</span><div><small>Du gibst</small><div>${tauschIcons(a.will)}</div></div></div>
         <div class="sc-knoepfe"><button class="btn gross" id="scAnnehmen" ${kann ? "" : "disabled"}>✓ Annehmen</button><button class="btn gross zweit" id="scAblehnen">✕ Ablehnen</button></div>
         ${kann ? "" : '<p class="leise klein-text">Dafür fehlen dir die Karten.</p>'}`;
@@ -912,7 +912,7 @@
       const leute = z.teilnehmer || [];
       const el = document.createElement("div");
       el.className = "sc-los";
-      el.innerHTML = `<h3>🎲 Wer beginnt?</h3><div class="sc-los-reihe">${leute.map((t, i) => `<div class="sc-los-k" style="--f:${z.farben[t.id]}; --i:${i}"><span class="sc-los-nr">${i + 1}</span><span>${t.avatar}</span><b>${esc(t.id === ich() ? "Du" : t.name)}</b></div>`).join("")}</div>`;
+      el.innerHTML = `<h3>🎲 Wer beginnt?</h3><div class="sc-los-reihe">${leute.map((t, i) => `<div class="sc-los-k" style="--f:${z.farben[t.id]}; --i:${i}"><span class="sc-los-nr">${i + 1}</span><span>${GN.av(t)}</span><b>${esc(t.id === ich() ? "Du" : t.name)}</b></div>`).join("")}</div>`;
       box.appendChild(el);
       Ton.trommel(1.2);
       setTimeout(() => { Ton.fanfare(); $(".sc-los-k", el)?.classList.add("erster"); }, 1700);

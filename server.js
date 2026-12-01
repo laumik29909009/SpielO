@@ -507,6 +507,18 @@ app.delete("/api/admin/konto/:hash", async (req, res) => {
   if (DB.aktiv) await DB.spielstandLoeschen(h);
   res.json({ ok: true });
 });
+// Teile verschenken (Admin): { teile: ["hut:tanne"] } oder { alle: true } = alle Advent-Teile
+app.post("/api/admin/konto/:hash/geschenk", express.json(), async (req, res) => {
+  if (!adminOk(req, res)) return;
+  const h = String(req.params.hash), d = await rohLaden(h);
+  if (!d || d.konto) return res.status(404).json({ fehler: "Spielstand nicht gefunden." });
+  const alle = FT.ADVENT.map((a) => a.kat + ":" + a.id);
+  const neu = req.body?.alle ? alle : (Array.isArray(req.body?.teile) ? req.body.teile.map(String).filter((t) => alle.includes(t)) : []);
+  if (!neu.length) return res.status(400).json({ fehler: "Kein gültiges Teil (Format kategorie:id, z. B. hut:tanne)." });
+  d.inventar = [...new Set([...(d.inventar || []), ...neu])];
+  await rohSpeichern(h, d);
+  res.json({ ok: true, inventar: d.inventar });
+});
 // God-Mode-Schlüssel für dieses Gerät abholen
 app.get("/api/admin/godmode", (req, res) => { if (adminOk(req, res)) res.set("Cache-Control", "no-store").json({ schluessel: godSchluessel() }); });
 app.post("/api/admin/raumSchliessen", express.json(), (req, res) => {
@@ -632,10 +644,16 @@ io.on("connection", (socket) => {
   // Geste (nur die Grundgesten) an alle im Raum; Absender-Kennung = öffentliche Spieler-Nummer wie im Zustand
   const GESTEN_OK = new Set(["winken", "jubeln", "enttaeuscht", "nachdenken", "klatschen", "daumen", "achselzucken", "facepalm", "erschrecken", "tanzen", "schlafen", "zeigen", "stampfen", "siegessprung"]);
   let gesteZeit = 0;
-  auf("figurGeste", (x) => {
-    if (!meinRaum || !meinRaum.spieler[meineId] || !GESTEN_OK.has(x?.name)) return;
+  const GESTEN_ADVENT = new Set(["schneeball", "auspacken", "zittern", "weihnachtstanz"]); // nur mit Besitz aus dem Kalender
+  auf("figurGeste", async (x) => {
+    if (!meinRaum || !meinRaum.spieler[meineId] || !(GESTEN_OK.has(x?.name) || GESTEN_ADVENT.has(x?.name))) return;
     if (Date.now() - gesteZeit < 700) return; gesteZeit = Date.now();
-    io.to(meinRaum.code).emit("figurGeste", { id: meineId, name: x.name });
+    if (GESTEN_ADVENT.has(x.name) && !istGott) {
+      let hat = false;
+      if (gueltigerCode(x.code)) { try { hat = besitzVon(await spielstandLaden(x.code)).has("geste:" + x.name); } catch {} }
+      if (!hat) return;
+    }
+    if (meinRaum) io.to(meinRaum.code).emit("figurGeste", { id: meineId, name: x.name });
   });
   auf("adventStand", (x) => {
     if (!gueltigerCode(x?.code)) return;

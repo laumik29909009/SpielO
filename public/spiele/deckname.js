@@ -133,7 +133,7 @@
       b.className = `dn-karte ${offen ? `offen ${offen}` : ""} ${!offen && geheim && (istChef || z.phase === "ende") ? `chef ${geheim}` : ""} ${!offen && meinZug && !istChef && z.phase === "raten" ? "waehlbar" : ""}`;
       const m = z.markiert[i] || [];
       const marken = $(".dn-marken", b);
-      const mh = m.map((id) => `<span title="${esc(person(id).name)}">${person(id).avatar}</span>`).join("");
+      const mh = m.map((id) => `<span title="${esc(person(id).name)}">${GN.av(person(id))}</span>`).join("");
       if (marken.innerHTML !== mh) marken.innerHTML = mh;
       b.classList.toggle("markiert", m.length > 0);
       b.classList.toggle("meine", m.includes(GN.ich));
@@ -142,8 +142,8 @@
 
     // Teams und Verlauf
     $("#dnTeams").innerHTML = (z.modus === "teams" ? ["rot", "blau"] : ["rot"]).map((t) => `<div class="dn-team ${t}"><b>${z.modus === "teams" ? `${TEAM[t].icon} Team ${TEAM[t].name}` : "👥 Euer Team"}</b>
-      <span class="dn-mitglied chef">${person(z.chef[t]).avatar} ${esc(person(z.chef[t]).name)} <em>🎩 Chef</em></span>
-      ${z.teams[t].map((id) => `<span class="dn-mitglied">${person(id).avatar} ${esc(id === GN.ich ? "Du" : person(id).name)}</span>`).join("")}</div>`).join("");
+      <span class="dn-mitglied chef">${GN.av(person(z.chef[t]))} ${esc(person(z.chef[t]).name)} <em>🎩 Chef</em></span>
+      ${z.teams[t].map((id) => `<span class="dn-mitglied">${GN.av(person(id))} ${esc(id === GN.ich ? "Du" : person(id).name)}</span>`).join("")}</div>`).join("");
     $("#dnVerlauf").innerHTML = z.verlauf.length ? `<b>Hinweise</b>${z.verlauf.slice().reverse().map((h) => `<span class="dn-v ${h.team}">„${esc(h.wort)}“ ${h.zahl}</span>`).join("")}` : "";
 
     effekte(z, r);

@@ -129,7 +129,7 @@
       }
       const ich = meinIndex();
       const opfer = person(ev.i), taeter = ev.von >= 0 ? person(ev.von) : null;
-      feed.unshift({ t: performance.now(), html: taeter ? `${taeter.avatar} <b>${esc(taeter.name)}</b> hat ${opfer.avatar} ${esc(opfer.name)} gefressen` : `${opfer.avatar} ${esc(opfer.name)} ist gegen die Wand gefahren` });
+      feed.unshift({ t: performance.now(), html: taeter ? `${GN.av(taeter)} <b>${esc(taeter.name)}</b> hat ${GN.av(opfer)} ${esc(opfer.name)} gefressen` : `${GN.av(opfer)} ${esc(opfer.name)} ist gegen die Wand gefahren` });
       feed = feed.slice(0, 4);
       if (ev.i === ich) {
         ichTot = { von: taeter, masse: ev.masse, seit: performance.now() };
@@ -444,7 +444,7 @@
     if (s.i !== meinIndex() && z > 0.45) {
       const p = person(s.i);
       c.font = `800 ${Math.max(10, 12 * z)}px system-ui, sans-serif`; c.textAlign = "center";
-      c.fillStyle = "rgba(255,255,255,0.75)"; c.fillText(`${p.avatar} ${p.name}`, hx, hy - r * 2.1);
+      c.fillStyle = "rgba(255,255,255,0.75)"; c.fillText(`${GN.av(p)} ${p.name}`, hx, hy - r * 2.1);
     }
     c.globalAlpha = 1;
   }
@@ -462,8 +462,8 @@
     const ichI = meinIndex();
     const meinPlatz = rang.findIndex((s) => s.i === ichI);
     const zeilen = rang.slice(0, 5);
-    const rh = zeilen.map((s, k) => `<div class="${s.i === ichI ? "ich" : ""}"><span>${k + 1}.</span>${GN.spieler(s.id).avatar} <em>${esc(GN.spieler(s.id).name)}</em><b>${Math.round(s.m)}</b></div>`).join("")
-      + (meinPlatz >= 5 ? `<div class="ich"><span>${meinPlatz + 1}.</span>${GN.spieler(GN.ich).avatar} <em>Du</em><b>${Math.round(rang[meinPlatz].m)}</b></div>` : "");
+    const rh = zeilen.map((s, k) => `<div class="${s.i === ichI ? "ich" : ""}"><span>${k + 1}.</span>${GN.av(GN.spieler(s.id))} <em>${esc(GN.spieler(s.id).name)}</em><b>${Math.round(s.m)}</b></div>`).join("")
+      + (meinPlatz >= 5 ? `<div class="ich"><span>${meinPlatz + 1}.</span>${GN.av(GN.spieler(GN.ich))} <em>Du</em><b>${Math.round(rang[meinPlatz].m)}</b></div>` : "");
     const re = $("#sgRang");
     let teamKopf = "";
     if (z.teams) {
@@ -489,7 +489,7 @@
       mh = `<div class="sg-count" data-n="${s}">${s > 0 ? s : "Los!"}</div><div class="sg-tipp">${matchMedia("(pointer: coarse)").matches ? "Finger zeigt die Richtung · ⚡ zum Sprinten" : "Maus zeigt die Richtung · Klick oder Leertaste = Sprint"}</div>`;
       if (s !== hudZeichnen.letzteZahl) { hudZeichnen.letzteZahl = s; if (s > 0) Ton.tick?.(); }
     } else if (ichTot && mi) {
-      const wie = ichTot.von ? `${ichTot.von.avatar} ${esc(ichTot.von.name)} hat dich gefressen!` : "Autsch, die Wand!";
+      const wie = ichTot.von ? `${GN.av(ichTot.von)} ${esc(ichTot.von.name)} hat dich gefressen!` : "Autsch, die Wand!";
       mh = `<div class="sg-tot"><div class="sg-tot-titel">💥 ${wie}</div><div>Du warst <b>${ichTot.masse}</b> lang. Gleich geht's weiter …</div></div>`;
     } else if (hudZeichnen.letzteZahl === 0) { hudZeichnen.letzteZahl = -1; Ton.fanfare?.(); }
     const me = $("#sgMitte");
@@ -527,7 +527,7 @@
       ${z.teamErgebnis ? `<div class="sg-teams-ende"><div class="sg-team rot ${z.teamErgebnis.sieger === 0 ? "sieg" : ""}">🟥 Team Rot<b>${z.teamErgebnis.summe[0]}</b></div><span>gegen</span><div class="sg-team blau ${z.teamErgebnis.sieger === 1 ? "sieg" : ""}">🟦 Team Blau<b>${z.teamErgebnis.summe[1]}</b></div></div>
         <p class="leise">${z.teamErgebnis.sieger < 0 ? "Unentschieden!" : `Team ${z.teamErgebnis.sieger === 0 ? "Rot" : "Blau"} gewinnt (+50 Punkte für jeden im Team).`}</p>` : ""}
       <p class="leise">${platz >= 0 ? `Du bist auf Platz <b>${platz + 1}</b> von ${r.length}.` : ""}</p>
-      <div class="sg-tabelle">${r.map((x, k) => { const p = person(x.i); const m = [z.teams ? TEAM_FARBE[info(x.i)?.team ?? 0] : hauptfarbe(x.i)]; return `<div class="sg-zeile ${x.i === ichI ? "ich" : ""}" style="--f:${m[0]};--i:${k}"><span class="sg-platz">${k + 1}</span><span class="sg-farbe"></span>${p.avatar} <b>${esc(p.name)}</b><span class="sg-werte"><em>📏 ${x.best}</em><em>🍽️ ${x.faenge}</em><em>💥 ${x.tode}</em></span></div>`; }).join("")}</div>
+      <div class="sg-tabelle">${r.map((x, k) => { const p = person(x.i); const m = [z.teams ? TEAM_FARBE[info(x.i)?.team ?? 0] : hauptfarbe(x.i)]; return `<div class="sg-zeile ${x.i === ichI ? "ich" : ""}" style="--f:${m[0]};--i:${k}"><span class="sg-platz">${k + 1}</span><span class="sg-farbe"></span>${GN.av(p)} <b>${esc(p.name)}</b><span class="sg-werte"><em>📏 ${x.best}</em><em>🍽️ ${x.faenge}</em><em>💥 ${x.tode}</em></span></div>`; }).join("")}</div>
     </div>`;
     setTimeout(() => GN.zustand?.phase === "ende" && GN.ansicht === "sg-ende" && GN.podest("sg-podest", { einheit: "lang" }), 6000);
   }

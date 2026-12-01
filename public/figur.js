@@ -214,8 +214,9 @@
       const form = () => { c.beginPath(); if (st === "mandel") { c.moveTo(cx - rx0, ey + ry0 * 0.15 * seite); c.quadraticCurveTo(cx, ey - ry0 * 1.25, cx + rx0, ey + ry0 * 0.0); c.quadraticCurveTo(cx, ey + ry0 * 1.05, cx - rx0, ey + ry0 * 0.15 * seite); } else c.ellipse(cx, ey, rx0, ry0, 0, 0, Math.PI * 2); };
       if (st === "staunend" || G === "erschrocken") { c.fillStyle = "#ffffff"; c.beginPath(); c.ellipse(cx, ey, rx0 * 1.12, ry0 * 1.1, 0, 0, 7); c.fill(); c.strokeStyle = "#241a16"; c.lineWidth = lw; c.stroke(); }
       const irisR = G === "erschrocken" ? 0.62 : 1;
-      c.save(); c.translate(0, 0); form(); c.fillStyle = "#1b1310"; c.fill(); c.restore();
-      c.beginPath(); c.ellipse(cx, ey + ry0 * 0.08, rx0 * 0.82 * irisR, ry0 * 0.84 * irisR, 0, 0, 7); const gr = c.createRadialGradient(cx, ey + ry0 * 0.3, rx0 * 0.1, cx, ey, ry0); gr.addColorStop(0, heller(iris, 0.3)); gr.addColorStop(0.6, iris); gr.addColorStop(1, dunkler(iris, 0.55)); c.fillStyle = gr; c.fill();
+      const sklera = !["klein", "schmal", "muede"].includes(st); // sichtbares Augenweiß wie bei Sammelfiguren
+      c.save(); c.translate(0, 0); form(); c.fillStyle = sklera ? "#fbf7f1" : "#1b1310"; c.fill(); c.restore();
+      c.beginPath(); c.ellipse(cx, ey + ry0 * 0.08, rx0 * (sklera ? 0.8 : 0.82) * irisR, ry0 * (sklera ? 0.88 : 0.84) * irisR, 0, 0, 7); const gr = c.createRadialGradient(cx, ey + ry0 * 0.3, rx0 * 0.1, cx, ey, ry0); gr.addColorStop(0, heller(iris, 0.3)); gr.addColorStop(0.6, iris); gr.addColorStop(1, dunkler(iris, 0.55)); c.fillStyle = gr; c.fill();
       if (st === "katze") { c.fillStyle = "#0d0907"; c.beginPath(); c.ellipse(cx, ey, rx0 * 0.2, ry0 * 0.78, 0, 0, 7); c.fill(); }
       else { c.fillStyle = "#0d0907"; c.beginPath(); c.ellipse(cx, ey + ry0 * 0.05, rx0 * 0.42 * irisR, ry0 * 0.46 * irisR, 0, 0, 7); c.fill(); }
       c.fillStyle = "#ffffff"; c.beginPath(); c.ellipse(cx - rx0 * 0.34, ey - ry0 * 0.36, rx0 * 0.26, ry0 * 0.24, -0.3, 0, 7); c.fill();
@@ -286,11 +287,69 @@
     return new THREE.CanvasTexture(c);
   });
 
+
+  // ---------- Tierfiguren (Computer-Gegner): gleicher Körper, Tierkopf, Fellfarbe, Schwanz ----------
+  const TIER = {
+    "🦊": { c: "#e9822c", h: "#fff4e6", o: "#3a2a22", ohr: "spitz", sn: "lang", nase: "#2a2020", schw: "busch" },
+    "🐼": { c: "#f5f5f2", h: "#f5f5f2", o: "#26262b", ohr: "rund", sn: "kurz", nase: "#26262b", schw: "punkt" },
+    "🐸": { c: "#6dbd4b", h: "#d7efa8", ohr: "keine", sn: "keine", nase: "#4a8f35", augen: true, schw: "keine" },
+    "🦁": { c: "#e3a94b", h: "#f6dca3", o: "#b87a2c", ohr: "rund", sn: "kurz", nase: "#6b3b24", maehne: "#a8602a", schw: "lang" },
+    "🐙": { c: "#c0508f", h: "#e69ac4", ohr: "keine", sn: "keine", kuppe: true, schw: "keine" },
+    "🦄": { c: "#f6f1fa", h: "#fbd9e8", o: "#f6f1fa", ohr: "spitz", sn: "kurz", nase: "#e9a3c4", horn: "#ffd84a", maehne: "#d36cc0", schw: "lang" },
+    "🐵": { c: "#a8703c", h: "#f1cfa3", o: "#f1cfa3", ohr: "rund", sn: "kurz", nase: "#5b3a1e", schw: "lang" },
+    "🐯": { c: "#f0a02e", h: "#fff1dc", o: "#f0a02e", ohr: "rund", sn: "kurz", nase: "#3a2a22", streifen: "#2a2a2a", schw: "lang" },
+    "🐨": { c: "#a3a8ad", h: "#d4d7da", o: "#e8e8ea", ohr: "gross", sn: "gross", nase: "#2a2a2f", schw: "keine" },
+    "🦖": { c: "#5fae6a", h: "#cfe7a3", ohr: "keine", sn: "lang", nase: "#3f7d4a", zacken: "#3f7d4a", schw: "dick" },
+    "🐧": { c: "#2c3a55", h: "#f6f6f2", ohr: "keine", sn: "schnabel", nase: "#f2a431", schw: "keine" },
+    "🦉": { c: "#9b7248", h: "#e9d4ae", o: "#7a5630", ohr: "federn", sn: "schnabel", nase: "#f2a431", schw: "keine" },
+    "🐝": { c: "#f4d03f", h: "#f4d03f", o: "#2a2a2a", ohr: "fuehler", sn: "keine", streifen: "#2a2a2a", schw: "dick" },
+    "🐳": { c: "#5b8fd0", h: "#e6f0fb", ohr: "keine", sn: "keine", fontaene: true, schw: "flosse" },
+    "🦩": { c: "#f48fb1", h: "#f9c2d6", ohr: "keine", sn: "schnabel", nase: "#2a2a2a", schw: "keine" },
+    "🐲": { c: "#d9534f", h: "#f6c36b", o: "#f6c36b", ohr: "horn", sn: "kurz", nase: "#8a2a28", zacken: "#f6c36b", schw: "dick" },
+  };
+  function tierKopf(s, Tr, hr) {
+    const [rx, ry, rz] = hr, oc = Tr.o || Tr.c;
+    for (const sg of [-1, 1]) {
+      switch (Tr.ohr) {
+        case "spitz": s.add(ZYL(0, 0.14, 0.32, 16), Tr.c, mat(sg * 0.58 * rx, 0.86 * ry, 0, 1, 1, 1, 0, 0, -sg * 0.4)); s.add(ZYL(0, 0.08, 0.2, 14), oc, mat(sg * 0.58 * rx, 0.84 * ry, 0.03, 1, 1, 1, 0, 0, -sg * 0.4)); break;
+        case "rund": kugel(s, oc, sg * 0.7 * rx, 0.82 * ry, -0.05 * rz, 0.17, 0.17, 0.09); break;
+        case "gross": kugel(s, oc, sg * 0.9 * rx, 0.55 * ry, -0.02 * rz, 0.24, 0.24, 0.1); break;
+        case "federn": s.add(ZYL(0, 0.1, 0.26, 12), oc, mat(sg * 0.5 * rx, 0.98 * ry, 0, 1, 1, 1, 0, 0, -sg * 0.25)); break;
+        case "fuehler": kaps(s, oc, 0.012, 0.22, sg * 0.25 * rx, 1.15 * ry, 0.1 * rz, 0, 0, -sg * 0.3); kugel(s, oc, sg * 0.36 * rx, 1.32 * ry, 0.1 * rz, 0.05); break;
+        case "horn": s.add(ZYL(0, 0.06, 0.24, 12), oc, mat(sg * 0.4 * rx, 1.02 * ry, 0, 1, 1, 1, 0, 0, -sg * 0.35)); break;
+      }
+    }
+    switch (Tr.sn) {
+      case "lang": kugel(s, Tr.h, 0, -0.26 * ry, 0.88 * rz, 0.2, 0.14, 0.22); kugel(s, Tr.nase, 0, -0.2 * ry, 1.1 * rz, 0.055); break;
+      case "kurz": kugel(s, Tr.h, 0, -0.27 * ry, 0.93 * rz, 0.15, 0.1, 0.12); kugel(s, Tr.nase, 0, -0.22 * ry, 1.04 * rz, 0.045); break;
+      case "gross": kugel(s, Tr.nase, 0, -0.18 * ry, 0.98 * rz, 0.1, 0.13, 0.08); break;
+      case "schnabel": s.add(ZYL(0, 0.1, 0.22, 14), Tr.nase, mat(0, -0.22 * ry, 1.03 * rz, 1, 1, 1, Math.PI / 2, 0, 0)); break;
+    }
+    if (Tr.augen) for (const sg of [-1, 1]) kugel(s, Tr.c, sg * 0.4 * rx, 0.85 * ry, 0.45 * rz, 0.15);
+    if (Tr.kuppe) kugel(s, Tr.c, 0, 0.8 * ry, -0.1 * rz, 0.4, 0.3, 0.36);
+    if (Tr.horn) s.add(ZYL(0, 0.06, 0.3, 12), Tr.horn, mat(0, 1.08 * ry, 0.3 * rz, 1, 1, 1, 0.3, 0, 0));
+    if (Tr.maehne) for (let k = 0; k < 11; k++) { const a = (k / 11) * Math.PI * 2; kugel(s, Tr.maehne, Math.sin(a) * 0.95 * rx, Math.cos(a) * 0.95 * ry, -0.3 * rz, 0.15); }
+    if (Tr.streifen) for (const sg of [-1, 1]) for (let k = 0; k < 2; k++) kugel(s, Tr.streifen, sg * (0.18 + k * 0.2) * rx, 0.82 * ry - k * 0.04, 0.72 * rz, 0.035, 0.12, 0.03);
+    if (Tr.zacken) for (let k = 0; k < 3; k++) s.add(ZYL(0, 0.07, 0.17, 10), Tr.zacken, mat(0, (0.98 - k * 0.1) * ry, (0.1 - k * 0.3) * rz, 1, 1, 1, -0.3 - k * 0.2, 0, 0));
+    if (Tr.fontaene) { kaps(s, "#bfe3ff", 0.02, 0.16, 0, 1.12 * ry, 0); kugel(s, "#bfe3ff", 0, 1.3 * ry, 0, 0.05); }
+  }
+  function tierSchwanz(K, Tr) {
+    const y = 0.1, z = -0.2;
+    switch (Tr.schw) {
+      case "busch": kugel(K, Tr.c, 0, y, z - 0.1, 0.1, 0.12, 0.2, 0.5); kugel(K, Tr.h, 0, y + 0.05, z - 0.26, 0.07, 0.07, 0.1); break;
+      case "punkt": kugel(K, Tr.c, 0, y, z - 0.03, 0.07); break;
+      case "lang": kaps(K, Tr.c, 0.025, 0.22, 0, y + 0.05, z - 0.06, 0.9); kugel(K, Tr.maehne || Tr.c, 0, y + 0.18, z - 0.2, 0.05); break;
+      case "dick": s0(K, Tr.c, y, z); break;
+      case "flosse": kugel(K, Tr.c, 0, y, z - 0.08, 0.12, 0.05, 0.12); break;
+    }
+  }
+  const s0 = (K, c, y, z) => K.add(ZYL(0, 0.09, 0.3, 12), c, mat(0, y, z - 0.08, 1, 1, 1, -Math.PI / 2 - 0.3, 0, 0));
   function bauen(f0, opt = {}) {
-    const f = T.pruefen(f0, { has: () => true });
+    const f = T.pruefen(f0, { has: () => true }, true);
+    const Tr = f.tier ? TIER[f.tier] : null;
     const stufe = opt.stufe ?? 2; // 1 niedrig · 2 hoch · 3 sehr hoch
     const hr = KOEPFE[f.kopf] || KOEPFE.rund;
-    const hautHex = farbe("haut", f.haut), haarHex = farbe("haarfarbe", f.haarfarbe), oHex = farbe("oberteilfarbe", f.oberteilfarbe), hoHex = farbe("hosenfarbe", f.hosenfarbe), sHex = farbe("schuhfarbe", f.schuhfarbe), huHex = farbe("hutfarbe", f.hutfarbe);
+    const hautHex = Tr ? Tr.c : farbe("haut", f.haut), haarHex = farbe("haarfarbe", f.haarfarbe), oHex = farbe("oberteilfarbe", f.oberteilfarbe), hoHex = farbe("hosenfarbe", f.hosenfarbe), sHex = farbe("schuhfarbe", f.schuhfarbe), huHex = farbe("hutfarbe", f.hutfarbe);
     const st = { schlank: 0.86, normal: 1, rund: 1.18 }[f.statur] || 1;
     const dunkelHaut = dunkler(hautHex, 0.93);
     const kopfS = new Sammler(), rumpfS = new Sammler(), armS = [new Sammler(), new Sammler()], unterS = [new Sammler(), new Sammler()], beinS = [new Sammler(), new Sammler()];
@@ -300,14 +359,16 @@
     const kopfM = mat(0, hy, 0, hr[0], hr[1], hr[2]);
     kopfS.add(SPH(), hautHex, kopfM);
     { const s = kopfS; s.basis = mat(0, hy, 0); // alles Weitere in Kopfkoordinaten (Mitte des Kopfes = Ursprung)
-      for (const sg of [-1, 1]) kugel(s, dunkelHaut, sg * hr[0] * 0.98, -0.1 * hr[1], 0, 0.075, 0.095, 0.05); // Ohren
+      if (!Tr) for (const sg of [-1, 1]) kugel(s, dunkelHaut, sg * hr[0] * 0.98, -0.1 * hr[1], 0, 0.075, 0.095, 0.05); // Ohren
+      if (Tr) tierKopf(s, Tr, hr); else {
       const nase = { knopf: [0.05, 0.05, 0.05], rund: [0.07, 0.065, 0.06], spitz: [0.04, 0.05, 0.085], klein: [0.034, 0.034, 0.034] }[f.nase] || [0.05, 0.05, 0.05];
       kugel(s, dunkler(hautHex, 0.97), 0, -0.3 * hr[1], hr[2] * 0.96, ...nase);
-      haare(s, f.frisur, haarHex, hr, f.hut !== "x"); bart(s, f.bart, f.bart === "santa" ? "#f6f6f2" : haarHex, hr, hautHex); brille(s, f.brille, hr);
+      haare(s, f.frisur, haarHex, hr, f.hut !== "x"); bart(s, f.bart, f.bart === "santa" ? "#f6f6f2" : haarHex, hr, hautHex); brille(s, f.brille, hr); }
       hut(s, f.hut, huHex, hr);
       extra(s, f.extra, { hr, haut: dunkelHaut, koerper: rumpfS });
     }
 
+    if (Tr) tierSchwanz(rumpfS, Tr);
     // Maße (Figur ≈ 2 hoch: Beine 0,7 · Rumpf 0,52 · Kopf mit Skalierung KS)
     const HUEFTE_Y = 0.7, T_H = 0.52, SCH_Y = 0.47, HALS_Y = 0.55, KS = 0.86;
     // Rumpf: schlank, mit Hals; Maße oben bei den Konstanten (HUEFTE_Y, T_H, SCH_Y, HALS_Y)

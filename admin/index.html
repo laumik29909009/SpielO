@@ -82,10 +82,14 @@
       <p class="leise">Gespielt ${zahl(p.gesamt?.gespielt)} · Siege ${zahl(p.gesamt?.siege)} · Podest ${zahl(p.gesamt?.podest)} · Erfolge ${Object.keys(p.erfolge || {}).length} · Ayris ${zahl(d.ayris?.konto)} Д · Spielzeit ${Math.round((p.zeit || 0) / 60000)} min · dabei seit ${p.seit ? new Date(p.seit).toLocaleDateString("de-DE") : "?"}</p>
       <table><tr><th>Spiel</th><th>Gespielt</th><th>Siege</th></tr>${spiele.map(([id, s]) => `<tr><td>${esc(titel(id))}</td><td>${zahl(s.gespielt)}</td><td>${zahl(s.siege)}</td></tr>`).join("") || '<tr><td colspan="3" class="leise">Noch nichts gespielt</td></tr>'}</table>
       <details style="margin-top:10px"><summary class="leise">Rohdaten</summary><pre>${esc(JSON.stringify(d, null, 1))}</pre></details>
+      <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><input id="gTeil" placeholder="Teil, z. B. hut:tanne" style="flex:1;min-width:140px"><button data-schenken>🎁 Schenken</button><button data-schenken-alle>🎄 Alle Advent-Teile</button></div>
       <div style="display:flex;justify-content:space-between;margin-top:12px"><button class="rot" data-loeschen>🗑 Spielstand löschen</button><button data-zu>Schließen</button></div>`;
     document.body.appendChild(f);
     f.querySelectorAll("[data-zu]").forEach((b) => (b.onclick = () => f.close()));
     f.onclose = () => f.remove();
+    const schenken = async (body) => { try { const r = await api("/api/admin/konto/" + h + "/geschenk", { method: "POST", body: JSON.stringify(body) }); alert("Geschenkt. Inventar: " + r.inventar.length + " Teile."); } catch (e) { alert(e.message); } };
+    f.querySelector("[data-schenken]").onclick = () => schenken({ teile: [f.querySelector("#gTeil").value.trim()] });
+    f.querySelector("[data-schenken-alle]").onclick = () => schenken({ alle: true });
     f.querySelector("[data-loeschen]").onclick = async () => {
       if (!confirm(`Spielstand von „${d.name || "?"}“ endgültig löschen? Das Gerät des Spielers lädt ihn dann beim nächsten Speichern neu hoch, falls es ihn noch hat.`)) return;
       try { await api("/api/admin/konto/" + h, { method: "DELETE" }); f.close(); kontenLaden(); } catch (e) { alert(e.message); }

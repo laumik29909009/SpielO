@@ -295,7 +295,7 @@
       const s = GN.spieler(id), raus = z.raus.includes(id);
       const gebiete = Object.values(z.gebiete).filter((x) => x.b === id).length;
       return `<div class="fz-sp ${id === z.dran ? "dran" : ""} ${raus ? "raus" : ""} ${id === ich ? "ich" : ""}" style="--f:${farbe(z, id)}">
-        <i></i><span><em class="fz-sp-sym">${zeichen(z, id)}</em>${s.avatar} ${esc(id === ich ? "Du" : s.name)}${z.vertreten?.includes(id) ? " 🤖" : ""}</span>
+        <i></i><span><em class="fz-sp-sym">${zeichen(z, id)}</em>${GN.av(s)} ${esc(id === ich ? "Du" : s.name)}${z.vertreten?.includes(id) ? " 🤖" : ""}</span>
         <small>${raus ? "💀 ausgeschieden" : `🗺️ ${gebiete} · 🪖 ${z.truppen[id]} · 🃏 ${z.kartenAnzahl[id]} · +${z.verstaerkung[id]}`}</small></div>`;
     }).join("");
     const k = geometrie(z.karte).k;
@@ -328,11 +328,11 @@
       html = ichSetze
         ? `<div class="fz-info"><b class="fz-du">Startaufstellung:</b> Setze ${a.art === "frei" ? `deine Truppen (noch <b>${rest}</b>)` : `<b>1</b> Truppe (noch ${rest})`} – tippe auf deine Gebiete.</div>
            ${a.art === "frei" ? `<div class="fz-knoepfe"><div class="segment klein">${[[1, "+1"], [3, "+3"], [99, "Alle"]].map(([w, t]) => `<button data-menge="${w}" class="${menge === w ? "aktiv" : ""}">${t}</button>`).join("")}</div></div>` : ""}`
-        : `<div class="fz-info">🏰 Startaufstellung${a.art === "frei" ? ` – warte auf die anderen${GN.wartePunkte()}` : `: ${wer.avatar} <b>${esc(wer.name)}</b> setzt${GN.wartePunkte()}`}${rest ? ` · du hast noch ${rest}` : ""}</div>`;
+        : `<div class="fz-info">🏰 Startaufstellung${a.art === "frei" ? ` – warte auf die anderen${GN.wartePunkte()}` : `: ${GN.av(wer)} <b>${esc(wer.name)}</b> setzt${GN.wartePunkte()}`}${rest ? ` · du hast noch ${rest}` : ""}</div>`;
     } else if (!dran) {
       const s = GN.spieler(z.dran);
       const was = { verstaerken: "verstärkt", angriff: "greift an", nachruecken: "rückt nach", verschieben: "verschiebt Truppen" }[z.phase] || "ist dran";
-      html = `<div class="fz-info"><span class="fz-punkt" style="background:${farbe(z, z.dran)}"></span>${s.avatar} <b>${esc(s.name)}</b> ${was}${GN.wartePunkte()}</div>`;
+      html = `<div class="fz-info"><span class="fz-punkt" style="background:${farbe(z, z.dran)}"></span>${GN.av(s)} <b>${esc(s.name)}</b> ${was}${GN.wartePunkte()}</div>`;
     } else if (z.phase === "verstaerken") {
       const muss = hand.length >= 5;
       html = `<div class="fz-info">${muss ? `<b class="fz-du">🃏 Du hast ${hand.length} Karten – tausch zuerst ein Set!</b>` : `<b class="fz-du">${z.pflichtTausch ? "Gegner ausgelöscht!" : "Du bist dran:"}</b> Setze <b>${z.reserve}</b> ${z.reserve === 1 ? "Truppe" : "Truppen"} – tippe auf deine Gebiete.`}</div>
@@ -456,7 +456,7 @@
       if (m.typ === "zug" && m.nr !== letzteZugNr) {
         letzteZugNr = m.nr;
         if (m.id === GN.ich) { GN.fx?.knall?.("⚔️ Dein Zug!", 1, `+${m.reserve} Truppen${m.kontinente?.length ? " (mit Regionsbonus)" : ""}`); Ton.dran?.() || Ton.klick?.(); navigator.vibrate?.(80); }
-        else GN.ansage?.(`${s.avatar} ${esc(s.name)} ist am Zug (+${m.reserve})`);
+        else GN.ansage?.(`${GN.av(s)} ${esc(s.name)} ist am Zug (+${m.reserve})`);
       }
       if (m.typ === "tausch") { GN.ansage?.(`🃏 ${esc(s.name)} tauscht Karten: +${m.wert} Truppen${m.bonusGebiet ? ` und +2 auf ${esc(n(m.bonusGebiet))}` : ""}`); if (m.bonusGebiet) puls(m.bonusGebiet, "+2"); }
       if (m.typ === "zurueck") puls(m.g, `−${m.n}`);
@@ -470,7 +470,7 @@
       pfeil(k.von, k.nach, "angriff");
       karte3d?.kampf(k.von, k.nach, farbe(z, k.angreifer), k.runden[k.runden.length - 1]?.wa.length || 1, k.erobert);
       wuerfelZeigen(k, z);
-      GN.ansage?.(`${a.avatar} ${esc(a.name)} greift ${esc(n(k.nach))} an${k.blitz ? " (Blitz)" : ""}: −${k.verlusteA} / −${k.verlusteV}${k.erobert ? " · 🚩 erobert!" : ""}`);
+      GN.ansage?.(`${GN.av(a)} ${esc(a.name)} greift ${esc(n(k.nach))} an${k.blitz ? " (Blitz)" : ""}: −${k.verlusteA} / −${k.verlusteV}${k.erobert ? " · 🚩 erobert!" : ""}`);
       if (k.erobert) { Ton.richtig?.(); puls(k.nach, "🚩"); }
       if (k.gestoppt && k.angreifer === GN.ich) GN.toast(`⚡ Blitz angehalten: In ${n(k.von)} stehen noch ${z.gebiete[k.von].t} Truppen.`);
       if (k.vernichtet) { GN.fx?.knall?.(`💀 ${esc(GN.spieler(k.vernichtet).name)} ist raus!`, 2, `ausgelöscht von ${esc(a.name)}`); }
@@ -504,8 +504,8 @@
     if (!box) return;
     const r = k.runden[k.runden.length - 1];
     const a = GN.spieler(k.angreifer), v = GN.spieler(k.verteidiger);
-    box.innerHTML = `<div class="fz-w-reihe angreifer" style="--f:${farbe(z, k.angreifer)}"><span>${a.avatar}</span>${r.wa.map((w, i) => `<b class="${i < r.wv.length ? (w > r.wv[i] ? "sieg" : "nied") : ""}">${GN.wuerfel3d(w)}</b>`).join("")}<em>−${k.verlusteA}</em></div>
-      <div class="fz-w-reihe verteidiger" style="--f:${farbe(z, k.verteidiger)}"><span>${v.avatar}</span>${r.wv.map((w, i) => `<b class="${w >= r.wa[i] ? "sieg" : "nied"}">${GN.wuerfel3d(w)}</b>`).join("")}<em>−${k.verlusteV}</em></div>
+    box.innerHTML = `<div class="fz-w-reihe angreifer" style="--f:${farbe(z, k.angreifer)}"><span>${GN.av(a)}</span>${r.wa.map((w, i) => `<b class="${i < r.wv.length ? (w > r.wv[i] ? "sieg" : "nied") : ""}">${GN.wuerfel3d(w)}</b>`).join("")}<em>−${k.verlusteA}</em></div>
+      <div class="fz-w-reihe verteidiger" style="--f:${farbe(z, k.verteidiger)}"><span>${GN.av(v)}</span>${r.wv.map((w, i) => `<b class="${w >= r.wa[i] ? "sieg" : "nied"}">${GN.wuerfel3d(w)}</b>`).join("")}<em>−${k.verlusteV}</em></div>
       ${k.runden.length > 1 ? `<small>⚡ ${k.runden.length} Würfe</small>` : ""}${k.erobert ? `<div class="fz-w-erobert">🚩 Erobert!</div>` : ""}`;
     box.hidden = false;
     box.classList.remove("rein"); void box.offsetWidth; box.classList.add("rein");

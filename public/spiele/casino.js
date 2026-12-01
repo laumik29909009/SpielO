@@ -102,7 +102,7 @@
     const andere = z.spieler.filter((s) => s.id !== ich && z.konto[s.id] != null);
     const html = `<div class="cs-konto"><small>Guthaben</small><b>${anzeige}</b>${konto != null && konto < 10 ? `<button class="btn klein" id="csNachschub">🆘 +200 Д</button>` : ""}${M().bestenliste ? `<button class="icon-btn klein" id="csBeste" title="Reichste Spieler" aria-label="Bestenliste der reichsten Spieler">🏆</button>` : ""}</div>
       <div class="cs-tabs">${Object.entries(TISCHE).map(([id, t]) => `<button data-tab="${id}" class="${z.tisch === id ? "aktiv" : ""}" ${host ? "" : "disabled"} title="${host ? "Tisch wechseln" : "Nur der Gastgeber wechselt den Tisch"}">${t.icon}<span> ${t.name}</span></button>`).join("")}</div>
-      ${andere.length ? `<div class="cs-andere">${andere.map((s) => `<span>${s.avatar} ${esc(s.name)} <b>${D(z.konto[s.id])}</b></span>`).join("")}</div>` : ""}`;
+      ${andere.length ? `<div class="cs-andere">${andere.map((s) => `<span>${GN.av(s)} ${esc(s.name)} <b>${D(z.konto[s.id])}</b></span>`).join("")}</div>` : ""}`;
     const box = $("#csKopf");
     if (box.dataset.html === html) return;
     box.dataset.html = html; box.innerHTML = html;
@@ -385,7 +385,7 @@
           ${h.ergebnis ? `<div class="bj-erg">${ERG[h.ergebnis]}${h.rueck ? ` +${D(h.rueck)}` : ""}</div>` : ""}</div>`).join("")
         : `<div class="bj-leer">${b.einsatz[id] ? `<span class="cs-chip gross ${chipKlasse(CHIPS.filter((c) => c <= b.einsatz[id]).pop() || 10)}" data-chipwert="${b.einsatz[id]}">${D(b.einsatz[id])}</span>${b.bereit.includes(id) ? "<small>✓ bereit</small>" : ""}` : id === ich ? `<small>${b.phase === "setzen" ? "Setz einen Einsatz" : b.naechste?.[ich] ? "Nächste Runde bist du dabei" : "Du schaust zu"}</small>` : ""}</div>`;
       const vor = b.naechste?.[id] ? `<div class="bj-vor">Nächste Runde: ${chipStapel(b.naechste[id])}</div>` : "";
-      return `<div class="bj-platz ${id === ich ? "ich" : ""} ${dran ? "dran" : ""}"><div class="bj-name">${s.avatar} ${esc(id === ich ? "Du" : s.name)}</div>${inhalt}${vor}</div>`;
+      return `<div class="bj-platz ${id === ich ? "ich" : ""} ${dran ? "dran" : ""}"><div class="bj-name">${GN.av(s)} ${esc(id === ich ? "Du" : s.name)}</div>${inhalt}${vor}</div>`;
     }).join("");
     const pBox = $("#bjPlaetze");
     if (pBox.dataset.html !== pHtml) {
@@ -424,7 +424,7 @@
         ${h.kannVerdoppeln ? `<button class="btn zweit" id="bjDoppel">✖️2 Verdoppeln</button>` : ""}${h.kannTeilen ? `<button class="btn zweit" id="bjTeilen">✂️ Teilen</button>` : ""}</div>`;
     } else if (b.phase === "spielen") {
       const s = GN.spieler(b.dran?.id);
-      st = `<p class="leise">${s.avatar} ${esc(s.name)} ist dran${GN.wartePunkte()}</p>`;
+      st = `<p class="leise">${GN.av(s)} ${esc(s.name)} ist dran${GN.wartePunkte()}</p>`;
     } else if (b.phase === "dealer") st = `<p class="leise">🎩 Der Dealer zieht${GN.wartePunkte()}</p>`;
     else st = `<p class="leise">Nächste Runde gleich …</p>`;
     // Wer gerade nicht spielt, kann für die nächste Runde schon setzen
@@ -494,7 +494,7 @@
     }
     $("#slDrehen").disabled = slotLaeuft || (z.konto[ich] ?? 0) < slotEinsatz;
     const andere = Object.entries(z.slots || {}).filter(([id, x]) => id !== ich && x.rueck > 0).sort((a, b) => b[1].t - a[1].t).slice(0, 4)
-      .map(([id, x]) => `<span>${GN.spieler(id).avatar} ${esc(GN.spieler(id).name)}: ${x.walzen.join("")} +${D(x.rueck)}</span>`).join("");
+      .map(([id, x]) => `<span>${GN.av(GN.spieler(id))} ${esc(GN.spieler(id).name)}: ${x.walzen.join("")} +${D(x.rueck)}</span>`).join("");
     if ($("#slAndere").innerHTML !== andere) $("#slAndere").innerHTML = andere;
   }
   function walzenZeigen(walzen, animiert, fertig) {
