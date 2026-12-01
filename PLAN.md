@@ -2,11 +2,15 @@
 
 ## 0n. Qualität vor Quantität (Auftrag 01.12.2026) – ✅ umgesetzt (1–6), lokal committet
 Offen daraus / neu gefunden:
-- **Sicherheit: Spieler-IDs gehen an den ganzen Raum** (seit jeher, `sendeZustand` → `spieler[].id`, `hostId`, Spiel-Ansichten).
+- ✅ (01.12.) **Sicherheit: Spieler-IDs gehen an den ganzen Raum** – behoben mit geheimem Schlüssel pro Gerät beim Wiederbeitreten. (seit jeher, `sendeZustand` → `spieler[].id`, `hostId`, Spiel-Ansichten).
   Wer die ID eines Mitspielers kennt, könnte beim Wiederbeitreten dessen Platz übernehmen. Lösung: öffentliche Kennung pro Raum
   im Zustand, geheime ID nur auf dem Server; zentral in `sendeZustand`/`ctx.privat` ersetzen, eingehende Aktionen zurückübersetzen.
 - Supabase: Tabelle `spielstand` aus `daten/supabase.sql` einmal im SQL-Editor anlegen (sonst nur Temp-Datei bis zum Neustart).
 - Feldzug: Truppen als Figuren in 3D, weitere Umriss-Karten (Europa, Deutschland mit echten Grenzen).
+- **Casino-Bestenliste fälschbar** (Prüfbericht 01.12., Punkt 6): Das Gerät meldet sein Startguthaben selbst (`spiele/casino.js`, Aktion `konto`, bis 1e9) –
+  wer `ayris` im Browser hochsetzt, steht auf Platz 1. Lösung: Guthaben nur noch serverseitig führen (aus dem Server-Spielstand) oder die Liste nach am Tisch gewonnenem Geld (`bilanz`) sortieren.
+- **Arena endgültig löschen?** (Prüfbericht 01.12., Punkt 8): Arena ist durch das Wissensduell ersetzt und nur ausgeblendet; ~1.850 Zeilen
+  (`spiele/arena.js`, `spiele/arena-pruefer.js`, `daten/arena*.js`, `public/spiele/arena*.js`, `public/arena.css`, Handler `arenaTag` in `server.js`). Nur auf Wunsch löschen (Deckname bleibt).
 Erst die drei Beta-Spiele fertig, dann Casino, Profil, Raumliste. Neue Spiele erst danach.
 
 | # | Was | Details |
