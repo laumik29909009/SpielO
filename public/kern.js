@@ -1239,7 +1239,7 @@ GN.podest = (key, { einheit = "Pkt." } = {}) => {
                  <button class="btn zweit voll" id="abendEndeBtn">Abend abbrechen</button>`
             : `<div class="warte">${z.abend.fertig ? "Der Spieleabend ist vorbei!" : "Gleich geht’s weiter mit dem nächsten Spiel"}${punkte()}</div>`
           : host
-            ? `<button class="btn gross voll" id="nochmalBtn">🔁 Nochmal spielen</button>
+            ? `<button class="btn gross voll start" id="nochmalBtn">🔁 Nochmal spielen</button>
                <button class="btn zweit voll" id="lobbyBtn">🎮 Anderes Spiel / Einstellungen</button>`
             : `<div class="warte">Der Host entscheidet, wie es weitergeht${punkte()}</div>`}
         <button class="btn link" id="verlassenBtn">Raum verlassen</button>

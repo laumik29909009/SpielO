@@ -1777,3 +1777,6 @@ html[data-kontrast="an"] .leise { opacity: 1; }
 .figur-3d { display: block; width: 100%; height: 100%; }
 .figur-bild { display: inline-block; vertical-align: middle; object-fit: contain; }
 .figur-bild.kopf { border-radius: 50%; }
+
+/* Endstand: die Knopfleiste steht unter der Liste, statt über die letzten Zeilen zu schweben (bei vielen Spielern) */
+@media (min-width: 701px) { #app:has(#rangliste) .start-leiste { position: static; } }

@@ -444,7 +444,7 @@
     if (s.i !== meinIndex() && z > 0.45) {
       const p = person(s.i);
       c.font = `800 ${Math.max(10, 12 * z)}px system-ui, sans-serif`; c.textAlign = "center";
-      c.fillStyle = "rgba(255,255,255,0.75)"; c.fillText(`${GN.av(p)} ${p.name}`, hx, hy - r * 2.1);
+      c.fillStyle = "rgba(255,255,255,0.75)"; c.fillText(`${p.avatar} ${p.name}`, hx, hy - r * 2.1);
     }
     c.globalAlpha = 1;
   }
