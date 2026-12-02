@@ -1780,3 +1780,11 @@ html[data-kontrast="an"] .leise { opacity: 1; }
 
 /* Endstand: die Knopfleiste steht unter der Liste, statt über die letzten Zeilen zu schweben (bei vielen Spielern) */
 @media (min-width: 701px) { #app:has(#rangliste) .start-leiste { position: static; } }
+/* 320-px-Handys: Kopfleiste mit Raum-Code und Melden-Knopf passt ohne seitliches Scrollen */
+@media (max-width: 360px) {
+  .topbar { gap: 4px; padding-left: max(6px, env(safe-area-inset-left)); padding-right: max(6px, env(safe-area-inset-right)); }
+  .topbar-rechts { gap: 3px; }
+  .topbar-rechts .icon-btn { width: 32px; height: 32px; font-size: 0.9rem; }
+  .topbar .raum-chip { padding-inline: 8px; letter-spacing: 0.04em; font-size: 0.85rem; }
+  .topbar .spielo-logo.klein { font-size: 0.8em; }
+}

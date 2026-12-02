@@ -722,7 +722,7 @@ GN.fehlerMelden = (spiel) => {
     const text = $("#meldeText", d).value.trim();
     if (!text) return toast("Schreib kurz, was passiert ist.");
     const geraet = `${innerWidth}×${innerHeight}, ${/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? "Handy/Tablet" : "PC"}`;
-    socket.emit("frageMelden", { spiel, id: GN.zustand ? (GN.zustand.phase === "lobby" ? "Lobby" : "im Spiel") : "Startseite", frage: `Fehlerbericht ${titel} (${geraet})`, antworten: [], richtig: "", grund: $("input[name=grund]:checked", d).value, kommentar: text });
+    socket.emit("frageMelden", { spiel, id: GN.zustand ? (GN.zustand.phase === "lobby" ? "Lobby" : `im Spiel (${GN.zustand.phase || "?"})`) : "Startseite", frage: `Fehlerbericht ${titel} (${geraet})`, antworten: [], richtig: "", grund: $("input[name=grund]:checked", d).value, kommentar: text });
     d.close();
     toast("Danke! Wir schauen uns das an. ⚑");
   };
@@ -1034,6 +1034,7 @@ function rauswerfen(id) {
   toast(`${s.name} wurde entfernt.`);
 }
 
+$("#meldenBtn").onclick = () => { Ton.klick(); GN.fehlerMelden(GN.zustand?.spiel || "allgemein"); }; // überall in der Kopfzeile: Fehler, Ideen, Wünsche
 $("#raumChip").onclick = () => { if (GN.zustand) { Ton.klick(); oeffneRaumFenster(); } };
 $("#afkBtn").onclick = () => { Ton.klick(); GN.aktion("da"); $("#afkHinweis").classList.add("versteckt"); };
 
