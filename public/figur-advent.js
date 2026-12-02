@@ -39,8 +39,8 @@
           <div class="av-fortschritt"><span style="width:${(offen / 24) * 100}%"></span><em>${offen} von 24</em></div>
           <div class="av-tuerchen" id="avTuerchen">${ORDNUNG.map((n) => {
             const a = T.ADVENT.find((x) => x.tag === n), auf = !!stand[n], da = n <= h;
-            return `<button class="av-tuer ${auf ? "auf" : da ? "bereit" : "zu"} ${a.selten === "legendaer" ? "legendaer" : ""}" data-tag="${n}" aria-label="Türchen ${n}${auf ? ": " + esc(a.name) : da ? ", bereit zum Öffnen" : ", noch zu"}">
-              <span class="av-nr">${n}</span><span class="av-hinten">${F.ICON?.[a.kat] || GN.figurIcon?.[a.kat] || "🎁"}<small>${auf ? esc(a.name) : ""}</small></span>${!da ? '<i class="av-schloss">🔒</i>' : ""}</button>`;
+            return `<button class="av-tuer ${auf ? "auf" : da ? "bereit" : "zu"} ${auf && a.selten === "legendaer" ? "legendaer" : ""}" data-tag="${n}" aria-label="Türchen ${n}${auf ? ": " + esc(a.name) : da ? ", bereit zum Öffnen" : ", noch zu"}">
+              <span class="av-nr">${n}</span><span class="av-hinten">${auf ? F.ICON?.[a.kat] || GN.figurIcon?.[a.kat] || "🎁" : "🎁"}<small>${auf ? esc(a.name) : ""}</small></span>${!da ? '<i class="av-schloss">🔒</i>' : ""}</button>`;
           }).join("")}</div>
           ${GN.gott ? `<label class="av-god">🛠 Testdatum <input type="date" id="avDatum" value="${GN.adventTestDatum || ""}" min="2026-11-25" max="2027-01-10"> <button class="link-knopf" id="avDatumAus">zurück</button></label>` : ""}
           <div class="av-panel" id="avPanel" hidden></div>

@@ -75,7 +75,7 @@
       } else {
         box.className = "fe-kacheln";
         const art = KAT_ART[k.id] || "kopf", px = art === "kopf" ? 62 : 52;
-        box.innerHTML = T.TEILE[k.id].map((t) => {
+        box.innerHTML = T.TEILE[k.id].filter((t) => !t.advent || T.frei(k.id, t, besitz)).map((t) => { // ungeöffnete Kalender-Teile bleiben unsichtbar
           const frei = T.frei(k.id, t, besitz);
           return `<button class="fe-kachel ${f[k.id] === t.id ? "aktiv" : ""} ${frei ? "" : "gesperrt"}" data-id="${esc(t.id)}" ${frei ? "" : t.laden ? 'data-laden="1"' : `data-tuer="${t.advent || 0}"`}>
             ${F.html({ ...f, [k.id]: frei ? t.id : T.STANDARD[k.id] }, { art, px, klasse: frei ? "" : "grau" })}<span>${esc(t.name)}</span>${frei ? "" : t.laden ? '<i class="fe-schloss">🛍️ Laden</i>' : `<i class="fe-schloss">🔒 Tür ${t.advent || "?"}</i>`}${t.selten === "legendaer" ? '<b class="fe-legende">Legendär</b>' : ""}</button>`;
@@ -88,7 +88,7 @@
       }));
     }
     function gestenZeichnen() {
-      $("#feGesten", d).innerHTML = F.GESTEN.map(([id, name]) => {
+      $("#feGesten", d).innerHTML = F.GESTEN.filter(([id]) => !T.ADVENT.some((a) => a.kat === "geste" && a.id === id) || besitz.has("geste:" + id)).map(([id, name]) => {
         const adv = T.ADVENT.find((a) => a.kat === "geste" && a.id === id), frei = !adv || besitz.has("geste:" + id);
         return `<button class="${frei ? "" : "gesperrt"}" data-geste="${id}" ${frei ? "" : "disabled"} title="${frei ? "" : "Aus dem Adventskalender"}">${esc(name)}${frei ? "" : " 🔒"}</button>`;
       }).join("");
