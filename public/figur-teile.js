@@ -113,6 +113,22 @@
 
   // Datum in Deutschland (JJJJ-MM-TT) – Server und Browser rechnen gleich
   const berlinTag = (d = new Date()) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(d);
+  // ISO-Kalenderwoche eines Datums „JJJJ-MM-TT“ (die Woche rechnet immer der Server, nie das Gerät)
+  const wocheVon = (tag) => {
+    const [j, m, d] = String(tag).split("-").map(Number), t = new Date(Date.UTC(j, m - 1, d));
+    t.setUTCDate(t.getUTCDate() + 3 - ((t.getUTCDay() + 6) % 7)); // Donnerstag der Woche
+    const w1 = new Date(Date.UTC(t.getUTCFullYear(), 0, 4));
+    return t.getUTCFullYear() + "-W" + String(1 + Math.round(((t - w1) / 86400000 - 3 + ((w1.getUTCDay() + 6) % 7)) / 7)).padStart(2, "0");
+  };
+  // Adventskalender 2026: Berliner Datum bestimmt, welche Türchen offen sind (1.–24.12., danach bis 6.1. alle)
+  const adventHeute = (datumTest) => {
+    const d = datumTest ? new Date(datumTest) : new Date();
+    if (isNaN(d)) return 0;
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", year: "numeric", month: "numeric", day: "numeric" }).formatToParts(d).map((x) => [x.type, +x.value]));
+    if (p.year === 2026 && p.month === 12) return Math.min(24, p.day);
+    if (p.year === 2027 && p.month === 1 && p.day <= 6) return 24;
+    return 0; // vor dem 1. Dezember oder nach dem 6. Januar: zu
+  };
   // Tagesangebot: 3 Teile mit 20 % Rabatt, nach Datum gemischt (für alle gleich), nur was man noch nicht hat, nie Legendäres
   function angebote(tag, besitz) {
     let h = [...String(tag)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 17);
@@ -168,5 +184,5 @@
     if (f.hosenfarbe === f.oberteilfarbe) f.hosenfarbe = String((+f.hosenfarbe + 5) % FARBEN.kleid.length);
     return f;
   };
-  return { FARBEN, KATEGORIEN, GRUPPEN, TEILE, STANDARD, START, TIERE, ADVENT, LADEN, PREIS, TITEL, berlinTag, angebote, preisHeute, finde, frei, pruefen, schluessel, zufall };
+  return { FARBEN, KATEGORIEN, GRUPPEN, TEILE, STANDARD, START, TIERE, ADVENT, LADEN, PREIS, TITEL, berlinTag, wocheVon, adventHeute, angebote, preisHeute, finde, frei, pruefen, schluessel, zufall };
 });

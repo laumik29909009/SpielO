@@ -4,7 +4,8 @@
   "description": "SpielO: Partyspiele für dich und deine Freunde",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test test/konto.test.js"
   },
   "keywords": [],
   "author": "",

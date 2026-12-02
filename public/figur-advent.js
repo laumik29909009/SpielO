@@ -9,23 +9,14 @@
   const SELTEN = { selten: "Besonders", legendaer: "✨ Legendär ✨" };
   const FIGUR_KAT = new Set(T.KATEGORIEN.map((k) => k.id));
 
-  // Gleiche Regel wie auf dem Server (server.js adventHeute)
-  GN.adventHeute = (datumTest) => {
-    const d = datumTest ? new Date(datumTest) : new Date();
-    if (isNaN(d)) return 0;
-    const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", year: "numeric", month: "numeric", day: "numeric" }).formatToParts(d).map((x) => [x.type, +x.value]));
-    if (p.year === 2026 && p.month === 12) return Math.min(24, p.day);
-    if (p.year === 2027 && p.month === 1 && p.day <= 6) return 24;
-    return 0;
-  };
-  const testDatum = () => (GN.gott && GN.adventTestDatum ? GN.adventTestDatum : null);
-  const heute = () => GN.adventHeute(testDatum());
+  GN.adventHeute = (datumTest) => T.adventHeute(datumTest); // gleiche Regel wie auf dem Server (figur-teile.js)
+  const heute = () => GN.adventHeute();
 
   GN.adventOeffnen = (tag) => new Promise((ok) => {
     const t = setTimeout(() => { GN.socket.off("adventErgebnis", antwort); ok({ ok: false, grund: "Keine Antwort vom Server." }); }, 7000);
     const antwort = (r) => { clearTimeout(t); ok(r); };
     GN.socket.once("adventErgebnis", antwort);
-    GN.socket.emit("adventOeffnen", { code: GN.spielstandCode?.(), tag, datum: testDatum() || undefined });
+    GN.socket.emit("adventOeffnen", { code: GN.spielstandCode?.(), tag });
   });
 
   GN.adventFenster = () => {
@@ -42,13 +33,10 @@
             return `<button class="av-tuer ${auf ? "auf" : da ? "bereit" : "zu"} ${auf && a.selten === "legendaer" ? "legendaer" : ""}" data-tag="${n}" aria-label="Türchen ${n}${auf ? ": " + esc(a.name) : da ? ", bereit zum Öffnen" : ", noch zu"}">
               <span class="av-nr">${n}</span><span class="av-hinten">${auf ? F.ICON?.[a.kat] || GN.figurIcon?.[a.kat] || "🎁" : "🎁"}<small>${auf ? esc(a.name) : ""}</small></span>${!da ? '<i class="av-schloss">🔒</i>' : ""}</button>`;
           }).join("")}</div>
-          ${GN.gott ? `<label class="av-god">🛠 Testdatum <input type="date" id="avDatum" value="${GN.adventTestDatum || ""}" min="2026-11-25" max="2027-01-10"> <button class="link-knopf" id="avDatumAus">zurück</button></label>` : ""}
           <div class="av-panel" id="avPanel" hidden></div>
         </div>`;
       $("[data-zu]", d).onclick = () => d.close();
       $$(".av-tuer", d).forEach((b) => (b.onclick = () => tuer(+b.dataset.tag, b)));
-      $("#avDatum", d)?.addEventListener("change", (ev) => { GN.adventTestDatum = ev.target.value || null; zeichnen(); });
-      $("#avDatumAus", d)?.addEventListener("click", () => { GN.adventTestDatum = null; zeichnen(); });
     };
     async function tuer(n, el) {
       const a = T.ADVENT.find((x) => x.tag === n), stand = GN.adventStand();

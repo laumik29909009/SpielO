@@ -12,7 +12,7 @@
 
   // ---------- Besitz ----------
   const besitzLesen = () => { try { return JSON.parse(GN.speicher("figurBesitz") || "{}") || {}; } catch { return {}; } };
-  GN.figurBesitz = () => new Set(GN.gott ? T.ADVENT.map((a) => a.kat + ":" + a.id) : besitzLesen().inventar || []);
+  GN.figurBesitz = () => new Set(besitzLesen().inventar || []);
   GN.figurBesitzSetzen = (inventar, advent) => { GN.speicher("figurBesitz", JSON.stringify({ inventar: Array.isArray(inventar) ? inventar : [], advent: advent && typeof advent === "object" ? advent : {} })); };
   GN.adventStand = () => besitzLesen().advent || {};
   GN.adventTitel = () => (besitzLesen().inventar || []).filter((k) => k.startsWith("titel:")).map((k) => TITEL[k.slice(6)]).filter(Boolean);

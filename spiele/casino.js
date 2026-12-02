@@ -78,9 +78,10 @@ const menschen = (raum) => Object.values(raum.spieler).filter((s) => s.online &&
 let CTX = null; // Server-Hilfen (Konto); wird bei starten/aktion gesetzt
 function buchen(raum, id, betrag) {
   const d = raum.daten, vor = d.konto[id] || 0;
-  d.konto[id] = Math.max(0, Math.min(MAX_KONTO, Math.round(vor + betrag)));
+  // Das Konto auf dem Server ist die Wahrheit: jede Buchung geht sofort dorthin und der Raum übernimmt das echte Guthaben
+  const echt = CTX?.kontoBuchen(raum, id, Math.round(betrag));
+  d.konto[id] = echt != null ? Math.min(MAX_KONTO, echt) : Math.max(0, Math.min(MAX_KONTO, Math.round(vor + betrag)));
   if (raum.spieler[id]) raum.spieler[id].punkte = d.konto[id];
-  CTX?.kontoBuchen(raum, id, d.konto[id] - vor); // jede Buchung sofort aufs Ayris-Konto des Spielers
 }
 const bestenTimer = new Map();
 function bestenlisteMerken(raum, id) {
@@ -400,6 +401,9 @@ module.exports = {
     CTX = ctx;
     const d = raum.daten;
     if (!d) return;
+    // vor jeder Aktion das echte Guthaben übernehmen (zwischendurch im Laden ausgegeben? zweiter Raum?): gesetzt wird nur, was wirklich da ist
+    const echt = d.konto[id] != null ? ctx.kontoSync(raum, id) : null;
+    if (echt != null && echt !== d.konto[id]) { d.konto[id] = Math.min(MAX_KONTO, echt); if (raum.spieler[id]) raum.spieler[id].punkte = d.konto[id]; }
     if (typ === "konto") {
       // Guthaben kommt vom Ayris-Konto auf dem Server (nie vom Gerät); danach bucht jede Runde direkt dorthin
       if (d.konto[id] != null || d.laedt?.[id]) return;

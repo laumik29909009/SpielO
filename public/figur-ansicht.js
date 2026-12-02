@@ -16,7 +16,7 @@
     const m = GN.meta?.figur || "aus";
     if (m === "an") return true;
     if (m !== "vorschau") return false;
-    try { return sessionStorage.getItem("vorschau") === "1" || !!GN.gott || GN.speicher("figurVorschau") === "1"; } catch { return !!GN.gott; }
+    try { return sessionStorage.getItem("vorschau") === "1" || GN.speicher("figurVorschau") === "1"; } catch { return false; }
   };
   GN.figurQualitaet = () => {
     const s = GN.speicher("grafik") || "auto";

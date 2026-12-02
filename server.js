@@ -84,118 +84,22 @@ if (DB.aktiv) {
   DB.meldungenLaden().then((l) => { if (l) { const da = new Set(MELDUNGEN.map((m) => m.zeit)); MELDUNGEN = [...MELDUNGEN, ...l.filter((m) => !da.has(m.zeit))].sort((a, b) => String(a.zeit).localeCompare(String(b.zeit))).slice(-500); } });
   DB.wachHalten();
 }
-// ---------- Spielstand (Profil) ----------
-// Gespeichert unter einem Hash des Spielstand-Codes (Supabase, sonst Datei im Temp-Ordner).
-// Ein älterer Stand (weniger XP) überschreibt nie einen neueren.
-const SPIELSTAND_DATEI = process.env.SPIELSTAND_DATEI || require("path").join(require("os").tmpdir(), "spielo-spielstaende.json");
-let SPIELSTAENDE = {};
-try { SPIELSTAENDE = JSON.parse(require("fs").readFileSync(SPIELSTAND_DATEI, "utf8")) || {}; } catch {}
-let spielstandTimer = null;
-const spielstandHash = (code) => require("crypto").createHash("sha256").update("spielo:" + code).digest("hex");
-const gueltigerCode = (c) => typeof c === "string" && /^[A-Z2-9]{12}$/.test(c);
-async function rohLaden(h) {
-  if (DB.aktiv) { const z = await DB.spielstandLaden(h); if (z) return z.daten; if (z === false) return SPIELSTAENDE[h]?.daten || null; }
-  return SPIELSTAENDE[h]?.daten || null;
+// ---------- Konten (Spielstand, Ayris, Laden, Kalender): siehe konto.js ----------
+const K = require("./konto")({ DB, FT, PROFIL_RESET, datei: process.env.SPIELSTAND_DATEI || path.join(require("os").tmpdir(), "spielo-spielstaende.json") });
+const gueltigerCode = K.gueltigerCode;
+// Bremse pro IP-Adresse: höchstens `max` Ereignisse in `ms` (zaehlen=false: nur nachsehen)
+const bremsen = new Map();
+function bremse(art, ip, max, ms, zaehlen = true) {
+  if (process.env.BREMSEN_AUS === "1") return true; // nur für Tests (rundgang.js startet viele Räume von einer Adresse)
+  const k = art + "|" + ip, jetzt = Date.now(), l = (bremsen.get(k) || []).filter((t) => t > jetzt - ms);
+  const frei = l.length < max;
+  if (frei && zaehlen) l.push(jetzt);
+  bremsen.set(k, l);
+  return frei;
 }
-// config.json "profilReset": Spielstände von vor dem Zurücksetzen gelten als nicht vorhanden
-const aktuell = (daten) => !PROFIL_RESET || daten?.reset === PROFIL_RESET;
-async function spielstandLaden(code) {
-  const daten = await rohLaden(spielstandHash(code));
-  return daten && aktuell(daten) ? daten : null;
-}
-// Besitz eines Spielers: Menge aus "kategorie:id" (Adventskalender, später Laden) – nur der Server trägt hier ein
-const besitzVon = (d) => new Set(d?.inventar || []);
-// Änderungen an einem Spielstand nacheinander ausführen (sonst überschreiben sich Casino, Laden und Upload gegenseitig)
-const sperren = new Map();
-function sperre(h, fn) { const p = (sperren.get(h) || Promise.resolve()).then(fn); sperren.set(h, p.catch(() => {})); return p; }
-const neuerStand = () => ({ v: 2, reset: PROFIL_RESET, name: "", profil: { seit: Date.now(), spiele: {}, gesamt: { gespielt: 0, siege: 0, podest: 0 }, xp: 0, erfolge: {}, letzte: [] } });
-// ---------- Ayris: das Konto liegt im Spielstand auf dem Server; das Gerät zeigt es nur an ----------
-const AYRIS_START = 1000, AYRIS_MAX = 100000000, PARTIE_MAX_TAG = 150;
-const AUFGABE_LOHN = { spiele5: 200, siege2: 250, verschieden3: 200, quiz: 250, freunde: 250, podest3: 200, casino: 150 };
-const ayrisLeer = () => ({ konto: AYRIS_START, bonusTag: null, serie: 0, gesetzt: 0, zurueck: 0, runden: 0, groesster: 0, rekord: AYRIS_START, tische: {}, verdient: { tag: null, betrag: 0 }, aufgaben: {} });
-// Spielstand eines Kontos laden (neu anlegen, wenn keiner da), fn ändert ihn, danach wird gespeichert
-function amKonto(h, fn) {
-  return sperre(h, async () => {
-    let d = await rohLaden(h);
-    if (d && (!aktuell(d) || d.konto)) d = null;
-    d ||= neuerStand();
-    d.ayris = { ...ayrisLeer(), ...(d.ayris || {}) };
-    const r = await fn(d);
-    d.ayris.konto = Math.max(0, Math.min(AYRIS_MAX, Math.floor(d.ayris.konto)));
-    d.ayris.rekord = Math.max(d.ayris.rekord || 0, d.ayris.konto);
-    await rohSpeichern(h, d);
-    return r;
-  });
-}
-async function ayrisLesen(h) { let d = await rohLaden(h); if (d && (!aktuell(d) || d.konto)) d = null; return { ...ayrisLeer(), ...(d?.ayris || {}) }; }
-const ayrisBuchen = (h, delta, stat) => amKonto(h, (d) => {
-  const a = d.ayris; a.konto += delta;
-  if (stat) { a.gesetzt += stat.gesetzt || 0; a.zurueck += stat.zurueck || 0; a.runden += stat.runden || 0; a.groesster = Math.max(a.groesster || 0, stat.groesster || 0);
-    if (stat.tisch) { const t = (a.tische[stat.tisch] ||= { runden: 0, netto: 0 }); t.runden += stat.runden || 0; t.netto += (stat.zurueck || 0) - (stat.gesetzt || 0); } }
-  return a;
-});
-// Verdienst aus normalen Partien (höchstens PARTIE_MAX_TAG pro Tag)
-const ayrisVerdienen = (h, betrag) => amKonto(h, (d) => {
-  const a = d.ayris, tag = FT.berlinTag();
-  if (a.verdient?.tag !== tag) a.verdient = { tag, betrag: 0 };
-  const plus = Math.max(0, Math.min(betrag, PARTIE_MAX_TAG - a.verdient.betrag));
-  a.verdient.betrag += plus; a.konto += plus;
-  return { plus, ayris: a };
-});
-async function spielstandSpeichern(code, daten) { return sperre(spielstandHash(code), () => spielstandSpeichernJetzt(code, daten)); }
-async function spielstandSpeichernJetzt(code, daten) {
-  const alt = await spielstandLaden(code);
-  if (alt && (alt.profil?.xp || 0) > (daten.profil?.xp || 0)) return { ok: false, veraltet: true };
-  // Besitz und Kalender kommen nie vom Gerät, sonst könnte sich jeder alles „schenken“
-  daten.inventar = alt?.inventar || []; daten.advent = alt?.advent || {}; daten.laden = alt?.laden; daten.ayris = alt?.ayris || ayrisLeer();
-  if (daten.figur) daten.figur = FT.pruefen(daten.figur, besitzVon(alt)); else delete daten.figur;
-  await rohSpeichern(spielstandHash(code), daten);
-  return { ok: true, inventar: daten.inventar, advent: daten.advent };
-}
-// Adventskalender 2026: Berliner Datum bestimmt, welche Türchen offen sind. Geöffnet werden darf 1.–24.12. und noch bis 6.1.
-function adventHeute(datumTest) {
-  const d = datumTest ? new Date(datumTest) : new Date();
-  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", year: "numeric", month: "numeric", day: "numeric" }).formatToParts(d).map((x) => [x.type, +x.value]));
-  if (p.year === 2026 && p.month === 12) return Math.min(24, p.day);
-  if (p.year === 2027 && p.month === 1 && p.day <= 6) return 24;
-  return 0; // vor dem 1. Dezember oder nach dem 6. Januar: zu
-}
-async function adventOeffnen(code, tag, datumTest) {
-  const heute = adventHeute(datumTest);
-  const eintrag = FT.ADVENT.find((a) => a.tag === tag);
-  if (!eintrag) return { ok: false, grund: "Dieses Türchen gibt es nicht." };
-  if (tag > heute) return { ok: false, grund: heute ? "Dieses Türchen ist noch zu – geduldig sein! 🎄" : "Der Adventskalender ist gerade nicht offen." };
-  return amKonto(spielstandHash(code), (d) => {
-  d.advent ||= {}; d.inventar ||= [];
-  const neu = !d.advent[tag];
-  if (neu) { d.advent[tag] = Date.now(); const k = eintrag.kat + ":" + eintrag.id; if (!d.inventar.includes(k)) d.inventar.push(k); }
-  return { ok: true, tag, neu, eintrag: { kat: eintrag.kat, id: eintrag.id, name: eintrag.name, selten: eintrag.selten || "selten" }, advent: d.advent, inventar: d.inventar, heute };
-  });
-}
-// SpielO-Laden: Preis (inkl. Tagesangebot) und Abbuchung rechnet nur der Server
-function ladenKaufen(code, kat, id) {
-  return amKonto(spielstandHash(code), (d) => {
-    d.inventar ||= [];
-    const besitz = new Set(d.inventar), preis = FT.preisHeute(kat, id, besitz), eintrag = FT.LADEN.find((x) => x.kat === kat && x.id === id);
-    if (preis == null) return { ok: false, grund: "Diesen Gegenstand gibt es nicht." };
-    if (besitz.has(kat + ":" + id)) return { ok: false, grund: "Das hast du schon.", inventar: d.inventar, ayris: d.ayris };
-    if (d.ayris.konto < preis) return { ok: false, grund: "Dafür reicht dein Ayris-Guthaben noch nicht.", ayris: d.ayris };
-    d.ayris.konto -= preis; d.inventar.push(kat + ":" + id);
-    d.laden = { ausgegeben: (d.laden?.ausgegeben || 0) + preis };
-    return { ok: true, kat, id, name: eintrag.name, preis, inventar: d.inventar, ayris: d.ayris };
-  });
-}
-// Google-Konto → Spielstand-Code (Schlüssel = Hash der Google-Konto-Nummer, keine E-Mail)
-const kontoHash = (sub) => require("crypto").createHash("sha256").update("spielo-google:" + sub).digest("hex");
-async function rohSpeichern(h, daten) {
-  SPIELSTAENDE[h] = { daten, t: Date.now() };
-  // Datei klein halten: höchstens 2000 Spielstände
-  const keys = Object.keys(SPIELSTAENDE);
-  if (keys.length > 2000) for (const k of keys.sort((a, b) => SPIELSTAENDE[a].t - SPIELSTAENDE[b].t).slice(0, keys.length - 2000)) delete SPIELSTAENDE[k];
-  clearTimeout(spielstandTimer);
-  spielstandTimer = setTimeout(() => require("fs").writeFile(SPIELSTAND_DATEI, JSON.stringify(SPIELSTAENDE), () => {}), 3000);
-  if (DB.aktiv && !(await DB.spielstandSpeichern(h, daten))) throw new Error("Datenbank hat nicht gespeichert");
-}
+setInterval(() => { const vor = Date.now() - 3600000; for (const [k, l] of bremsen) if (!l.length || l[l.length - 1] < vor) bremsen.delete(k); }, 300000).unref();
+// Letzter Eintrag = vom Render-Proxy gesetzt; den ersten kann jeder selbst mitschicken
+const ipVon = (socket) => String(socket.handshake.headers["x-forwarded-for"] || socket.handshake.address || "").split(",").pop().trim();
 
 // Casino-Bestenliste: höchstens alle 30 s frisch aus der Datenbank
 let bestenliste = { zeit: 0, liste: null };
@@ -333,8 +237,17 @@ function modul(raum) {
 const ctx = {
   sende: (raum) => sendeZustand(raum),
   // Ayris-Konto eines Spielers im Raum (null = kein Konto gemeldet)
-  kontoLaden: (raum, id) => (raum.spieler[id]?.konto ? ayrisLesen(raum.spieler[id].konto).then((a) => a.konto) : Promise.resolve(null)),
-  kontoBuchen: (raum, id, delta, stat) => { const h = raum.spieler[id]?.konto; if (h && (delta || stat)) ayrisBuchen(h, delta, stat).catch(() => {}); },
+  kontoLaden: (raum, id) => { const h = raum.spieler[id]?.konto; return h ? K.amKonto(h, (d) => d.ayris.konto) : Promise.resolve(null); },
+  // echtes Guthaben im Speicher (sofort, ohne Pause) – das Casino gleicht damit vor jeder Aktion seinen Stand ab
+  kontoSync: (raum, id) => { const h = raum.spieler[id]?.konto; return h ? K.kontoSync(h) : null; },
+  // Buchung (delta kann 0 sein, dann nur Statistik); gibt das echte Guthaben zurück (null = Konto nicht im Speicher)
+  kontoBuchen: (raum, id, delta, stat) => {
+    const h = raum.spieler[id]?.konto;
+    if (!h) return null;
+    const k = K.buchenSync(h, delta, stat);
+    if (k == null) K.buchen(h, delta, stat).catch((e) => console.error("Casino-Buchung:", e.message)); // Konto war nicht im Speicher
+    return k;
+  },
   privat: (raum, spielerId, ereignis, daten) => {
     const s = raum.spieler[spielerId];
     if (s && s.online) io.to(s.socketId).emit(ereignis, daten);
@@ -378,7 +291,7 @@ function verdienstErfassen(raum) {
     if (!s.konto) continue;
     const platz = alle.filter((o) => (o.punkte || 0) > (s.punkte || 0)).length;
     const betrag = platz === 0 && n > 1 ? 25 : platz < 3 && n > 2 ? 15 : 10;
-    ayrisVerdienen(s.konto, betrag).then((r) => { if (r.plus && s.online) io.to(s.socketId).emit("ayris", { ...r.ayris, verdient: r.plus }); }).catch(() => {});
+    K.verdienen(s.konto, betrag).then((r) => { if (r.plus && s.online) io.to(s.socketId).emit("ayris", { ...r.ayris, verdient: r.plus }); }).catch((e) => console.error("Partie-Verdienst:", e.message));
   }
 }
 function abendErfassen(raum) {
@@ -487,8 +400,6 @@ function adminPasswortOk(eingabe) {
   return a.length === b.length && require("crypto").timingSafeEqual(a, b);
 }
 // God-Mode: Schlüssel fürs eigene Gerät, aus dem Passwort abgeleitet (neues Passwort = alle God-Mode-Geräte abgemeldet)
-// God-Mode ist abgeschaltet (zu unsauber): leerer Schlüssel = niemand wird je „Gott“. Alte Fassung (HMAC aus ADMIN_PASSWORT) steht im Git-Verlauf.
-const godSchluessel = () => "";
 function adminOk(req, res) {
   const pw = process.env.ADMIN_PASSWORT;
   if (!pw) { res.status(503).json({ fehler: "Admin-Seite ist nicht eingerichtet (ADMIN_PASSWORT fehlt)." }); return false; }
@@ -550,45 +461,39 @@ app.get("/api/admin/meldungen.md", (req, res) => {
 app.get("/api/admin/konten", async (req, res) => {
   if (!adminOk(req, res)) return;
   const zeilen = new Map();
-  for (const [h, v] of Object.entries(SPIELSTAENDE)) {
+  for (const [h, v] of K.eintraege()) {
     const d = v.daten || {};
     zeilen.set(h, { schluessel: h, aktualisiert: new Date(v.t).toISOString(), name: d.name, xp: d.profil?.xp, gespielt: d.profil?.gesamt?.gespielt, siege: d.profil?.gesamt?.siege, ayris: d.ayris?.konto, reset: d.reset, konto: d.konto, code: d.code });
   }
   if (DB.aktiv) for (const z of (await DB.spielstaendeListe()) || []) if (!zeilen.has(z.schluessel) || z.aktualisiert > zeilen.get(z.schluessel).aktualisiert) zeilen.set(z.schluessel, z);
-  const google = new Set([...zeilen.values()].filter((z) => z.konto === "google" && gueltigerCode(z.code)).map((z) => spielstandHash(z.code)));
+  const google = new Set([...zeilen.values()].filter((z) => z.konto === "google" && gueltigerCode(z.code)).map((z) => K.hash(z.code)));
   const konten = [...zeilen.values()].filter((z) => z.konto !== "google")
-    .map(({ code, konto, ...z }) => ({ ...z, google: google.has(z.schluessel), alt: !aktuell(z) })) // Code nie an die Seite schicken
+    .map(({ code, konto, ...z }) => ({ ...z, google: google.has(z.schluessel), alt: !K.aktuell(z) })) // Code nie an die Seite schicken
     .sort((a, b) => String(b.aktualisiert).localeCompare(String(a.aktualisiert)));
   res.set("Cache-Control", "no-store").json({ konten, googleKonten: google.size });
 });
 app.get("/api/admin/konto/:hash", async (req, res) => {
   if (!adminOk(req, res)) return;
-  const d = await rohLaden(String(req.params.hash));
+  const d = await K.laden(String(req.params.hash));
   if (!d || d.konto) return res.status(404).json({ fehler: "Spielstand nicht gefunden." });
   res.set("Cache-Control", "no-store").json(d);
 });
 app.delete("/api/admin/konto/:hash", async (req, res) => {
   if (!adminOk(req, res)) return;
-  const h = String(req.params.hash);
-  delete SPIELSTAENDE[h];
-  clearTimeout(spielstandTimer);
-  spielstandTimer = setTimeout(() => require("fs").writeFile(SPIELSTAND_DATEI, JSON.stringify(SPIELSTAENDE), () => {}), 1000);
-  if (DB.aktiv) await DB.spielstandLoeschen(h);
+  await K.loeschen(String(req.params.hash));
   res.json({ ok: true });
 });
 // Teile verschenken (Admin): { teile: ["hut:tanne"] } oder { alle: true } = alle Advent-Teile
 app.post("/api/admin/konto/:hash/geschenk", express.json(), async (req, res) => {
   if (!adminOk(req, res)) return;
-  const h = String(req.params.hash), d = await rohLaden(h);
+  const h = String(req.params.hash), d = await K.laden(h);
   if (!d || d.konto) return res.status(404).json({ fehler: "Spielstand nicht gefunden." });
   const alle = FT.ADVENT.map((a) => a.kat + ":" + a.id);
   const neu = req.body?.alle ? alle : (Array.isArray(req.body?.teile) ? req.body.teile.map(String).filter((t) => alle.includes(t)) : []);
   if (!neu.length) return res.status(400).json({ fehler: "Kein gültiges Teil (Format kategorie:id, z. B. hut:tanne)." });
-  d.inventar = [...new Set([...(d.inventar || []), ...neu])];
-  await rohSpeichern(h, d);
-  res.json({ ok: true, inventar: d.inventar });
+  K.setzen(h, { ...d, inventar: [...new Set([...(d.inventar || []), ...neu])] });
+  res.json({ ok: true, inventar: [...new Set([...(d.inventar || []), ...neu])] });
 });
-// God-Mode-Schlüssel für dieses Gerät abholen
 app.post("/api/admin/raumSchliessen", express.json(), (req, res) => {
   if (!adminOk(req, res)) return;
   const r = raeume[String(req.body?.code || "")];
@@ -690,23 +595,23 @@ io.on("connection", (socket) => {
   auf("spielstandSpeichern", (x) => {
     const code = x?.code, daten = x?.daten;
     if (!gueltigerCode(code) || !daten || typeof daten !== "object") return;
-    if (!aktuell(daten)) return socket.emit("spielstand", { ok: false, grund: "alt" }); // Seite von vor dem Zurücksetzen
+    if (!K.aktuell(daten)) return socket.emit("spielstand", { ok: false, grund: "alt" }); // Seite von vor dem Zurücksetzen
     if (Date.now() - spielstandZeit < 4000) return socket.emit("spielstand", { ok: false, grund: "zu schnell" });
     spielstandZeit = Date.now();
     let text = "";
     try { text = JSON.stringify(daten); } catch { return; }
     if (text.length > 120000) return socket.emit("spielstand", { ok: false, grund: "zu groß" });
-    spielstandSpeichern(code, JSON.parse(text)).then((r) => socket.emit("spielstand", r)).catch(() => socket.emit("spielstand", { ok: false }));
+    K.hochladen(code, JSON.parse(text)).then((r) => socket.emit("spielstand", r)).catch((e) => { console.error("Spielstand speichern:", e.message); socket.emit("spielstand", { ok: false }); });
   });
   // Figürle: eigene Figur im Raum setzen (geprüft gegen den Besitz aus dem Spielstand) · Adventskalender
-  let figurZeit = 0, adventZeit = 0, istGott = false;
+  let figurZeit = 0, adventZeit = 0;
   auf("figurSetzen", async (x) => {
     if (!meinRaum || !meinRaum.spieler[meineId] || !x || typeof x !== "object") return;
     if (Date.now() - figurZeit < 1000) return; figurZeit = Date.now();
     const sp = meinRaum.spieler[meineId];
     let besitz = new Set();
-    if (gueltigerCode(x.code)) { try { besitz = besitzVon(await spielstandLaden(x.code)); } catch {} }
-    if (!x.figur) sp.figur = null; else sp.figur = FT.pruefen(x.figur, istGott ? { has: () => true } : besitz);
+    if (gueltigerCode(x.code)) { try { besitz = K.besitzVon(await K.ladenCode(x.code)); } catch (e) { console.error("Besitz laden:", e.message); } }
+    if (!x.figur) sp.figur = null; else sp.figur = FT.pruefen(x.figur, besitz);
     if (meinRaum.spieler[meineId] === sp) sendeZustand(meinRaum);
   });
   // Geste (nur die Grundgesten) an alle im Raum; Absender-Kennung = öffentliche Spieler-Nummer wie im Zustand
@@ -716,77 +621,69 @@ io.on("connection", (socket) => {
   auf("figurGeste", async (x) => {
     if (!meinRaum || !meinRaum.spieler[meineId] || !(GESTEN_OK.has(x?.name) || GESTEN_ADVENT.has(x?.name))) return;
     if (Date.now() - gesteZeit < 700) return; gesteZeit = Date.now();
-    if (GESTEN_ADVENT.has(x.name) && !istGott) {
+    if (GESTEN_ADVENT.has(x.name)) {
       let hat = false;
-      if (gueltigerCode(x.code)) { try { hat = besitzVon(await spielstandLaden(x.code)).has("geste:" + x.name); } catch {} }
+      if (gueltigerCode(x.code)) { try { hat = K.besitzVon(await K.ladenCode(x.code)).has("geste:" + x.name); } catch (e) { console.error("Geste prüfen:", e.message); } }
       if (!hat) return;
     }
     if (meinRaum) io.to(meinRaum.code).emit("figurGeste", { id: meineId, name: x.name });
   });
-  // Ayris-Konto dieses Spielers (Hash des Spielstand-Codes; der Code selbst bleibt auf dem Gerät)
-  let meinKonto = null, ayrisZeit = 0;
-  auf("kontoMelden", (x) => {
+  // ---------- Ayris-Konto dieses Spielers (liegt auf dem Server; Schlüssel = Hash des Spielstand-Codes) ----------
+  const ip = ipVon(socket);
+  let ayrisZeit = 0, standZeit = 0, kaufZeit = 0;
+  const aufA = (ereignis, fn) => auf(ereignis, (x) => { Promise.resolve(fn(x)).catch((e) => console.error(`Fehler bei "${ereignis}":`, e.message)); });
+  // Konto sicherstellen: bestehende laden wie immer, neue sind begrenzt (pro IP 30 je Stunde)
+  const kontoSicher = async (h) => {
+    if (await K.existiert(h)) return true;
+    if (!bremse("konto", ip, 30, 3600000)) { socket.emit("fehler", "Von dieser Adresse wurden gerade sehr viele neue Konten angelegt. Bitte später noch einmal."); return false; }
+    await K.amKonto(h, () => 0);
+    return true;
+  };
+  const ayrisSenden = async (h, zusatz = {}) => socket.emit("ayris", { ...(await K.ayrisLesen(h)), ...zusatz });
+  aufA("kontoMelden", async (x) => {
     if (!gueltigerCode(x?.code)) return;
-    meinKonto = spielstandHash(x.code);
-    if (meinRaum?.spieler[meineId]) meinRaum.spieler[meineId].konto = meinKonto;
+    const h = K.hash(x.code);
+    if (!(await kontoSicher(h))) return;
+    if (meinRaum?.spieler[meineId]) meinRaum.spieler[meineId].konto = h;
   });
-  auf("ayrisStand", (x) => { if (gueltigerCode(x?.code)) ayrisLesen(spielstandHash(x.code)).then((a) => socket.emit("ayris", a)).catch(() => {}); });
-  auf("ayrisBonus", (x) => {
+  aufA("ayrisStand", async (x) => {
+    if (!gueltigerCode(x?.code) || Date.now() - standZeit < 1000) return; standZeit = Date.now();
+    await ayrisSenden(K.hash(x.code));
+  });
+  aufA("ayrisBonus", async (x) => {
     if (!gueltigerCode(x?.code) || Date.now() - ayrisZeit < 800) return; ayrisZeit = Date.now();
-    amKonto(spielstandHash(x.code), (d) => {
-      const a = d.ayris, tag = FT.berlinTag();
-      if (a.bonusTag === tag) return 0;
-      const betrag = 200 + 50 * Math.min(6, a.serie);
-      a.serie = Math.min(99, a.serie + 1); a.bonusTag = tag; a.konto += betrag;
-      return betrag;
-    }).then((betrag) => ayrisLesen(spielstandHash(x.code)).then((a) => socket.emit("ayris", { ...a, bonus: betrag }))).catch(() => {});
+    const h = K.hash(x.code);
+    if (!(await kontoSicher(h))) return;
+    const bonus = await K.bonusHolen(h);
+    await ayrisSenden(h, { bonus });
   });
-  // Wochen-Aufgaben: fester Lohn je Aufgabe, jede höchstens einmal pro Woche, höchstens 3 pro Woche
-  // shortcut: ob die Aufgabe erfüllt ist, prüft noch das Gerät (Statistik liegt dort) – Lohn ist dadurch gedeckelt; später Statistik auf den Server
-  auf("ayrisAufgabe", (x) => {
-    if (!gueltigerCode(x?.code) || !AUFGABE_LOHN[x.aufgabe] || typeof x.woche !== "string" || x.woche.length > 12 || Date.now() - ayrisZeit < 800) return; ayrisZeit = Date.now();
-    amKonto(spielstandHash(x.code), (d) => {
-      const a = d.ayris, l = (a.aufgaben[x.woche] ||= []);
-      for (const w of Object.keys(a.aufgaben)) if (w !== x.woche) delete a.aufgaben[w];
-      if (l.includes(x.aufgabe) || l.length >= 3) return 0;
-      l.push(x.aufgabe); a.konto += AUFGABE_LOHN[x.aufgabe];
-      return AUFGABE_LOHN[x.aufgabe];
-    }).then((lohn) => ayrisLesen(spielstandHash(x.code)).then((a) => socket.emit("ayris", { ...a, lohn }))).catch(() => {});
+  // Wochen-Aufgaben: Woche und Lohn bestimmt der Server (nie das Gerät), siehe konto.js
+  aufA("ayrisAufgabe", async (x) => {
+    if (!gueltigerCode(x?.code) || typeof x.aufgabe !== "string" || Date.now() - ayrisZeit < 800) return; ayrisZeit = Date.now();
+    const h = K.hash(x.code);
+    if (!(await kontoSicher(h))) return;
+    const lohn = await K.aufgabeHolen(h, x.aufgabe);
+    await ayrisSenden(h, { lohn });
   });
-  let kaufZeit = 0;
-  auf("kaufen", (x) => {
+  aufA("kaufen", async (x) => {
     if (!gueltigerCode(x?.code) || typeof x.kat !== "string" || typeof x.id !== "string") return;
     if (Date.now() - kaufZeit < 500) return; kaufZeit = Date.now();
-    ladenKaufen(x.code, x.kat, x.id).then((r) => socket.emit("kaufErgebnis", r)).catch(() => socket.emit("kaufErgebnis", { ok: false, grund: "Gerade nicht erreichbar." }));
+    try {
+      const h = K.hash(x.code);
+      if (!(await kontoSicher(h))) return socket.emit("kaufErgebnis", { ok: false, grund: "Gerade nicht möglich." });
+      socket.emit("kaufErgebnis", await K.ladenKaufen(x.code, x.kat, x.id));
+    } catch (e) { console.error("Kauf:", e.message); socket.emit("kaufErgebnis", { ok: false, grund: "Gerade nicht erreichbar." }); }
   });
-  auf("adventStand", (x) => {
+  aufA("adventStand", async (x) => {
     if (!gueltigerCode(x?.code)) return;
-    rohLaden(spielstandHash(x.code)).then((d) => socket.emit("adventStand", { heute: adventHeute(istGott ? x.datum : null), advent: (d && aktuell(d) && d.advent) || {}, inventar: (d && aktuell(d) && d.inventar) || [] })).catch(() => {});
+    const d = await K.laden(K.hash(x.code));
+    socket.emit("adventStand", { heute: FT.adventHeute(), advent: (d && K.aktuell(d) && d.advent) || {}, inventar: (d && K.aktuell(d) && d.inventar) || [] });
   });
-  auf("adventOeffnen", (x) => {
+  aufA("adventOeffnen", async (x) => {
     if (!gueltigerCode(x?.code) || !Number.isInteger(x.tag)) return;
     if (Date.now() - adventZeit < 600) return; adventZeit = Date.now();
-    adventOeffnen(x.code, x.tag, istGott ? x.datum : null).then((r) => socket.emit("adventErgebnis", r)).catch(() => socket.emit("adventErgebnis", { ok: false, grund: "Gerade nicht erreichbar." }));
-  });
-  // God-Mode (Admin spielt mit): Zustand einsehen, Spiel sofort beenden, Turbo-Tempo
-  let godVersuche = 0;
-  auf("godmode", (x) => {
-    if (++godVersuche > 5) return;
-    const s = godSchluessel(), a = Buffer.from(String(x?.schluessel || "")), b = Buffer.from(s);
-    istGott = !!s && a.length === b.length && require("crypto").timingSafeEqual(a, b);
-    socket.emit("godmode", istGott);
-  });
-  auf("god", (x) => {
-    if (!istGott || !x || typeof x !== "object") return;
-    const r = meinRaum;
-    if (x.befehl === "zustand") {
-      let text = "";
-      try { text = JSON.stringify(r ? { code: r.code, spiel: r.spiel, phase: r.phase, tempo: r.tempo, einstellungen: r.einstellungen?.[r.spiel], daten: r.daten } : null, (k, v) => (v?.constructor?.name === "Timeout" ? undefined : v instanceof Set ? [...v] : v instanceof Map ? Object.fromEntries(v) : v), 1); } catch (e) { text = "Nicht lesbar: " + e.message; }
-      return socket.emit("godZustand", text.slice(0, 400000));
-    }
-    if (!r) return;
-    if (x.befehl === "lobby" && r.phase !== "lobby") { zurLobby(r); sendeZustand(r); }
-    if (x.befehl === "tempo" && ["turbo", "flott", "normal", "gemuetlich"].includes(x.wert)) { r.tempo = x.wert; sendeZustand(r); }
+    try { socket.emit("adventErgebnis", await K.adventOeffnen(x.code, x.tag)); }
+    catch (e) { console.error("Kalender:", e.message); socket.emit("adventErgebnis", { ok: false, grund: "Gerade nicht erreichbar." }); }
   });
 
   // „Mit Google anmelden“: Google-Konto verknüpft genau einen Spielstand-Code
@@ -794,11 +691,11 @@ io.on("connection", (socket) => {
   auf("googleAnmelden", (x) => {
     if (++googleVersuche > 10) return socket.emit("googleAngemeldet", { ok: false, grund: "Zu viele Versuche. Bitte Seite neu laden." });
     tokenPruefen(x?.token, GOOGLE_CLIENT_ID).then(async ({ sub, name }) => {
-      const h = kontoHash(sub);
-      const konto = await rohLaden(h);
+      const h = K.googleHash(sub);
+      const konto = await K.laden(h);
       if (konto && gueltigerCode(konto.code)) return socket.emit("googleAngemeldet", { ok: true, code: konto.code, neu: false, name });
       if (!gueltigerCode(x?.code)) return socket.emit("googleAngemeldet", { ok: false, grund: "Ungültiger Spielstand." });
-      await rohSpeichern(h, { konto: "google", code: x.code, seit: new Date().toISOString() });
+      await K.speichernSofort(h, { konto: "google", code: x.code, seit: new Date().toISOString() });
       socket.emit("googleAngemeldet", { ok: true, code: x.code, neu: true, name });
     }).catch((e) => socket.emit("googleAngemeldet", { ok: false, grund: /erreichbar|fetch/i.test(e.message) ? "Google ist gerade nicht erreichbar." : "Anmeldung hat nicht geklappt." }));
   });
@@ -806,7 +703,7 @@ io.on("connection", (socket) => {
     const code = x?.code;
     if (!gueltigerCode(code)) return socket.emit("spielstandGeladen", { ok: false, grund: "Der Code hat 12 Zeichen (Buchstaben und Ziffern)." });
     if (++spielstandLadeZahl > 20) return socket.emit("spielstandGeladen", { ok: false, grund: "Zu viele Versuche. Bitte später noch einmal." });
-    spielstandLaden(code).then((daten) => socket.emit("spielstandGeladen", daten ? { ok: true, daten } : { ok: false, grund: "Zu diesem Code gibt es keinen Spielstand." }))
+    K.ladenCode(code).then((daten) => socket.emit("spielstandGeladen", daten ? { ok: true, daten } : { ok: false, grund: "Zu diesem Code gibt es keinen Spielstand." }))
       .catch(() => socket.emit("spielstandGeladen", { ok: false, grund: "Gerade nicht erreichbar." }));
   });
   auf("casinoBestenliste", () => {
@@ -817,6 +714,7 @@ io.on("connection", (socket) => {
   });
 
   auf("raumErstellen", (d) => {
+    if (!bremse("raum", ip, 5, 60000)) return socket.emit("fehler", "Zu viele neue Räume. Bitte kurz warten.");
     let { name, spielerId, spiel, vorschau, schluessel } = daten(d);
     name = String(name || "").trim().slice(0, 16);
     spielerId = saubereId(spielerId);
@@ -843,9 +741,11 @@ io.on("connection", (socket) => {
     code = String(code || "").trim().toUpperCase().slice(0, 4);
     name = String(name || "").trim().slice(0, 16);
     spielerId = saubereId(spielerId);
+    // Nur falsche Codes zählen (30 pro Minute und IP): so lässt sich kein privater Raum durch Probieren finden, Schulklassen stören sich nicht
+    if (!bremse("beitritt", ip, 30, 60000, false)) return socket.emit("abgelehnt", "Zu viele Versuche. Bitte kurz warten.");
     const raum = Object.hasOwn(raeume, code) ? raeume[code] : null;
     // "abgelehnt": der Browser setzt sich zurück auf die Startseite (statt eingefroren stehen zu bleiben)
-    if (!raum) return socket.emit("abgelehnt", `Raum "${code}" gibt es nicht (mehr).`);
+    if (!raum) { bremse("beitritt", ip, 30, 60000); return socket.emit("abgelehnt", `Raum "${code}" gibt es nicht (mehr).`); }
     if (!spielerId || !gueltigerSchluessel(schluessel)) return socket.emit("abgelehnt", "Bitte lade die Seite neu.");
     if (raum.spieler[spielerId] && raum.spieler[spielerId].schluessel !== schluessel) return socket.emit("abgelehnt", "Dieser Platz gehört jemand anderem.");
     if (raum.gesperrt?.[spielerId] > Date.now()) return socket.emit("abgelehnt", "Der Host hat dich aus diesem Raum entfernt.");
@@ -1074,6 +974,10 @@ io.on("connection", (socket) => {
     sendeZustand(raum);
   }
 });
+
+// Render beendet den Server bei Deploy oder Schlaf mit SIGTERM: offene Konten vorher in die Datenbank schreiben
+let beendet = false;
+for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => { if (beendet) return; beendet = true; K.alleSchreiben().catch((e) => console.error("Beim Beenden:", e.message)).finally(() => process.exit(0)); });
 
 // Sicherheitsnetz: Ein Fehler darf nie den ganzen Server (und alle Räume) beenden
 process.on("uncaughtException", (err) => console.error("Unerwarteter Fehler:", err));
