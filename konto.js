@@ -165,7 +165,7 @@ module.exports = function konten({ DB, FT, PROFIL_RESET, datei }) {
     await laden(h);
     const alt = STAENDE[h]?.daten, vorhanden = alt && aktuell(alt) && !alt.konto ? alt : null;
     if (vorhanden && (vorhanden.profil?.xp || 0) > (daten.profil?.xp || 0)) return { ok: false, veraltet: true };
-    daten.inventar = vorhanden?.inventar || []; daten.advent = vorhanden?.advent || {}; daten.laden = vorhanden?.laden; daten.ayris = vorhanden?.ayris || ayrisLeer();
+    daten.inventar = vorhanden?.inventar || []; daten.advent = vorhanden?.advent || {}; daten.laden = vorhanden?.laden; daten.stimme = vorhanden?.stimme; daten.ayris = vorhanden?.ayris || ayrisLeer();
     if (daten.figur) daten.figur = FT.pruefen(daten.figur, besitzVon(vorhanden)); else delete daten.figur;
     setzen(h, daten);
     return { ok: true, inventar: daten.inventar, advent: daten.advent };

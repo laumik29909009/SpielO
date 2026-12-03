@@ -44,7 +44,7 @@ const server = http.createServer(app);
 const io = new Server(server, { pingInterval: 25000, pingTimeout: 20000 });
 // Wartungsmodus: in config.json "wartung": true setzen → alle sehen nur die Wartungsseite
 // Was auf der Wartungsseite steht, kommt aus config.json ("wartungInfo")
-const { wartung: WARTUNG, wartungInfo: INFO = {}, imAufbau: IM_AUFBAU = [], beta: BETA = [], patch: PATCH = null, musikAus: MUSIK_AUS = [], spende: SPENDE = null, demnaechst: DEMNAECHST = null, profilReset: PROFIL_RESET = null, figur: FIGUR_MODUS = "aus" } = require("./config.json");
+const { wartung: WARTUNG, wartungInfo: INFO = {}, imAufbau: IM_AUFBAU = [], beta: BETA = [], patch: PATCH = null, musikAus: MUSIK_AUS = [], spende: SPENDE = null, demnaechst: DEMNAECHST = null, profilReset: PROFIL_RESET = null, figur: FIGUR_MODUS = "aus", abstimmung: ABST = null } = require("./config.json");
 
 // Beliebtheit: Wie oft wurde jedes Spiel gestartet? (für die Reihenfolge auf der Startseite)
 // Gespeichert in einer Datei; auf dem kostenlosen Render-Server geht sie bei einem Neustart verloren.
@@ -100,6 +100,26 @@ function bremse(art, ip, max, ms, zaehlen = true) {
 setInterval(() => { const vor = Date.now() - 3600000; for (const [k, l] of bremsen) if (!l.length || l[l.length - 1] < vor) bremsen.delete(k); }, 300000).unref();
 // Letzter Eintrag = vom Render-Proxy gesetzt; den ersten kann jeder selbst mitschicken
 const ipVon = (socket) => String(socket.handshake.headers["x-forwarded-for"] || socket.handshake.address || "").split(",").pop().trim();
+
+// ---------- Abstimmung „Was soll als Nächstes kommen?“ (config.json "abstimmung") ----------
+// Eine Stimme pro Konto (steht im Spielstand als "runde|wahl"); gezählt wird aus der Datenbank-Liste, Speicher geht vor.
+let stimmenCache = { t: 0, z: null };
+async function stimmenZaehlen() {
+  if (stimmenCache.z && Date.now() - stimmenCache.t < 20000) return stimmenCache.z;
+  const proKonto = new Map();
+  if (DB.aktiv) for (const z of (await DB.spielstaendeListe()) || []) if (z.stimme && (!PROFIL_RESET || z.reset === PROFIL_RESET)) proKonto.set(z.schluessel, z.stimme);
+  for (const [h, v] of K.eintraege()) { const s = v.daten?.stimme; if (s && K.aktuell(v.daten)) proKonto.set(h, s); else proKonto.delete(h); }
+  const z = Object.fromEntries(ABST.optionen.map((o) => [o.id, 0]));
+  for (const s of proKonto.values()) { const [runde, wahl] = String(s).split("|"); if (runde === ABST.id && wahl in z) z[wahl]++; }
+  stimmenCache = { t: Date.now(), z };
+  return z;
+}
+// Ergebnis nur für Leute, die schon abgestimmt haben (so beeinflusst es die Wahl nicht)
+async function abstimmungAnsicht(meine) {
+  const z = meine ? await stimmenZaehlen() : null;
+  return { id: ABST.id, titel: ABST.titel, text: ABST.text, meine: meine || null, gesamt: z ? Object.values(z).reduce((a, b) => a + b, 0) : null,
+    optionen: ABST.optionen.map((o) => ({ id: o.id, icon: o.icon, titel: o.titel, text: o.text, stimmen: z ? z[o.id] : null })) };
+}
 
 // Casino-Bestenliste: höchstens alle 30 s frisch aus der Datenbank
 let bestenliste = { zeit: 0, liste: null };
@@ -684,6 +704,21 @@ io.on("connection", (socket) => {
       if (!(await kontoSicher(h))) return socket.emit("kaufErgebnis", { ok: false, grund: "Gerade nicht möglich." });
       socket.emit("kaufErgebnis", await K.ladenKaufen(x.code, x.kat, x.id));
     } catch (e) { console.error("Kauf:", e.message); socket.emit("kaufErgebnis", { ok: false, grund: "Gerade nicht erreichbar." }); }
+  });
+  let abstZeit = 0;
+  aufA("abstimmungHolen", async (x) => {
+    if (!ABST || Date.now() - abstZeit < 1000) return; abstZeit = Date.now();
+    let meine = null;
+    if (gueltigerCode(x?.code)) { const d = await K.laden(K.hash(x.code)); const [runde, wahl] = String((d && K.aktuell(d) && d.stimme) || "").split("|"); if (runde === ABST.id) meine = wahl; }
+    socket.emit("abstimmung", await abstimmungAnsicht(meine));
+  });
+  aufA("abstimmen", async (x) => {
+    if (!ABST || !gueltigerCode(x?.code) || !ABST.optionen.some((o) => o.id === x.wahl) || Date.now() - abstZeit < 1000) return; abstZeit = Date.now();
+    const h = K.hash(x.code);
+    if (!(await kontoSicher(h))) return;
+    await K.amKonto(h, (d) => { d.stimme = ABST.id + "|" + x.wahl; });
+    stimmenCache.t = 0;
+    socket.emit("abstimmung", await abstimmungAnsicht(x.wahl));
   });
   aufA("adventStand", async (x) => {
     if (!gueltigerCode(x?.code)) return;

@@ -1788,3 +1788,19 @@ html[data-kontrast="an"] .leise { opacity: 1; }
   .topbar .raum-chip { padding-inline: 8px; letter-spacing: 0.04em; font-size: 0.85rem; }
   .topbar .spielo-logo.klein { font-size: 0.8em; }
 }
+
+/* Abstimmung auf der Startseite */
+.abst-karte { margin: 12px 0; padding: 14px; border-radius: 16px; background: var(--flaeche); border: 1px solid var(--rand-stark); }
+.abst-karte h2 { margin: 0 0 4px; font-size: 1.15rem; }
+.abst-karte > p { margin: 0 0 10px; opacity: .8; font-size: .88rem; }
+.abst-liste { display: grid; gap: 8px; }
+.abst-opt { position: relative; overflow: hidden; display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; align-items: center; text-align: left; width: 100%; padding: 10px 12px; border-radius: 12px; cursor: pointer;
+  background: var(--flaeche-2); color: var(--text); border: 2px solid transparent; font: inherit; }
+.abst-opt:hover { border-color: var(--rand-stark); }
+.abst-opt.meine { border-color: var(--erfolg); }
+.abst-opt .ab-icon { font-size: 1.5rem; grid-row: span 2; }
+.abst-opt b { font-size: .98rem; } .abst-opt small { opacity: .75; grid-column: 2; }
+.abst-opt .ab-zahl { grid-row: span 2; font-weight: 800; white-space: nowrap; }
+.abst-opt .ab-balken { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--hinweis) 22%, transparent); z-index: 0; transition: width .5s; }
+.abst-opt > *:not(.ab-balken) { position: relative; z-index: 1; }
+.abst-fuss { margin-top: 8px; font-size: .8rem; opacity: .75; }

@@ -88,5 +88,30 @@
   },
   "profilReset": "2026-12-01-ayris",
   "googleClientId": "448141269202-18fgqgvm8ko89g96dqkmui62rmiunnef.apps.googleusercontent.com",
-  "figur": "an"
+  "figur": "an",
+  "abstimmung": {
+    "id": "2026-12-naechstes",
+    "titel": "Was soll als Nächstes kommen?",
+    "text": "Stimm ab – du kannst deine Wahl jederzeit ändern. Das Ergebnis siehst du nach deiner Stimme.",
+    "optionen": [
+      {
+        "id": "figuerle",
+        "icon": "🧍",
+        "titel": "Figürle: Rework & Ausbau",
+        "text": "Noch schönere Figuren, mehr Teile und Gesten"
+      },
+      {
+        "id": "spiele",
+        "icon": "🎮",
+        "titel": "Neue Spiele",
+        "text": "Mehr Spiele für dich und deine Freunde"
+      },
+      {
+        "id": "lobby",
+        "icon": "🏠",
+        "titel": "Interaktive Lobby",
+        "text": "Gemeinsam in der Lobby herumlaufen und Mini-Spiele"
+      }
+    ]
+  }
 }

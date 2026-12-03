@@ -550,6 +550,7 @@ function zeigeStart() {
   bibliothekBinden($(".regal-bereich"));
   $("#allgemeinMelden").onclick = () => { Ton.klick(); GN.fehlerMelden("allgemein"); };
   GN.startErgaenzen?.($("#startExtra"));
+  GN.abstimmungZeigen?.($("#startExtra"));
   // Raumliste: offene Räume, alle 8 Sekunden neu, solange die Startseite offen ist
   const listeHolen = () => { if (GN.ansicht === "start" && $("#raumListeInhalt")) socket.emit("raumliste"); };
   listeHolen();
