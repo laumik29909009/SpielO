@@ -483,6 +483,17 @@ app.delete("/api/admin/konto/:hash", async (req, res) => {
   await K.loeschen(String(req.params.hash));
   res.json({ ok: true });
 });
+// Rettung: Stand von Konto A komplett in Konto B kopieren (z. B. wenn das Google-Konto an einem leeren Stand hängt). A bleibt unverändert.
+app.post("/api/admin/konto/:ziel/uebernehmen", express.json(), async (req, res) => {
+  if (!adminOk(req, res)) return;
+  const ziel = String(req.params.ziel), von = String(req.body?.von || "");
+  if (!/^[a-f0-9]{64}$/.test(ziel) || !/^[a-f0-9]{64}$/.test(von) || ziel === von) return res.status(400).json({ fehler: "Ungültige Schlüssel." });
+  const [quelle, alt] = [await K.laden(von), await K.laden(ziel)];
+  if (!quelle || quelle.konto || !alt || alt.konto) return res.status(404).json({ fehler: "Spielstand nicht gefunden." });
+  if ((alt.profil?.xp || 0) > (quelle.profil?.xp || 0) && !req.body?.erzwingen) return res.status(409).json({ fehler: `Das Ziel hat mehr XP (${alt.profil.xp}) als die Quelle (${quelle.profil?.xp || 0}). Mit „erzwingen“ trotzdem kopieren.` });
+  K.setzen(ziel, { ...structuredClone(quelle), reset: alt.reset });
+  res.json({ ok: true });
+});
 // Teile verschenken (Admin): { teile: ["hut:tanne"] } oder { alle: true } = alle Advent-Teile
 app.post("/api/admin/konto/:hash/geschenk", express.json(), async (req, res) => {
   if (!adminOk(req, res)) return;

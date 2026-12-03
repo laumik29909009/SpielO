@@ -65,6 +65,9 @@ und nur allgemein (Zustand sehen, beenden, Turbo); Spielstände anderer kann man
 - **Farben:** npm `open-color`, `@radix-ui/colors` (abgestimmte Skalen mit Hell/Dunkel), Lospec-Paletten.
 - **Geräusche:** OpenGameArt CC0 („54 Casino Sound Effects – Cards, Dice, Chips“ = Kenney Casino, schon eingebaut: Ton.karte/austeilen/mischen/chip/wuerfel; „Playing card sounds“, „Card game sounds“, „Interface sounds“, „50 RPG sound effects“, „85 short music jingles“). Freesound braucht einen API-Schlüssel; Pixabay/Sonniss gesperrt.
 
+## Google-Anmeldung: Konto hing am leeren Stand (03.12.2026)
+Befund (Admin-Liste): Das Google-Konto „Laurin“ war mit einem leeren Stand (0 XP) verknüpft, der echte PC-Stand (465 XP, 8 Spiele) hing an einem anderen Code. Wahrscheinliche Ursache: Früher hielt `rohLaden` einen Datenbank-Fehler für „kein Eintrag“, ein Google-Login in dem Moment verknüpfte das Konto neu mit dem Code des Geräts. Seit `konto.js` (02.12.) bricht der Login bei Datenbank-Fehlern ab, statt neu zu verknüpfen. Dazu: Nach dem Anmelden holt das Gerät jetzt sofort Ayris/Laden des neuen Codes, und der Admin kann einen Stand in ein anderes Konto kopieren (📥 im Konto-Fenster).
+
 ## Audit 02.12.2026: Funde 1–11 behoben
 Wochen-Aufgaben (Woche vom Server, 3 pro Woche), Casino/Laden-Abgleich (Konto im Speicher ist die Wahrheit), Datenbank-Last (Schreiben gebündelt, Datei nur ohne Datenbank), Fehler im Log statt still, IP-Bremsen (Raum-Codes, Räume, neue Konten), Tests (`npm test`), `konto.js` ausgelagert, God-Mode-Reste entfernt, Kalender-Regel nur noch in `figur-teile.js`. Ein Tages-Limit von 400 Д für Aufgaben gibt es nicht: Server-Woche + 3 Aufgaben (≤ 750 Д/Woche) schützen genug, ein Tageslimit würde ehrliche Spieler bestrafen.
 **Offen:** Statistik (Aufgaben „Spiele 5 Partien“ …) auf den Server verlegen, damit auch die Erfüllung geprüft wird; `public/god.js` (löscht alte Schlüssel) nach einigen Wochen streichen.

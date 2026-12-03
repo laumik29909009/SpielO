@@ -345,6 +345,7 @@
     GN.speicher("spielstandCode", code);
     GN.speicher("konto", JSON.stringify({ art: "google", name: r.name || "", seit: Date.now() }));
     sicherStatus = "";
+    GN.ayris?.holen?.(); // neuer Code = neues Konto: Guthaben, Laden und Casino sofort auf das Google-Konto umstellen
     GN.toast(`✅ Angemeldet${r.name ? ` als ${r.name}` : ""} – dein Spielstand ist jetzt mit deinem Google-Konto verbunden.`);
     if ($("#profilFenster")?.open) fenster();
   }

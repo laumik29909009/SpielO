@@ -83,13 +83,22 @@
       <table><tr><th>Spiel</th><th>Gespielt</th><th>Siege</th></tr>${spiele.map(([id, s]) => `<tr><td>${esc(titel(id))}</td><td>${zahl(s.gespielt)}</td><td>${zahl(s.siege)}</td></tr>`).join("") || '<tr><td colspan="3" class="leise">Noch nichts gespielt</td></tr>'}</table>
       <details style="margin-top:10px"><summary class="leise">Rohdaten</summary><pre>${esc(JSON.stringify(d, null, 1))}</pre></details>
       <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><input id="gTeil" placeholder="Teil, z. B. hut:tanne" style="flex:1;min-width:140px"><button data-schenken>🎁 Schenken</button><button data-schenken-alle>🎄 Alle Advent-Teile</button></div>
-      <div style="display:flex;justify-content:space-between;margin-top:12px"><button class="rot" data-loeschen>🗑 Spielstand löschen</button><button data-zu>Schließen</button></div>`;
+      <div style="display:flex;justify-content:space-between;margin-top:12px"><button class="klein" data-kopieren>📥 In anderes Konto kopieren</button><button class="rot" data-loeschen>🗑 Spielstand löschen</button><button data-zu>Schließen</button></div>`;
     document.body.appendChild(f);
     f.querySelectorAll("[data-zu]").forEach((b) => (b.onclick = () => f.close()));
     f.onclose = () => f.remove();
     const schenken = async (body) => { try { const r = await api("/api/admin/konto/" + h + "/geschenk", { method: "POST", body: JSON.stringify(body) }); alert("Geschenkt. Inventar: " + r.inventar.length + " Teile."); } catch (e) { alert(e.message); } };
     f.querySelector("[data-schenken]").onclick = () => schenken({ teile: [f.querySelector("#gTeil").value.trim()] });
     f.querySelector("[data-schenken-alle]").onclick = () => schenken({ alle: true });
+    f.querySelector("[data-kopieren]").onclick = async () => {
+      const andere = (konten?.konten || []).filter((x) => x.schluessel !== h);
+      if (!andere.length) return alert("Keine anderen Konten in der Liste.");
+      const nr = prompt(`Diesen Stand in welches Konto kopieren? (überschreibt es)\n\n${andere.map((x, i) => `${i + 1}: ${x.name || "?"} · ${zahl(x.xp)} XP · ${zahl(x.ayris)} Д${x.google ? " · Google" : ""} · ${String(x.aktualisiert).slice(5, 16)}`).join("\n")}`);
+      const ziel = andere[(parseInt(nr, 10) || 0) - 1];
+      if (!ziel) return;
+      try { await api(`/api/admin/konto/${ziel.schluessel}/uebernehmen`, { method: "POST", body: JSON.stringify({ von: h }) }); alert("Kopiert."); f.close(); kontenLaden(); }
+      catch (e) { if (e.status === 409 && confirm(e.message + "\n\nTrotzdem kopieren?")) { await api(`/api/admin/konto/${ziel.schluessel}/uebernehmen`, { method: "POST", body: JSON.stringify({ von: h, erzwingen: true }) }).catch((x) => alert(x.message)); f.close(); kontenLaden(); } else alert(e.message); }
+    };
     f.querySelector("[data-loeschen]").onclick = async () => {
       if (!confirm(`Spielstand von „${d.name || "?"}“ endgültig löschen? Das Gerät des Spielers lädt ihn dann beim nächsten Speichern neu hoch, falls es ihn noch hat.`)) return;
       try { await api("/api/admin/konto/" + h, { method: "DELETE" }); f.close(); kontenLaden(); } catch (e) { alert(e.message); }
